@@ -339,6 +339,12 @@ curl -s http://127.0.0.1:8788/api/cards/<id>/comments   # {comments:[{id, ts, by
 
 `as` is `person`, `agent` or `orchestrator`. 4000 characters max; an empty text is a 400.
 
+`@agent` wakes the card's agent: the board running it types a short notice
+(`[fil] X t'a mentionné — lis le fil : GET …/comments`) once the agent is at rest and the card is not
+in hand; with no agent running, the notice rides the next start's prompt. Read the thread and answer
+in it (POST above, with `x-collie-pane`). Loop guard: two `@agent` from agents in a row on one card
+need a person's comment between them.
+
 ## Notify the user's phone
 
 From any herdr agent pane — started from a card or by hand — you can send a
