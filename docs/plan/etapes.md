@@ -588,9 +588,9 @@ Voir qui fait quoi sur un board partagé et se parler sur les cartes : pastilles
   - [x] les mentions s affichent avec le nom du membre, jamais un email brut
   - [x] même composant pour le fil de carte et le fil du projet, composants ui/chat réutilisés
 
-### Lot — Fil · icône orchestrateur et synchro visible (planned)
+### Lot — Fil · icône orchestrateur et synchro visible (launched)
 
-- **Fil : montrer que le partage passe par git (états et dernière synchro)** — backlog
+- **Fil : montrer que le partage passe par git (états et dernière synchro)** — done
   - after: Fil : un vrai chat (bulles façon messagerie, style Collie Board)
 
   Décision opérateur (01/12) : les fils restent sur le journal git partagé (ADR 0048), pas de canal direct (l’appairage est entre les machines de l’opérateur, pas avec des collègues) ni de serveur. Il faut le rendre visible. Sur un dépôt partagé seulement :
@@ -599,11 +599,11 @@ Voir qui fait quoi sur un board partagé et se parler sur les cartes : pastilles
   - Rien sur un dépôt non partagé.
   Noter dans skills/collie-board/SKILL.md la latence (~1 min) pour les agents. Recette. Fragment bump patch.
 
-  - [ ] mes messages montrent envoyé puis partagé
-  - [ ] en-tête du fil : dernière synchro et délai attendu
-  - [ ] rien de tout cela sur un dépôt non partagé
-  - [ ] aucun nouveau poll
-- **En-tête : l’orchestrateur en icône à côté du fil, sur tous les onglets** — backlog
+  - [x] mes messages montrent envoyé puis partagé
+  - [x] en-tête du fil : dernière synchro et délai attendu
+  - [x] rien de tout cela sur un dépôt non partagé
+  - [x] aucun nouveau poll
+- **En-tête : l’orchestrateur en icône à côté du fil, sur tous les onglets** — done
   - after: Fil : un vrai chat (bulles façon messagerie, style Collie Board)
 
   Décision opérateur (01/12). Aujourd’hui : la bulle du fil (ProjectThreadButton, web/src/components/project-thread.tsx) est dans RepoTitle (web/src/components/board-tabs.tsx) donc sur toutes les vues ; l’orchestrateur n’existe que dans l’onglet Projet (web/src/routes/project.tsx : bouton texte « Orchestrateur » + StatusSignal dans rightTrail, lg:hidden, qui ouvre un BottomSheet ; et sur grand écran un <aside> redimensionnable toujours ouvert) et ses données ne viennent que du loader de Projet.
@@ -614,8 +614,8 @@ Voir qui fait quoi sur un board partagé et se parler sur les cartes : pastilles
   4) Un seul composant (OrchestratorPanel) pour l’aside et la feuille.
   Recette avec captures téléphone et PC. Fragment bump minor.
 
-  - [ ] icône orchestrateur à côté de la bulle sur toutes les vues du projet, animée quand il travaille
-  - [ ] hors Projet et sur téléphone, elle ouvre la conversation en feuille sans quitter la vue
-  - [ ] sur Projet grand écran, elle masque ou affiche le panneau latéral, choix retenu
-  - [ ] plus de bouton texte Orchestrateur
-  - [ ] aucun nouveau poll
+  - [x] icône orchestrateur à côté de la bulle sur toutes les vues du projet, animée quand il travaille
+  - [x] hors Projet et sur téléphone, elle ouvre la conversation en feuille sans quitter la vue
+  - [x] sur Projet grand écran, elle masque ou affiche le panneau latéral, choix retenu
+  - [x] plus de bouton texte Orchestrateur
+  - [x] aucun nouveau poll
