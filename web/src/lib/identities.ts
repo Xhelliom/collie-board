@@ -72,3 +72,17 @@ export function claimHolder(card: Pick<CardView, "repoPath" | "claim" | "status"
   if (!repo?.pair || !c || c.pair === repo.pair || card.status === "done" || card.status === "archived") return null;
   return c;
 }
+
+/** Whose a card is, on a shared repo: where it runs (another pair's claim), else its assignee, else its author — main email. */
+export function cardPerson(card: Pick<CardView, "assignee" | "createdBy" | "claim">, ids: Pick<RepoIdentities, "names">): string | null {
+  const email = card.claim?.by ?? card.assignee ?? card.createdBy;
+  return email ? mainEmail(email, ids) : null;
+}
+
+/** The « Qui » filter: `me` is « à moi », an email is that person's cards ({@link cardPerson}). No `who`: every card. */
+export function matchesWho(card: Pick<CardView, "repoPath" | "assignee" | "createdBy" | "claim">, who: string | null, ids: Record<string, RepoIdentities>): boolean {
+  if (!who) return true;
+  if (who === "me") return assignedToMe(card, ids);
+  const repo = card.repoPath ? ids[card.repoPath] : undefined;
+  return !!repo && cardPerson(card, repo) === who;
+}

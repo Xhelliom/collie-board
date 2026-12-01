@@ -39,7 +39,8 @@ import { setStatus } from "@/lib/status";
 import { PinMenuItem, PinToggle } from "@/components/pin-button";
 import { usePendingConfirm } from "@/hooks/use-pending-confirm";
 import { cn } from "@/lib/utils";
-import { assignedToMe, useIdentities } from "@/lib/identities";
+import { matchesWho, useIdentities } from "@/lib/identities";
+import { PeopleRow } from "@/components/people-row";
 import { useRecetteTodo } from "@/routes/recette";
 
 // The project view (v2, 13/11), top to bottom: what waits for you — each with its button —, the phase in
@@ -127,19 +128,19 @@ export function ProjectRoute() {
   // « À moi » (ADR 0048 §5): in the URL like the board's `?who=me`, and offered only on a shared repo.
   const identities = useIdentities();
   const shared = Boolean(repo && identities[repo]);
-  const mineOnly = params.get("who") === "me";
+  const who = params.get("who");
+  const mineOnly = who === "me";
   const [filtersOpen, setFiltersOpen] = useState(false);
   // The open objective as the Objective panel reads it — `undefined` until it has read it.
   const [openGoal, setOpenGoal] = useState<OpenGoal | null | undefined>(undefined);
   const onGoal = useCallback((g: OpenGoal | null) => setOpenGoal(g), []);
   const [goalEdit, setGoalEdit] = useState(0);
   const goal = repo ? openGoal : null;
-  const pickMine = (mine: boolean) =>
-    setParams((p) => (mine ? p.set("who", "me") : p.delete("who"), p), { replace: true, preventScrollReset: true });
-  const cards = useMemo(
-    () => (repo ? data.cards.filter((c) => c.repoPath === repo) : data.cards).filter((c) => !mineOnly || assignedToMe(c, identities)),
-    [data.cards, repo, mineOnly, identities],
-  );
+  const pickWho = (next: string | null) =>
+    setParams((p) => (next ? p.set("who", next) : p.delete("who"), p), { replace: true, preventScrollReset: true });
+  const pickMine = (mine: boolean) => pickWho(mine ? "me" : null);
+  const repoCards = useMemo(() => (repo ? data.cards.filter((c) => c.repoPath === repo) : data.cards), [data.cards, repo]);
+  const cards = useMemo(() => repoCards.filter((c) => matchesWho(c, who, identities)), [repoCards, who, identities]);
   const v = useMemo(() => projectOf(cards, data.phases, data.lots), [cards, data.phases, data.lots]);
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const running = liveLots(data.lots, byId, data.facts);
@@ -348,11 +349,11 @@ export function ProjectRoute() {
           <button
             key={String(mine)}
             type="button"
-            aria-pressed={mineOnly === mine}
+            aria-pressed={mine ? mineOnly : !who}
             onClick={() => pickMine(mine)}
             className={cn(
               "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm border bg-card/70 px-3 py-1.5 text-xs font-medium transition-colors",
-              mineOnly === mine ? "border-foreground/50 bg-accent" : "hover:border-foreground/25",
+              (mine ? mineOnly : !who) ? "border-foreground/50 bg-accent" : "hover:border-foreground/25",
               mine && "mr-1.5",
             )}
           >
@@ -523,6 +524,7 @@ export function ProjectRoute() {
       <div className="flex min-h-0 flex-1">
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
           <div className="relative mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pb-24 pt-5 lg:px-6 lg:pt-6">
+            {repo && <PeopleRow ids={identities[repo]} cards={repoCards} who={who} onPick={pickWho} />}
             {repo && <ProjectShowcase repo={repo} />}
             {repo && <ScopeCost repo={repo} className="-my-2 px-1" />}
             {v.closedCount > 0 && <p className="-mb-2 -mt-2 px-1 text-[13px] text-muted-foreground sm:hidden">{doneLine}</p>}
@@ -635,7 +637,7 @@ export function ProjectRoute() {
                       <div className="flex flex-col gap-2">
                         <div className="flex flex-wrap items-center gap-x-3">
                           <h3 className="min-w-0 flex-1 text-[13px] font-medium text-muted-foreground">{t("project.current.lots")}</h3>
-                          {(filter !== "all" || mineOnly) && (
+                          {(filter !== "all" || who) && (
                             <button
                               type="button"
                               onClick={() => {

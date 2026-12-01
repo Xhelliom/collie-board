@@ -16,7 +16,7 @@ import { SortFilter } from "@/components/sort-filter";
 import { RepoFilter } from "@/components/repo-filter";
 import { OriginFilter } from "@/components/origin-filter";
 import { AssigneeFilter } from "@/components/assignee-filter";
-import { assignedToMe, useIdentities } from "@/lib/identities";
+import { matchesWho, useIdentities } from "@/lib/identities";
 import { PhaseFilter } from "@/components/phase-filter";
 import { NewCardSheet } from "@/components/new-card-sheet";
 import { RunSheet } from "@/components/run-sheet";
@@ -114,7 +114,8 @@ export function BoardRoute() {
   // "who wrote it" into the same filter would make the two mutually exclusive for no reason.
   const autoOnly = params.get("origin") === "auto";
   // `?who=me`: only what is assigned to me, on a shared board (ADR 0048 §5).
-  const mineOnly = params.get("who") === "me";
+  const who = params.get("who");
+  const mineOnly = who === "me";
   // Code or business: remembered on this device (not in the URL) — it is how you work, not a lens.
   const [sort, setSort] = useState(loadSort);
   const pickSort = (next: CardSort | null) => {
@@ -239,7 +240,7 @@ export function BoardRoute() {
   const cards = scoped.filter(
     (c) =>
       matchesFilters(c, { tag: active, autoOnly, phase: activePhase, statuses }) &&
-      (!mineOnly || assignedToMe(c, identities)) &&
+      matchesWho(c, who, identities) &&
       (!sort || sortOf(c) === sort),
   );
   // Which repo a card comes from is worth saying only in the GLOBAL view, and only once there is
@@ -251,7 +252,7 @@ export function BoardRoute() {
   const phasesOn = activeRepo ? data.phases.filter((p) => p.repoPath === activeRepo) : [];
   // `?phase=none` (the project page's « outside a phase » line) names no row: it reads « No phase ».
   const phaseLabel = activePhase === "none" ? t("project.noPhase") : (phasesOn.find((p) => p.id === activePhase)?.name ?? activePhase ?? "");
-  const hasFilters = repos.length > 1 || tags.length > 0 || hasAuto || autoOnly || hasShared || mineOnly || hasBusiness || sort !== null || phasesOn.length > 0;
+  const hasFilters = repos.length > 1 || tags.length > 0 || hasAuto || autoOnly || hasShared || !!who || hasBusiness || sort !== null || phasesOn.length > 0;
 
   // One tile per card, in its status column, on every screen (ADR 0022). A container — the card a
   // dictation was split from — holds no work and takes no tile; its sub-tasks name it instead.
@@ -449,13 +450,13 @@ export function BoardRoute() {
                 <X className="size-3" />
               </button>
             )}
-            {mineOnly && (
+            {who && (
               <button
                 type="button"
                 onClick={() => pickMine(false)}
                 className="flex shrink-0 items-center gap-1 rounded-full border border-status-blocked/35 bg-status-blocked/16 py-[5px] pl-2.5 pr-2 text-xs font-semibold text-status-blocked"
               >
-                {t("people.toMe")}
+                {mineOnly ? t("people.toMe") : who.split("@")[0]}
                 <X className="size-3" />
               </button>
             )}
@@ -522,7 +523,7 @@ export function BoardRoute() {
                   filtered board from an empty one is the whole hazard of adding a filter. Both
                   filters get named — with a remembered repo scope, "no cards" can now greet you on
                   a board that opened filtered without you touching anything this session. */}
-              {active || activeRepo || autoOnly || mineOnly || sort || statuses || activePhase ? (
+              {active || activeRepo || autoOnly || who || sort || statuses || activePhase ? (
                 <>
                   <NonNominalPanel tone="muted" title={t("board.emptyMatchTitle")}>
                     {t("board.emptyMatch", {
