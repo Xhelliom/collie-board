@@ -52,11 +52,18 @@ describe("ProjectRoute", () => {
     expect(screen.getByLabelText("Message to the orchestrator")).toBeInTheDocument();
   });
 
-  it("keeps the way into the chat in the header, with a dot while the orchestrator runs", async () => {
-    mount([card({ id: "a" })], { orchestrator: { paneId: "w1:p2", running: true } });
+  it("keeps the orchestrator's icon in the header: animated while it works, greyed while stopped", async () => {
+    mount([card({ id: "a" })], { orchestrator: { paneId: "w1:p2", running: true, working: true } });
     const open = await screen.findByRole("button", { name: "Open the orchestrator chat" });
     expect(open.closest("header")).not.toBeNull();
-    expect(open.querySelector('[title="running"]')).not.toBeNull();
+    expect(open).toHaveAttribute("data-orch", "working");
+    expect(open.querySelector('[data-signal="working"]')).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Orchestrator" })).toBeNull();
+  });
+
+  it("greys the icon of a stopped orchestrator", async () => {
+    mount([card({ id: "a" })], { orchestrator: { paneId: null, running: false } });
+    expect(await screen.findByRole("button", { name: "Open the orchestrator chat" })).toHaveAttribute("data-orch", "stopped");
   });
 
   it("speaks French, in sentence case", async () => {

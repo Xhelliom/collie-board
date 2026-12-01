@@ -222,6 +222,22 @@ async function settledRead<T>(name: string, key: string, load: () => Promise<T>)
 }
 
 /** The board's cards plus one repo's project layer. A failed project fetch degrades to "none", not an error page. */
+/** The orchestrator's conversation and memory once its state is known — the Project loader's, and the
+ *  header icon's sheet on every other view. */
+export async function orchestratorConversation(repo: string, orchestrator: OrchestratorState | null, signal?: AbortSignal) {
+  if (!orchestrator?.paneId) return { orchestrator, orchestratorEntries: [] as TranscriptEntry[], orchestratorMemory: null };
+  const [orchestratorEntries, orchestratorMemory] = await Promise.all([
+    fetchHistory(orchestrator.paneId, { limit: ORCHESTRATOR_TURNS }, undefined, signal).then(
+      (r) => (r.available ? r.entries : []),
+      () => [],
+    ),
+    settledRead("memory", `${repo}:${orchestrator.memoryUpdatedAt}`, () =>
+      fetchOrchestratorMemory(repo, signal).then((r) => r.memory),
+    ),
+  ]);
+  return { orchestrator, orchestratorEntries, orchestratorMemory };
+}
+
 export function projectLoader({ request }: { request?: Request } = {}): Promise<ProjectData> {
   return navCached(urlKey(request), () => loadProject(request));
 }
@@ -238,17 +254,7 @@ async function loadProject(request: Request | undefined): Promise<ProjectData> {
       const roadmap = settledRead("roadmap", `${repo}:${orchestrator?.roadmapRevision}`, () =>
         fetchRoadmap(repo, signal).then((r) => r.roadmap),
       );
-      if (!orchestrator?.paneId) return { orchestrator, orchestratorEntries: [], orchestratorMemory: null, roadmap: await roadmap };
-      const [orchestratorEntries, orchestratorMemory] = await Promise.all([
-        fetchHistory(orchestrator.paneId, { limit: ORCHESTRATOR_TURNS }, undefined, signal).then(
-          (r) => (r.available ? r.entries : []),
-          () => [],
-        ),
-        settledRead("memory", `${repo}:${orchestrator.memoryUpdatedAt}`, () =>
-          fetchOrchestratorMemory(repo, signal).then((r) => r.memory),
-        ),
-      ]);
-      return { orchestrator, orchestratorEntries, orchestratorMemory, roadmap: await roadmap };
+      return { ...(await orchestratorConversation(repo, orchestrator, signal)), roadmap: await roadmap };
     });
   // Read once per visit, hidden repos included. null = the list is not loaded: never call the repo unknown on that.
   const knownRepos = settledRead("repos", repo, () => fetchRepos({ all: true }, signal).then((r) => r.repos.map((x) => x.path)));

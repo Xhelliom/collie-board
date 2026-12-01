@@ -5,6 +5,7 @@ import { BookOpen, ChevronDown, MessageCircle, FileCode, ClipboardCheck, Columns
 import { useT, type MessageKey } from "@/i18n";
 import { AddProjectSheet } from "@/components/add-project-sheet";
 import { ProjectThreadButton } from "@/components/project-thread";
+import { OrchestratorButton } from "@/components/orchestrator-button";
 import { RepoMenu, type PickItem } from "@/components/repo-picker";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import { loadRepoScope, repoName, saveRepoScope, withListedRepos } from "@/lib/board";
@@ -219,8 +220,17 @@ const UNLIST = "+unlist";
 
 /** The header's title on every repo view: the project's name IS the repo picker — touch it to change
  *  project, to see all of them, to add one or take a hand-added one off the list. `subtitle` is the
- *  view's own second line. */
-export function RepoTitle({ repos = [], subtitle }: { repos?: RepoOption[]; subtitle?: ReactNode }) {
+ *  view's own second line. `orchestrator`: the page that holds the orchestrator's state (Project) handles
+ *  the icon's press itself. */
+export function RepoTitle({
+  repos = [],
+  subtitle,
+  orchestrator,
+}: {
+  repos?: RepoOption[];
+  subtitle?: ReactNode;
+  orchestrator?: Omit<Parameters<typeof OrchestratorButton>[0], "repo">;
+}) {
   const t = useT();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -270,6 +280,7 @@ export function RepoTitle({ repos = [], subtitle }: { repos?: RepoOption[]; subt
       </button>
       {/* Every board view's header: the project's thread, without leaving the view. */}
       {repo && <ProjectThreadButton repo={repo} />}
+      {repo && <OrchestratorButton repo={repo} {...orchestrator} />}
       </span>
       {subtitle && <div className="truncate text-sm text-muted-foreground">{subtitle}</div>}
       <AddProjectSheet open={adding} onClose={() => setAdding(false)} exclude={all.map((r) => r.path)} />
