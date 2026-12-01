@@ -41,6 +41,7 @@ import { PinMenuItem, PinToggle } from "@/components/pin-button";
 import { usePendingConfirm } from "@/hooks/use-pending-confirm";
 import { cn } from "@/lib/utils";
 import { matchesWho, useIdentities } from "@/lib/identities";
+import { PhaseStrip } from "@/components/phase-strip";
 import { PeopleRow } from "@/components/people-row";
 import { useRecetteTodo } from "@/routes/recette";
 
@@ -541,6 +542,19 @@ export function ProjectRoute() {
             {repo && <PeopleRow ids={identities[repo]} cards={repoCards} who={who} onPick={pickWho} />}
             {repo && <ProjectShowcase repo={repo} />}
             {repo && <ScopeCost repo={repo} className="-my-2 px-1" />}
+            <PhaseStrip
+              closed={v.closed}
+              currents={currents}
+              following={following}
+              onClosed={() => {
+                setClosedOpen(true);
+                requestAnimationFrame(() => document.querySelector(`[aria-label="${t("project.closed.title")}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+              }}
+              onPhase={(p, isCurrent) => {
+                if (!isCurrent) setOpened((prev) => new Set(prev).add(p.key));
+                requestAnimationFrame(() => document.getElementById(`phase-${p.key}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+              }}
+            />
             {v.closedCount > 0 && <p className="-mb-2 -mt-2 px-1 text-[13px] text-muted-foreground sm:hidden">{doneLine}</p>}
             {closedOpen && (
               <section aria-label={t("project.closed.title")} className={PANEL}>
@@ -727,7 +741,7 @@ export function ProjectRoute() {
                       {following.map((p) => {
                         const open = opened.has(p.key);
                         return (
-                          <li key={p.key} aria-label={p.title || t("project.noPhase")} className="flex flex-col gap-3 rounded-sm bg-card px-3 py-2">
+                          <li key={p.key} id={`phase-${p.key}`} aria-label={p.title || t("project.noPhase")} className="flex scroll-mt-4 flex-col gap-3 rounded-sm bg-card px-3 py-2">
                             <div className={LINE}>
                               {nextTag(p)}
                               <span className={TEXT}>
