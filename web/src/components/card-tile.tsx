@@ -15,6 +15,8 @@ import type { LotHold } from "@/lib/lot-hold";
 import type { CardFacts } from "@/lib/project-facts";
 import { TILE_TONE as TONE, tileState } from "@/lib/tile-state";
 import { AGE_TONE_CLASS, ageTone } from "@/lib/status-age";
+import { useUnread } from "@/lib/unread";
+import { UnreadBadge } from "@/components/unread-badge";
 
 // One card in a board column, in three lines: its title, its phase, and ONE readable state computed
 // from what the card already knows (lib/tile-state.ts), and on a shared repo whose card it is (two
@@ -114,6 +116,7 @@ export function CardTile({
 }) {
   const t = useT();
   const state = tileState(card, { facts, dependency, lot, awaiting });
+  const unread = useUnread()[card.id];
   const where = [repo, phase === null ? t("tile.offPhase") : phase?.name, parent].filter(Boolean).join(" · ");
   return (
     <button
@@ -144,13 +147,16 @@ export function CardTile({
           !state.agent && state.tone === "bad" ? "border-destructive/45 bg-destructive/8" : "border-border",
         )}
       >
-        <div
-          className={cn(
-            "text-base font-semibold leading-[1.3] tracking-[-0.01em] text-wrap-pretty lg:text-[15px]",
-            card.status === "done" ? "text-muted-foreground" : "text-foreground",
-          )}
-        >
-          {card.title}
+        <div className="flex items-start gap-2">
+          <div
+            className={cn(
+              "min-w-0 flex-1 text-base font-semibold leading-[1.3] tracking-[-0.01em] text-wrap-pretty lg:text-[15px]",
+              card.status === "done" ? "text-muted-foreground" : "text-foreground",
+            )}
+          >
+            {card.title}
+          </div>
+          <UnreadBadge count={unread} className="mt-0.5" />
         </div>
         {where && <div className="truncate text-[13px] text-muted-foreground">{where}</div>}
         <div className="flex min-w-0 items-baseline gap-2 text-[13px]">

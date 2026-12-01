@@ -6,6 +6,7 @@ export const board = defineMessages({
   "tabs.more": { en: "More", fr: "Plus" },
   "tabs.project": { en: "Project", fr: "Projet" },
   "tabs.thread": { en: "Thread", fr: "Fil" },
+  "thread.unread": { en: { one: "{count} unread comment", other: "{count} unread comments" }, fr: { one: "{count} commentaire non lu", other: "{count} commentaires non lus" } },
   "tabs.prs": { en: "Open PRs", fr: "PR ouvertes" },
   "tabs.roadmap": { en: "Roadmap", fr: "Roadmap" },
   "tabs.recette":{ en: "Testing", fr: "Recette" },

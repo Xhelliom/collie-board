@@ -8,6 +8,7 @@ import { ChatInput } from "@/components/ui/chat/chat-input";
 import { SendButton } from "@/components/ui/chat/send-button";
 import { useT } from "@/i18n";
 import { cardPath, fetchComments, postComment, type CardComment } from "@/lib/board";
+import { useThreadOnScreen } from "@/lib/unread";
 import { addTickPull } from "@/lib/tick";
 import { useIdentities, type RepoIdentities } from "@/lib/identities";
 import { ago } from "@/lib/project-facts";
@@ -76,6 +77,7 @@ export function CardComments({ thread, repoPath, version = 0, cards, poll = fals
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [caret, setCaret] = useState(0);
+  useThreadOnScreen(thread);
   const query = typing(draft.slice(0, caret));
   const choices = query === null ? [] : mentionChoices(query, ids);
   const pick = (handle: string) => {
