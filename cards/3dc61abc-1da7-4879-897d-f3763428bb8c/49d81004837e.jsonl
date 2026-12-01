@@ -7,3 +7,9 @@
 {"v":1,"hlc":"1796161176802.0004.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"ready","reason":"manual"},"ts":1796161173914}}
 {"v":1,"hlc":"1796161176803.0003.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"5670666e-83c3-4a17-96b3-da1567d9d8be"}}
 {"v":1,"hlc":"1796161176796.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796161187237.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/vue-projet-les-phases-a-valider-dans-ce-qui-t-at"}}
+{"v":1,"hlc":"1796161187237.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796161187237.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"ready","to":"starting","reason":"card started"},"ts":1796161180208}}
+{"v":1,"hlc":"1796161187237.0005.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796161187239.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796161184898}}
+{"v":1,"hlc":"1796161187239.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":2696},"ts":1796161185186}}
