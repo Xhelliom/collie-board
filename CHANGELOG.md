@@ -9,6 +9,18 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.374.0] - 2026-12-01
+
+### Added
+
+- En-tête : icône orchestrateur à côté de la bulle du fil sur toutes les vues du projet — animée quand il travaille, grisée s'il est arrêté (fd389a6)
+- Hors Projet et sur téléphone, l'icône ouvre la conversation de l'orchestrateur en feuille, sans quitter la vue (fd389a6)
+- Projet sur grand écran : l'icône masque ou affiche le panneau latéral, choix retenu par machine (fd389a6)
+
+### Changed
+
+- Projet : plus de bouton texte « Orchestrateur » dans l'en-tête, l'icône le remplace (fd389a6)
+
 ## [0.373.4] - 2026-12-01
 
 ### Added
