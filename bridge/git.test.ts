@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gitFreeEnv } from "../scripts/test-env.ts";
 
-import { cardDiffStat, defaultBranchOf, diffStat, diffStatLine, formatDiffStat, parseMergeTree, pushBranch, pushDir, tailOf, type DiffStat, type GitRunner } from "./git.ts";
+import { cardDiffStat, defaultBranchOf, diffStat, diffStatLine, formatDiffStat, gitPush, isTransientPushRefusal, parseMergeTree, pushBranch, pushDir, tailOf, type DiffStat, type GitRunner } from "./git.ts";
 import { normalizePath } from "./paths.ts";
 
 // Captured from git 2.55 (`merge-tree --write-tree --name-only origin/main <branch>`, LC_ALL=C).
@@ -173,6 +173,35 @@ describe("cardDiffStat — a card with no base (the copilot reviewed an empty di
     // …and a base the card names still wins.
     const named = { getCard: () => ({ repoPath: repo, branch: "feat", baseRef: "feat" }) };
     expect((await cardDiffStat(named, "x"))!.files).toEqual([]);
+  });
+});
+
+describe("gitPush — a bare « remote rejected (failed) » is retried once", () => {
+  const bare = " ! [remote rejected] main -> main (failed)\nerror: failed to push some refs";
+  test("the decision: only the bare refusal qualifies", () => {
+    expect(isTransientPushRefusal(bare)).toBe(true);
+    expect(isTransientPushRefusal(" ! [remote rejected] main -> main (protected branch hook declined)")).toBe(false);
+    expect(isTransientPushRefusal(" ! [remote rejected] b -> b (push declined due to repository rule violations)")).toBe(false);
+    expect(isTransientPushRefusal("remote: error: GH013: Repository rule violations\n ! [remote rejected] b -> b (failed)")).toBe(false);
+    expect(isTransientPushRefusal("error: failed to push some refs")).toBe(false);
+  });
+  test("retries once, then gives the error back", async () => {
+    let calls = 0;
+    const git: GitRunner = async () => (++calls, { ok: false, stdout: "", stderr: bare });
+    const slept: number[] = [];
+    const r = await gitPush(git, ["origin", "b"], "/r", async (ms) => void slept.push(ms));
+    expect(r.ok).toBe(false);
+    expect(calls).toBe(2);
+    expect(slept.length).toBe(1);
+  });
+  test("passes on the second try; a named rule is not retried", async () => {
+    let calls = 0;
+    const flaky: GitRunner = async () => ({ ok: ++calls > 1, stdout: "", stderr: bare });
+    expect((await gitPush(flaky, ["origin", "b"], "/r", async () => {})).ok).toBe(true);
+    let n = 0;
+    const rule: GitRunner = async () => (++n, { ok: false, stdout: "", stderr: " ! [remote rejected] b -> b (protected branch hook declined)" });
+    await gitPush(rule, ["origin", "b"], "/r", async () => {});
+    expect(n).toBe(1);
   });
 });
 
