@@ -550,10 +550,10 @@ Voir qui fait quoi sur un board partagé et se parler sur les cartes : pastilles
 
 ### Lot — Correctif · course à la fusion (launched)
 
-- **Correctif · « Base branch was modified » = arrêt mécanique** — review
+- **Correctif · « Base branch was modified » = arrêt mécanique** — done
 
   Quand deux PR d’un lot fusionnent au même moment, GitHub refuse la seconde avec « GraphQL: Base branch was modified. Review and try the merge again. (mergePullRequest) ». C’est une course, pas une décision : il suffit de réessayer. Aujourd’hui bridge/resume.ts ne la reconnaît pas (MECHANICAL ne couvre que not up to date / out of date / is behind) : l’orchestrateur ne peut pas reprendre (403) — le lot « Collab · le fil du projet » s’est arrêté le 01/12, et le lot tablee « Lot 4.1 » est resté 12 jours arrêté pour la même raison. 1) Ajouter à MECHANICAL un motif pour /^(PR not merged|PR|merge direct|lot merge): .*Base branch was modified/is avec son test dans bridge/resume.test.ts. 2) Mieux : là où le lot fusionne la PR (chercher mergePullRequest / « merge refused » dans bridge/), réessayer UNE fois après quelques secondes sur ce message précis avant d’arrêter le lot, test pur de la décision. Fragment changes/ bump patch.
 
-  - [ ] mechanicalHalt reconnaît « Base branch was modified »
-  - [ ] la fusion réessaie une fois sur ce message avant d arrêter le lot
-  - [ ] tests bun
+  - [x] mechanicalHalt reconnaît « Base branch was modified »
+  - [x] la fusion réessaie une fois sur ce message avant d arrêter le lot
+  - [x] tests bun
