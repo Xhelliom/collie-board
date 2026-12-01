@@ -3,3 +3,9 @@
 {"v":1,"hlc":"1796153317714.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Correctif · l’orchestrateur ne se réveille pas lui-même par @orchestrateur","status":"backlog"},"ts":1796153313027}}
 {"v":1,"hlc":"1796153317715.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"4a0f1920-1f38-496f-a181-ea9583c1e380"}}
 {"v":1,"hlc":"1796153317707.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796153327164.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/correctif-l-orchestrateur-ne-se-reveille-pas-lui"}}
+{"v":1,"hlc":"1796153327164.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796153327164.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796153321322}}
+{"v":1,"hlc":"1796153327164.0003.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796153327164.0004.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796153325794}}
+{"v":1,"hlc":"1796153327164.0005.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":2925},"ts":1796153326064}}
