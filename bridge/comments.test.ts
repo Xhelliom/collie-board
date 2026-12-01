@@ -269,7 +269,7 @@ describe("project comments", () => {
     expect(b.journalUnsent(REPO)).toBe(0); // an applied line is not journaled back
     await Bun.sleep(2); // the read above came before the line: it does not retract it
     notifierB.update();
-    expect(armed.get(`mention:repo:${REPO}`)?.subtitle).toBe("Alice Durand t'a mentionné dans le fil du projet shared");
+    expect(armed.get(`mention:repo:${REPO}`)?.subtitle).toBe("Alice Durand t'a mentionné dans la discussion du projet shared");
     await Bun.sleep(2);
     await threadP(b, REPO);
     notifierB.update();

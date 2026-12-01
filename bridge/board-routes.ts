@@ -1262,7 +1262,7 @@ async function route(
       return json(
         memoOn(db, `cards:${v}`, deps, () => {
           const all = cardViews(db, snap, { copilotBusy: busy }).map(withNext);
-          // Unread comments per thread (card id or `repo:<path>`): the tile's, the « Fil » tab's and the nav's badge.
+          // Unread comments per thread (card id or `repo:<path>`): the tile's, the « Discussion » tab's and the nav's badge.
           const unread = unreadCounts(db.unreadComments(), (repo) => ({ me: db.peerIdentity(repo) ?? null, names: identities[repo]?.names ?? {} }));
           if (v === null) return { cards: all, identities, unread };
           // The list screens' view (audit perf #4): no spec, few finished cards, counts over all of them.

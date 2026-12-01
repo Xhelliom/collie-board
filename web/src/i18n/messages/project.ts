@@ -110,7 +110,7 @@ export const project = defineMessages({
   "project.phases.aria": { en: "Phases", fr: "Phases" },
   "project.phases.done": { en: "{done} / {total} done", fr: "{done} / {total} terminées" },
   "project.chatOpen": { en: "Open the orchestrator chat", fr: "Ouvrir le chat de l'orchestrateur" },
-  "project.threadOpen": { en: "Project thread", fr: "Fil du projet" },
+  "project.threadOpen": { en: "Project discussion", fr: "Discussion du projet" },
   "project.chatRunning": { en: "running", fr: "actif" },
   "project.chatStopped": { en: "stopped", fr: "arrêté" },
   "project.chatDock": { en: "Show or hide the orchestrator panel", fr: "Afficher ou masquer le panneau de l'orchestrateur" },

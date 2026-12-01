@@ -555,7 +555,7 @@ export class BoardNotifier {
     if (!who) return;
     const since = Date.now();
     this.armed.set(`mention:${key}`, { mark: "unread", read: () => (lastReadOf(key) < since ? "unread" : null) });
-    this.alerts!.arm(`mention:${key}`, { cwd: repo, status: "note", subtitle: oneLine(`${who} t'a mentionné dans le fil du projet ${basename(repo)}`) });
+    this.alerts!.arm(`mention:${key}`, { cwd: repo, status: "note", subtitle: oneLine(`${who} t'a mentionné dans la discussion du projet ${basename(repo)}`) });
   }
 
   /** Whether a launched lot still running will start this card itself — then B4 has nobody to tell. */

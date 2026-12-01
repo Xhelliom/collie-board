@@ -272,7 +272,7 @@ describe("OrchestratorPanel", () => {
       await userEvent.click(button);
       expect(await screen.findByText("b.jpg")).toBeInTheDocument();
       expect(screen.getByText("a.md")).toBeInTheDocument();
-      expect(screen.getByLabelText("Fil de l'orchestrateur")).not.toHaveTextContent("b.jpg");
+      expect(screen.getByLabelText("Discussion avec l'orchestrateur")).not.toHaveTextContent("b.jpg");
       expect(screen.queryByTestId("deliverables-new")).toBeNull();
       // The mark is the device's: a fresh mount stays quiet until a newer one lands.
       view.unmount();

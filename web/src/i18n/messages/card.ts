@@ -451,7 +451,7 @@ export const card = defineMessages({  // the card's journal (components/card-jou
   "deliv.onCard": { en: "on {card}", fr: "sur {card}" },
   "journal.deliverablePublished": { en: "Published {name}", fr: "Livrable publié : {name}" },
   "journal.comment": { en: "Comment: {text}", fr: "Commentaire : {text}" },
-  "comments.title": { en: "Thread", fr: "Fil" },
+  "comments.title": { en: "Discussion", fr: "Discussion" },
   "comments.empty": { en: "No comment yet.", fr: "Aucun commentaire pour l'instant." },
   "comments.placeholder": { en: "Comment… (@name to mention)", fr: "Commenter… (@nom pour mentionner)" },
   "comments.send": { en: "Send the comment", fr: "Envoyer le commentaire" },

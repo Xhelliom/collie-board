@@ -121,7 +121,7 @@ const SERIES_MS = 10 * 60_000;
  * A thread — a card's or a project's, by its route (`cardThread`/`projectThread`): read when it opens
  * and again when `version` moves (the card's journal shows a newer comment) or, given `poll`, on each
  * poll tick (a project's, where a colleague's lands with the sync). `cards` lets a cited title link.
- * It fills its parent (a sheet, the Fil tab); `compact` caps the list for a panel of the card's page.
+ * It fills its parent (a sheet, the Discussion tab); `compact` caps the list for a panel of the card's page.
  */
 export function CardComments({ thread, repoPath, version = 0, cards, poll = false, compact = false }: { thread: string; repoPath: string | null; version?: number; cards?: { id: string; title: string }[]; poll?: boolean; compact?: boolean }) {
   const t = useT();
