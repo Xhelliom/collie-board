@@ -897,6 +897,31 @@ export async function pushDir(
   return wt && exists(wt) ? wt : repoPath;
 }
 
+/**
+ * GitHub refuses now and then with « ! [remote rejected] a -> a (failed) » and no rule named: a
+ * passing outage. A refusal that names a rule (protected branch, hook declined, GH013…) carries a
+ * reason in parentheses other than the bare « failed », or a « remote: » line — those stay refusals.
+ */
+export function isTransientPushRefusal(output: string): boolean {
+  if (/^remote: /m.test(output)) return false;
+  return /! \[remote rejected\][^\n]*\(failed\)\s*$/m.test(output);
+}
+
+export const PUSH_RETRY_DELAY_MS = 5000;
+
+/** Every push goes through here: a transient refusal is retried ONCE after a few seconds. */
+export async function gitPush(
+  git: GitRunner,
+  args: string[],
+  cwd: string,
+  sleep: (ms: number) => Promise<unknown> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): ReturnType<GitRunner> {
+  const r = await git(["push", ...args], cwd);
+  if (r.ok || !isTransientPushRefusal(`${r.stderr}\n${r.stdout}`)) return r;
+  await sleep(PUSH_RETRY_DELAY_MS);
+  return git(["push", ...args], cwd);
+}
+
 /** Push the card's branch and set its upstream. Needed before a PR can reference it. */
 export async function pushBranch(
   repoPath: string,
@@ -904,7 +929,7 @@ export async function pushBranch(
   git: GitRunner = runGit,
   exists: (p: string) => boolean = existsSync,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const r = await git(["push", "--set-upstream", "origin", branch], await pushDir(repoPath, branch, git, exists));
+  const r = await gitPush(git, ["--set-upstream", "origin", branch], await pushDir(repoPath, branch, git, exists));
   return r.ok ? { ok: true } : { ok: false, error: tailOf(r.stderr || r.stdout) || "git push failed" };
 }
 
@@ -989,7 +1014,7 @@ export async function pushMergedBase(
   base: string,
   git: GitRunner = runGit,
 ): Promise<{ ok: true } | { ok: false; error: string; undone: boolean }> {
-  const r = await git(["push", "origin", `refs/heads/${base}:refs/heads/${base}`], repoPath);
+  const r = await gitPush(git, ["origin", `refs/heads/${base}:refs/heads/${base}`], repoPath);
   if (r.ok) return { ok: true };
   const undone = (await git(["reset", "--keep", "HEAD^1"], repoPath)).ok;
   return { ok: false, error: tailOf(r.stderr || r.stdout) || "git push failed", undone };

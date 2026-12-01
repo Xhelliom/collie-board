@@ -21,7 +21,7 @@ import { basename } from "node:path";
 
 import { boardBranchPrefix } from "./config.ts";
 import type { BoardDb, Card, Run } from "./db.ts";
-import { createPr, defaultBranchOf, editPrTitle, fetchBase, listPrs, runGh, runGit, type GhPr, type GitRunner } from "./git.ts";
+import { createPr, defaultBranchOf, editPrTitle, fetchBase, gitPush, listPrs, runGh, runGit, type GhPr, type GitRunner } from "./git.ts";
 import { consumedLine } from "./cost.ts";
 import { lotBranchOf } from "./lot.ts";
 import { samePath } from "./paths.ts";
@@ -206,7 +206,7 @@ export async function openPlanPr(
   if (!commit.ok) return { ok: false, error: commit.stderr.trim() || "commit-tree failed" };
   // --no-verify : le commit est construit par le pont (docs/plan/ seul) ; le hook pre-push (typecheck + tests) n'a rien à y juger et saturait le CPU.
   // Une branche neuve ou en avance rapide, jamais forcée : la base n'est jamais poussée.
-  const push = await git(["push", "--no-verify", "origin", `${commit.stdout.trim()}:refs/heads/${branch}`], repo);
+  const push = await gitPush(git, ["--no-verify", "origin", `${commit.stdout.trim()}:refs/heads/${branch}`], repo);
   if (!push.ok) return { ok: false, error: (push.stderr || push.stdout).trim().split("\n").slice(-2).join(" ") || "push failed" };
   if (input.existing) {
     const edit = await editPrTitle(repo, input.existing.number, title, gh, body);
