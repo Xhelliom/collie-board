@@ -112,6 +112,8 @@ export const project = defineMessages({
   "project.chatOpen": { en: "Open the orchestrator chat", fr: "Ouvrir le chat de l'orchestrateur" },
   "project.threadOpen": { en: "Project thread", fr: "Fil du projet" },
   "project.chatRunning": { en: "running", fr: "actif" },
+  "project.chatStopped": { en: "stopped", fr: "arrêté" },
+  "project.chatDock": { en: "Show or hide the orchestrator panel", fr: "Afficher ou masquer le panneau de l'orchestrateur" },
 
   // A step
   "step.next": { en: "next", fr: "prochaine" },

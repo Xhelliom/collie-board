@@ -12,6 +12,7 @@ import { ExitCriteria } from "@/components/exit-criteria";
 import { BottomSheet } from "@/components/ui/sheet";
 import { buttonVariants, Button } from "@/components/ui/button";
 import { usePanelWidth } from "@/hooks/use-panel-width";
+import { useIsDesktop } from "@/hooks/use-media-query";
 import { OrchestratorPanel } from "@/components/orchestrator-panel";
 import { ScopeCost } from "@/components/scope-cost";
 import { ProjectOpen } from "@/components/project-open";
@@ -113,6 +114,23 @@ function PhaseRing({ p }: { p: ProjectPhase }) {
   );
 }
 
+// Whether the orchestrator is docked on a wide screen: a choice of this machine.
+const DOCK_KEY = "collie.orch-docked";
+function loadDocked(): boolean {
+  try {
+    return localStorage.getItem(DOCK_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+function saveDocked(on: boolean): void {
+  try {
+    localStorage.setItem(DOCK_KEY, on ? "1" : "0");
+  } catch {
+    // Private mode: the choice lasts this visit only.
+  }
+}
+
 export function ProjectRoute() {
   const panel = usePanelWidth();
   const t = useT();
@@ -154,6 +172,9 @@ export function ProjectRoute() {
   });
   // The orchestrator is docked on a wide screen and a sheet on a phone (ADR 0021).
   const [chatOpen, setChatOpen] = useState(false);
+  const desktop = useIsDesktop();
+  const [docked, setDocked] = useState(loadDocked);
+  const toggleDock = () => setDocked((d) => (saveDocked(!d), !d));
   // `chat=1` (an "awaits your decision" tag): open the conversation once, then drop the flag.
   // `draft=` (the Roadmap's « talk it over », « Ask for the split » here): what the operator's message starts with.
   const [chatDraft, setChatDraft] = useState("");
@@ -477,6 +498,8 @@ export function ProjectRoute() {
         children={
           <RepoTitle
             repos={reposOf(data.cards)}
+            // Wide: the icon docks or undocks the panel; a phone: it opens the sheet.
+            orchestrator={{ state: data.orchestrator, onPress: desktop ? toggleDock : () => setChatOpen(true), pressed: desktop ? docked : undefined }}
             subtitle={
               v.closedCount > 0 ? (
                 // On a phone the header truncates: the same line opens the page instead (below).
@@ -489,16 +512,6 @@ export function ProjectRoute() {
         }
         rightTrail={
           <>
-            <button
-              type="button"
-              onClick={() => setChatOpen(true)}
-              aria-label={t("project.chatOpen")}
-              className="inline-flex h-11 items-center gap-1.5 rounded-sm border bg-background px-2.5 text-sm font-semibold shadow-xs hover:bg-accent sm:h-9 lg:hidden"
-            >
-              <MessagesSquare className="size-4 max-sm:hidden" />
-              {t("orch.title")}
-              {data.orchestrator?.running && <StatusSignal status="working" label={t("project.chatRunning")} />}
-            </button>
             {repo && (
               <ProjectOpen
                 repo={repo}
@@ -796,6 +809,7 @@ export function ProjectRoute() {
             )}
           </div>
         </main>
+        {docked && (
         <aside aria-label={t("orch.title")} style={{ width: panel.width }} className="relative hidden shrink-0 flex-col border-l lg:flex">
           <div
             role="separator"
@@ -805,6 +819,7 @@ export function ProjectRoute() {
           />
           <OrchestratorPanel repo={repo} state={data.orchestrator} entries={data.orchestratorEntries ?? []} memory={data.orchestratorMemory} deliverables={deliverables} initialDraft={chatDraft} key={chatDraft} />
         </aside>
+        )}
       </div>
       {validating && (
         <ValidateSheet

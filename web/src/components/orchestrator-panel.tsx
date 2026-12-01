@@ -61,6 +61,7 @@ export function OrchestratorPanel({
   deliverables = [],
   initialDraft = "",
   onLeave,
+  onChanged,
 }: {
   repo: string | null;
   state: OrchestratorState | null | undefined;
@@ -74,9 +75,15 @@ export function OrchestratorPanel({
   initialDraft?: string;
   /** Called when the panel sends the operator to the page (the sheet closes itself). */
   onLeave?: () => void;
+  /** Called after a change it made (start, send, renew): the header's sheet reads outside the route's loader. */
+  onChanged?: () => void;
 }) {
   const t = useT();
   const revalidator = useRevalidator();
+  const reload = () => {
+    void revalidator.revalidate();
+    onChanged?.();
+  };
   const [busy, setBusy] = useState(false);
   // Kept per repo across leaving the Project page and coming back (hooks/use-pane-draft.ts).
   const { input: draft, setInput: setDraft } = usePaneDraft(`orchestrator:${repo ?? ""}`, initialDraft);
@@ -123,7 +130,7 @@ export function OrchestratorPanel({
       setStatus(boardErrorMessage(e), "error", null);
     } finally {
       setBusy(false);
-      void revalidator.revalidate();
+      reload();
     }
   }
 
@@ -151,7 +158,7 @@ export function OrchestratorPanel({
       else setStatus(boardErrorMessage(e), "error", null);
     } finally {
       setBusy(false);
-      void revalidator.revalidate();
+      reload();
     }
   }
 
@@ -167,7 +174,7 @@ export function OrchestratorPanel({
       setStatus(boardErrorMessage(e), "error", null);
     } finally {
       setBusy(false);
-      void revalidator.revalidate();
+      reload();
     }
   }
 
@@ -272,7 +279,7 @@ export function OrchestratorPanel({
                     onDone={(message, ok) => {
                       setMenuOpen(false);
                       setStatus(message, ok ? "success" : "error");
-                      void revalidator.revalidate();
+                      reload();
                     }}
                   />
                   <details className="border-t border-border/60 px-2.5 pt-1.5">
