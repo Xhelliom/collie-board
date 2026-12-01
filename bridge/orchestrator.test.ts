@@ -5,7 +5,8 @@ import { join } from "node:path";
 
 import { AuditLog } from "./audit.ts";
 import { handleBoardRoute, isBoardPath } from "./board-routes.ts";
-import { BoardDb } from "./db.ts";
+import { BoardDb, PROJECT_COMMENT_EVENT, projectThreadKey } from "./db.ts";
+import { projectMentionOwed } from "./mention-wake.ts";
 import {
   findOrchestrator,
   isOrchestratorAgent,
@@ -27,13 +28,15 @@ const snap = (agents: ReturnType<typeof agent>[] = [], shellPanes: ReturnType<ty
 /** A herdr that records what it was asked to do and takes every prompt at once. */
 function fakeHerdr() {
   const calls: string[] = [];
+  const texts: string[] = [];
   return {
     calls,
+    texts,
     herdr: {
       createWorkspace: async (o: { cwd: string; label?: string }) => (calls.push(`workspace ${o.label}`), { paneId: "w9:p1" }),
       startAgent: async (o: { paneId: string; kind: string; name: string; args?: string[] }) => void calls.push(`start ${o.kind} ${o.name}${o.args ? ` ${o.args.join(" ")}` : ""}`),
       getAgent: async () => ({ interactive_ready: true, agent_status: "working" }),
-      promptAgent: async (o: { target: string; text: string }) => void calls.push(`prompt ${o.target}`),
+      promptAgent: async (o: { target: string; text: string }) => void (calls.push(`prompt ${o.target}`), texts.push(o.text)),
       sendPaneKeys: async () => {},
     } as never,
   };
@@ -95,6 +98,15 @@ describe("startOrchestrator", () => {
     expect(f.calls[0]).toBe("workspace orchestrator-app");
     expect(f.calls[1]).toMatch(/^start claude orch-app-/);
     expect(f.calls.filter((c) => c.startsWith("prompt"))).toEqual(["prompt w9:p1"]);
+  });
+
+  it("carries an @orchestrateur left while none ran in its start prompt, once", async () => {
+    const db = new BoardDb(":memory:");
+    db.recordEvent(projectThreadKey("/g/app"), PROJECT_COMMENT_EVENT, { by: "bob", as: "person", text: "@orchestrateur bilan ?", mentions: ["orchestrateur"] });
+    const f = fakeHerdr();
+    await startOrchestrator({ herdr: f.herdr, cfg, snapshot: () => snap(), wait: noWait, db }, "/g/app");
+    expect(f.texts[0]).toContain("[fil projet] bob t'a mentionné");
+    expect(projectMentionOwed(db, "/g/app")).toBeNull();
   });
 
   it("reuses the shell a failed launch left behind instead of stacking a workspace", async () => {

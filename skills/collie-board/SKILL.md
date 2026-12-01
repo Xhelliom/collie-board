@@ -365,6 +365,10 @@ curl -s "http://127.0.0.1:8788/api/project/comments?repo=/abs/path/to/repo"   # 
 
 `repo` must be an absolute path (400 otherwise).
 
+`@orchestrateur` there wakes the repo's live orchestrator the same way as `@agent` on a card
+(`[fil projet] X t'a mentionné — lis le fil : GET …/project/comments?repo=…`), once it is at rest;
+with none running, the notice rides its next start's prompt. Same loop guard.
+
 **With the MCP server**: `comment_project {repoPath, text}` and `read_project_thread {repoPath}` — the
 same routes, your pane relayed, so an agent's or the orchestrator's message is marked as such.
 

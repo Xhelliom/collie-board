@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { Comment } from "./comments.ts";
 import { COMMENT_EVENT } from "./comments.ts";
-import { BoardDb } from "./db.ts";
+import { BoardDb, PROJECT_COMMENT_EVENT, projectThreadKey } from "./db.ts";
 import type { Config } from "./config.ts";
 import { swapToFreshSession } from "./handoff.ts";
 import { Hlc } from "./journal.ts";
-import { MENTION_TOLD_EVENT, MentionWaker, isLaunching, mentionDelivery, mentionDue, mentionNotice, mentionOwed, recordMentionTold, whileLaunching } from "./mention-wake.ts";
+import { MENTION_TOLD_EVENT, MentionWaker, isLaunching, mentionDelivery, mentionDue, mentionNotice, mentionOwed, projectMentionOwed, recordMentionTold, whileLaunching } from "./mention-wake.ts";
 
 const c = (id: number, as: Comment["as"], text: string, by: string | null = "alice@x.io"): Comment => ({
   id,
@@ -105,6 +105,41 @@ describe("MentionWaker", () => {
     db.setHeld(card.id, { by: "operator", at: 0, lastTouch: 0 });
     waker.update(snap("idle"));
     expect(sent).toEqual([]);
+  });
+});
+
+describe("@orchestrateur in the project thread", () => {
+  const setup = () => {
+    let t = 1_000;
+    const db = new BoardDb(":memory:", () => t++);
+    db.recordEvent(projectThreadKey("/g/app"), PROJECT_COMMENT_EVENT, { by: "bob", as: "person", text: "@orchestrateur ?", mentions: ["orchestrateur"] });
+    const sent: string[] = [];
+    let now = 0;
+    const waker = new MentionWaker(db, {} as never, () => (now += 10_000), async (_h, pane, text) => (sent.push(`${pane}:${text}`), true));
+    const snap = (status: string) => ({ bridge: "connected", agents: [{ paneId: "o1", status, workspaceLabel: "orchestrator-app", cwd: "/g/app" }] }) as never;
+    return { db, sent, waker, snap };
+  };
+
+  test("tells the repo's orchestrator at rest once, never a working one", async () => {
+    const { db, sent, waker, snap } = setup();
+    waker.update(snap("working"));
+    expect(sent).toEqual([]);
+    waker.update(snap("idle"));
+    await Bun.sleep(0);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain("o1:[fil projet] bob t'a mentionné");
+    expect(sent[0]).toContain(`/api/project/comments?repo=${encodeURIComponent("/g/app")}`);
+    expect(projectMentionOwed(db, "/g/app")).toBeNull();
+    waker.update(snap("idle"));
+    expect(sent).toHaveLength(1);
+  });
+
+  test("an @agent there is not a call to the orchestrator, and no orchestrator means it stays owed", () => {
+    const { db, sent, waker } = setup();
+    waker.update({ bridge: "connected", agents: [] } as never);
+    expect(sent).toEqual([]);
+    expect(projectMentionOwed(db, "/g/app")?.from).toBe("bob");
+    expect(mentionDue([c(1, "person", "@agent")], null, "orchestrateur")).toBeNull();
   });
 });
 

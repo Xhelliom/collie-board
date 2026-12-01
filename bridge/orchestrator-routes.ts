@@ -49,6 +49,7 @@ const depsOf = (ctx: BoardContext): OrchestratorDeps => ({
   cfg: ctx.cfg,
   snapshot: () => ctx.engine.current(),
   memory: (repo) => ctx.db.getMemory(repo),
+  db: ctx.db,
   modelArgs: (repo, kind) => modelArgs(kind, null, ctx.adapters, ctx.db.repoModel(repo, kind)),
   // The test contexts carry no transcript root: no lookup, a fresh start.
   ...(ctx.cfg.transcriptRoot ? { transcripts: new ClaudeTranscriptSource(ctx.cfg.transcriptRoot) } : {}),
