@@ -44,7 +44,7 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
  */
 export function resolveMention(handle: string, names: Record<string, PersonName>): string {
   const h = fold(handle);
-  if (h === "agent") return handle; // `@agent` is the card's agent (mention-wake.ts), never a colleague named so
+  if (h === "agent" || h === "orchestrateur") return handle; // the card's agent, the repo's orchestrator (mention-wake.ts) — never a colleague named so
   const hits = new Set<string>();
   for (const [email, p] of Object.entries(names)) {
     const keys = [email, email.split("@")[0]!, p.name.split(/\s+/)[0]!, p.name.replace(/\s+/g, ""), p.initials];

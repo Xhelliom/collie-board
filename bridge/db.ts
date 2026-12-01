@@ -4077,6 +4077,11 @@ export class BoardDb {
       .map(toEvent);
   }
 
+  /** Repos with a project thread (comments.ts) — what the `@orchestrateur` waker scans. */
+  projectThreads(): string[] {
+    return this.db.query<{ k: string }, [string]>("SELECT DISTINCT card_id AS k FROM event WHERE type = ? AND card_id LIKE 'repo:%'").all(PROJECT_COMMENT_EVENT).map((r) => r.k.slice(5));
+  }
+
   /** A card's newest entry among `types`, or null — a fact read from the journal without the 100 cap of {@link listEvents}. */
   lastEventOf(cardId: string, types: string[]): BoardEvent | null {
     const marks = types.map(() => "?").join(",");

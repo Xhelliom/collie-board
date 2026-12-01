@@ -363,6 +363,10 @@ curl -s "http://127.0.0.1:8788/api/project/comments?repo=/abs/path/to/repo"   # 
 
 `repo` must be an absolute path (400 otherwise).
 
+`@orchestrateur` there wakes the repo's live orchestrator the same way as `@agent` on a card
+(`[fil projet] X t'a mentionné — lis le fil : GET …/project/comments?repo=…`), once it is at rest;
+with none running, the notice rides its next start's prompt. Same loop guard.
+
 **When to comment** — what a person or a colleague must read on the card itself: a decision taken
 and why, a blocker, a question only someone else can answer, a hand-off. **When to mention** —
 `@prénom` (a person, by their first name or handle) or `@agent` when you need *them* to act or

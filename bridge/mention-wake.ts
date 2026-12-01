@@ -10,8 +10,12 @@ import type { Mux } from "./mux/mux.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 import { COMMENT_EVENT, threadOf, type Comment } from "./comments.ts";
 import { promptAndConfirm } from "./cards.ts";
+import { PROJECT_COMMENT_EVENT, projectThreadKey } from "./db.ts";
+import { findOrchestrator } from "./orchestrator.ts";
 
 export const MENTION_TOLD_EVENT = "card.mention_told";
+/** `@orchestrateur` in a project's thread: same marker, under `repo:<path>` — never journaled (no card behind the key). */
+export const PROJECT_MENTION_TOLD_EVENT = "project.mention_told";
 const SCAN_MS = 5_000;
 
 /**
@@ -52,9 +56,9 @@ const byPerson = (c: Comment) => c.as === "person" && !c.scripted;
  * agent-only notices in a row on one card need a person's comment between them — so two agents
  * mentioning each other stop after one round trip. Pure.
  */
-export function mentionDue(comments: Comment[], told: MentionTold | null): MentionDue | null {
+export function mentionDue(comments: Comment[], told: MentionTold | null, handle = "agent"): MentionDue | null {
   const fresh = comments.filter((c) => c.id > (told?.upTo ?? 0));
-  const calls = fresh.filter((c) => c.mentions.some((m) => m.toLowerCase() === "agent"));
+  const calls = fresh.filter((c) => c.mentions.some((m) => m.toLowerCase() === handle));
   if (!calls.length) return null;
   const agentOnly = calls.every((c) => !byPerson(c));
   if (agentOnly && told?.agentOnly && !fresh.some(byPerson)) return null;
@@ -90,6 +94,23 @@ export function recordMentionTold(db: Db, cardId: string, due: MentionDue): void
   db.recordEvent(cardId, MENTION_TOLD_EVENT, { upTo: due.upTo, agentOnly: due.agentOnly } satisfies MentionTold);
 }
 
+export function projectMentionNotice(repoPath: string, from: string): string {
+  const url = `/api/project/comments?repo=${encodeURIComponent(repoPath)}`;
+  return `[fil projet] ${from} t'a mentionné — lis le fil : GET ${url} · réponds-y : POST ${url} -H "x-collie-pane: \${HERDR_PANE_ID:-\$HC_TERMINAL_ID}" {"text":"…"}`;
+}
+
+/** `@orchestrateur` owed in the repo's project thread, out of the journal. */
+export function projectMentionOwed(db: Db, repoPath: string): MentionDue | null {
+  const key = projectThreadKey(repoPath);
+  const events = db.listEventsOf(key, [PROJECT_COMMENT_EVENT, PROJECT_MENTION_TOLD_EVENT]);
+  const told = events.filter((e) => e.type === PROJECT_MENTION_TOLD_EVENT).at(-1)?.payload as MentionTold | undefined;
+  return mentionDue(threadOf(events.filter((e) => e.type === PROJECT_COMMENT_EVENT)), told ?? null, "orchestrateur");
+}
+
+export function recordProjectMentionTold(db: Db, repoPath: string, due: MentionDue): void {
+  db.recordEvent(projectThreadKey(repoPath), PROJECT_MENTION_TOLD_EVENT, { upTo: due.upTo, agentOnly: due.agentOnly } satisfies MentionTold);
+}
+
 export class MentionWaker {
   private lastScan = -Infinity;
   /** Cards whose notice is being typed: a slow confirmation is not sent twice. */
@@ -119,6 +140,21 @@ export class MentionWaker {
         .then((ok) => ok && recordMentionTold(this.db, cardId, due))
         .catch((err) => console.warn(`[board] mention notice failed: ${(err as Error).message}`))
         .finally(() => this.inFlight.delete(cardId));
+    }
+    // `@orchestrateur`: told to this machine's live orchestrator of the repo, at rest; none → its next start's prompt (orchestrator.ts).
+    for (const repoPath of this.db.projectThreads()) {
+      const key = projectThreadKey(repoPath);
+      const paneId = findOrchestrator(snap, repoPath);
+      if (!paneId || this.inFlight.has(key) || launching.has(key)) continue;
+      const due = projectMentionOwed(this.db, repoPath);
+      if (!due) continue;
+      const status = snap.agents.find((a) => a.paneId === paneId)?.status;
+      if (mentionDelivery({ open: true, held: false, status }) !== "send") continue;
+      this.inFlight.add(key);
+      void this.confirm(this.herdr, paneId, projectMentionNotice(repoPath, due.from))
+        .then((ok) => ok && recordProjectMentionTold(this.db, repoPath, due))
+        .catch((err) => console.warn(`[board] project mention notice failed: ${(err as Error).message}`))
+        .finally(() => this.inFlight.delete(key));
     }
   }
 }

@@ -10,6 +10,8 @@
 import { basename } from "node:path";
 
 import { agentNameFor, launchAgent, promptAndConfirm } from "./cards.ts";
+import { projectThreadKey, type BoardDb } from "./db.ts";
+import { projectMentionNotice, projectMentionOwed, recordProjectMentionTold, whileLaunching } from "./mention-wake.ts";
 import type { Config } from "./config.ts";
 import { HC_SPACE } from "./mux/hc.ts";
 import { boardTab, type Mux } from "./mux/mux.ts";
@@ -175,6 +177,8 @@ export interface OrchestratorDeps {
   modelArgs?: (repoPath: string, kind: string) => string[];
   /** Where the repo's last orchestrator conversation is looked for, so a plain start resumes it (a reboot, herdr 0.9 gone). */
   transcripts?: TranscriptSource;
+  /** The board, for an `@orchestrateur` owed from the project thread (mention-wake.ts) — none in tests that don't care. */
+  db?: Pick<BoardDb, "listEventsOf" | "recordEvent">;
 }
 
 /** Starts in flight, so two taps on "Démarrer" make one agent, not a name clash. */
@@ -187,12 +191,14 @@ const inflight = new Map<string, Promise<{ paneId: string; started: boolean }>>(
 export function startOrchestrator(deps: OrchestratorDeps, repoPath: string, ignore?: string, shellPane?: string): Promise<{ paneId: string; started: boolean }> {
   const going = inflight.get(repoPath);
   if (going) return going;
-  const p = doStart(deps, repoPath, ignore, shellPane).finally(() => inflight.delete(repoPath));
+  // The mention waker stays out until the start prompt is typed: it carries any `@orchestrateur` owed.
+  const p = whileLaunching(projectThreadKey(repoPath), () => doStart(deps, repoPath, ignore, shellPane)).finally(() => inflight.delete(repoPath));
   inflight.set(repoPath, p);
   return p;
 }
 
-async function doStart({ herdr, cfg, snapshot, wait, memory, modelArgs, transcripts }: OrchestratorDeps, repoPath: string, ignore?: string, shellPane?: string) {
+async function doStart(deps: OrchestratorDeps, repoPath: string, ignore?: string, shellPane?: string) {
+  const { herdr, cfg, snapshot, wait, memory, modelArgs, transcripts } = deps;
   const snap = snapshot();
   const live = findOrchestrator(snap, repoPath, ignore);
   if (live) return { paneId: live, started: false };
@@ -210,7 +216,11 @@ async function doStart({ herdr, cfg, snapshot, wait, memory, modelArgs, transcri
     return { paneId, started: true };
   }
   await launchAgent(herdr, paneId, kind, orchestratorName(repoPath), wait, args);
-  await promptAndConfirm(herdr, paneId, orchestratorPrompt(repoPath, memory?.(repoPath) ?? null, cfg.allowedOrigins?.[0] ?? null), wait, { firstAfterLaunch: true });
+  // An `@orchestrateur` left while none ran rides the start prompt (mention-wake.ts); a resumed one is told by the waker.
+  const mention = deps.db ? projectMentionOwed(deps.db, repoPath) : null;
+  const prompt = orchestratorPrompt(repoPath, memory?.(repoPath) ?? null, cfg.allowedOrigins?.[0] ?? null);
+  const landed = await promptAndConfirm(herdr, paneId, mention ? `${prompt}\n\n${projectMentionNotice(repoPath, mention.from)}` : prompt, wait, { firstAfterLaunch: true });
+  if (mention && landed) recordProjectMentionTold(deps.db!, repoPath, mention);
   console.log(`[orchestrator] agent ready in ${paneId} (${repoPath})`);
   return { paneId, started: true };
 }
