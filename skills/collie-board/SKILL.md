@@ -163,6 +163,8 @@ aliases = ["ana@home.net"]      # other git emails of the same person: merged in
 
 Absent file: nothing changes — every email is named by its local part (`ana@corp.com` → `ana`, `AN`). An entry without `email` is skipped; unparsable TOML counts as absent.
 
+Each person can also name themselves in the app (Settings → « Mon profil »: name, initials, photo). That profile travels on the shared journal as a `profile.set` line only its own git identity can sign; an agent cannot write one. The file wins on the name and initials when it lists the person; otherwise the profile's apply, otherwise the local part. A member with a photo carries `photo` in `names` — a same-origin URL, `GET /api/people/photo?email=<email>&v=<version>`, serving a PNG, JPEG or WebP (never SVG, never an external image).
+
 ### `spec`, never `rawInput`
 
 `rawInput` is the phone's braindump field: writing it fires the copilot, which

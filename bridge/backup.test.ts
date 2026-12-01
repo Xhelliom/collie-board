@@ -79,6 +79,7 @@ describe("buildBackup", () => {
       "journal_outbox",
       "orchestrator_memory",
       "phase",
+      "profile",
       "repo_autonomy",
       "repo_pref",
       "review",

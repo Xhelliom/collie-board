@@ -8,6 +8,22 @@ export const settings = defineMessages({
   "settings.tab.notifications": { en: "Notifications", fr: "Notifications" },
   "settings.tab.agents": { en: "Agents", fr: "Agents" },
   "settings.tab.system": { en: "System", fr: "Système" },
+  "settings.tab.profile": { en: "My profile", fr: "Mon profil" },
+
+  "settings.profile.title": { en: "My profile", fr: "Mon profil" },
+  "settings.profile.hint": {
+    en: "How colleagues see you on a shared board ({email}). A name in the repo's people file wins over this one.",
+    fr: "Comment vos collègues vous voient sur un board partagé ({email}). Un nom du fichier des membres du dépôt l'emporte sur celui-ci.",
+  },
+  "settings.profile.noEmail": { en: "No git user.email is set on this machine: set one to have a profile.", fr: "Aucun user.email git sur cette machine : réglez-en un pour avoir un profil." },
+  "settings.profile.photo": { en: "Your photo", fr: "Votre photo" },
+  "settings.profile.choose": { en: "Choose a photo", fr: "Choisir une photo" },
+  "settings.profile.remove": { en: "Remove the photo", fr: "Retirer la photo" },
+  "settings.profile.name": { en: "Name", fr: "Nom" },
+  "settings.profile.initials": { en: "Initials (optional)", fr: "Initiales (facultatif)" },
+  "settings.profile.save": { en: "Save", fr: "Enregistrer" },
+  "settings.profile.saved": { en: "Profile saved", fr: "Profil enregistré" },
+  "settings.profile.badImage": { en: "This image could not be read", fr: "Cette image n'a pas pu être lue" },
 
   "settings.gallery.title": { en: "Gallery", fr: "Galerie" },
   "settings.gallery.hint": { en: "Images your agents left in their scratchpads.", fr: "Les images que vos agents ont laissées dans leurs brouillons." },

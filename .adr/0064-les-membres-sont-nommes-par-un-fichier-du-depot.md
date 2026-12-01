@@ -32,3 +32,25 @@ n'importe quel remote git (ADR 0048), et un dépôt hors GitHub n'aurait alors a
 - Le fichier fait autorité pour tous les pairs : il voyage avec le dépôt, se relit en PR.
 - Un renommage ne se voit qu'une fois commité sur la branche par défaut locale et après le fetch suivant (~1 min).
 - Une carte assignée à un alias garde l'email brut en `assignee` ; seul l'affichage le rattache.
+
+## Complément (2026-12-01) — « Mon profil » : chacun se nomme dans l'appli
+
+Le fichier suppose quelqu'un qui le tient. Décision opérateur : chacun règle aussi **son propre**
+profil dans l'appli (Réglages → « Mon profil » : nom, initiales facultatives, photo).
+
+- Le profil est une ligne `profile.set` du journal partagé (ADR 0048), entité `profiles/<pairId>`,
+  champs `{ email, name, initials, photo }`. Elle ne compte que si `email` est le `by` qui la signe :
+  personne ne règle le profil d'un autre. Le `by` est l'identité git de la paire, dérivée — jamais
+  le corps. Un agent (`x-collie-pane`) ne peut pas écrire de profil (403).
+- Gardé localement (table `profile`, une ligne par email, la plus récente par hlc gagne, quel que
+  soit le journal qui l'a portée) : un dépôt non partagé garde le profil sans rien envoyer.
+- Fusion dans `identities()` : **`.collie/people.toml` l'emporte** sur le nom et les initiales quand
+  il nomme la personne (alias, correction) ; sinon le profil ; sinon la partie locale de l'email.
+  La photo vient toujours du profil — le fichier n'en porte pas.
+- La photo est réduite **côté client** (≈128 px, WebP, JPEG à défaut), plafonnée à 96 Ko, vérifiée
+  par ses octets (PNG / JPEG / WebP, jamais SVG) à l'écriture comme à l'application d'une ligne
+  reçue, et servie par le bridge lui-même (`/api/people/photo`, même origine) : aucune image
+  externe, la CSP `img-src 'self'` ne change pas.
+
+Pas de champ `photo` dans `people.toml` : une image commitée dans le dépôt demandait à quelqu'un
+de la commiter pour chacun, ce que le profil fait sans PR.

@@ -18,6 +18,15 @@ export interface PersonName {
   initials: string;
   /** The person's main email — an alias's is not itself — so a screen tells one person from two. */
   email: string;
+  /** The same-origin URL of the photo the person set in « Mon profil » (profile.ts); absent: initials. */
+  photo?: string;
+}
+
+/** What a person set for themselves in « Mon profil » (profile.ts), as {@link resolvePeople} reads it. */
+export interface SelfProfile {
+  name?: string;
+  initials?: string;
+  photo?: string;
 }
 
 /** `[[people]] email, name, initials?, aliases?` → the valid entries; anything malformed is skipped. Pure. */
@@ -55,7 +64,12 @@ export function initialsOf(name: string): string {
  * them (aliases included, so a card's raw `assignee` still finds its name). Emails compare
  * case-insensitively — git keeps whatever case the author typed. Pure.
  */
-export function resolvePeople(emails: Iterable<string>, roster: Person[]): { people: string[]; names: Record<string, PersonName> } {
+export function resolvePeople(
+  emails: Iterable<string>,
+  roster: Person[],
+  /** An email's own profile. The file wins when it names the person; the photo, which it cannot set, always comes from here. */
+  profileOf: (email: string) => SelfProfile | undefined = () => undefined,
+): { people: string[]; names: Record<string, PersonName> } {
   const byEmail = new Map<string, Person>();
   for (const p of roster) for (const e of [p.email, ...p.aliases]) if (!byEmail.has(e.toLowerCase())) byEmail.set(e.toLowerCase(), p);
   const people = new Set<string>();
@@ -64,9 +78,10 @@ export function resolvePeople(emails: Iterable<string>, roster: Person[]): { peo
     const p = byEmail.get(e.toLowerCase());
     const main = p?.email ?? e;
     people.add(main);
+    const own = [main, ...(p?.aliases ?? []), e].map(profileOf).find((x) => x);
     for (const k of [e, main]) {
-      const name = p?.name ?? localPart(k);
-      names[k] = { name, initials: p?.initials ?? initialsOf(name), email: main };
+      const name = p?.name ?? own?.name ?? localPart(k);
+      names[k] = { name, initials: (p ? p.initials : own?.initials) ?? initialsOf(name), email: main, ...(own?.photo ? { photo: own.photo } : {}) };
     }
   }
   return { people: [...people].sort(), names };

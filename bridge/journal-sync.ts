@@ -206,6 +206,8 @@ export class JournalSync {
       await this.loadPeople(repo);
       this.db.rebuildJournal(repo, r.entries, this.clock);
       const imported = this.db.importJournal(repo);
+      // « Mon profil » saved before the share: the table is not a SHARED entity, so it is queued here.
+      this.db.queueOwnProfile(repo);
       const pushed = await this.send(repo, remote, s, `collie-board: import of ${imported} entities from ${this.clock.pairId}`);
       return { ok: true, backup: saved, existed: r.entries.length > 0, imported, pushed, error: s.error };
     } finally {

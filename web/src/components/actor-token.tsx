@@ -7,6 +7,8 @@ export interface PersonToken {
   email: string;
   initials: string;
   name: string;
+  /** Same-origin URL of the photo they set in « Mon profil »; absent: the initials. */
+  photo?: string;
 }
 
 /** A stable hue per email — the same person is the same colour on every screen and every pair. */
@@ -39,7 +41,7 @@ export function ActorToken({
       title={name}
       aria-hidden={named || undefined}
     >
-      {who.person ? who.person.initials : t(`actor.letter.${who.actor}`)}
+      {who.person?.photo ? <img src={who.person.photo} alt="" className="size-full rounded-full object-cover" /> : who.person ? who.person.initials : t(`actor.letter.${who.actor}`)}
     </span>
   );
   if (!named) return <span className={cn("inline-flex", className)}>{token}</span>;

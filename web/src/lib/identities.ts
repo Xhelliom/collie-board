@@ -14,7 +14,7 @@ export interface RepoIdentities {
   /** One email per person — `.collie/people.toml` aliases folded in (ADR 0064). */
   people: string[];
   /** Every email seen → its name and initials; optional: older bridges omit it. */
-  names?: Record<string, { name: string; initials: string; email: string }>;
+  names?: Record<string, { name: string; initials: string; email: string; photo?: string }>;
 }
 
 /** The person behind an email: its main email when `.collie/people.toml` lists it as an alias (ADR 0064), else itself. */
