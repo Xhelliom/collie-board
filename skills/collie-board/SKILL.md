@@ -380,9 +380,8 @@ same routes, your pane relayed, so an agent's or the orchestrator's message is m
 
 **When to write in the project's thread** — what concerns the project, not one card: a decision that
 spans several cards, a blocker of the lot, a question for the team. A card's own fact goes on that
-card's thread. **The orchestrator posts the bilan of a finished lot** there: one message — what
-shipped (cite each card as `/card/<id>`), what did not and why, what is next. Read the thread first;
-the rules below (no chatter, one message per fact) apply here too.
+card's thread. Not the bilan of a finished lot: that goes to the operator, not the thread. Read the
+thread first; the rules below (no chatter, one message per fact) apply here too.
 
 **When to comment** — what a person or a colleague must read on the card itself: a decision taken
 and why, a blocker, a question only someone else can answer, a hand-off. **When to mention** —

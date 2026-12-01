@@ -105,6 +105,7 @@ describe("OrchestratorNudger (ADR 0028)", () => {
     expect(w.sent[0]).toContain("pas à toi");
     expect(w.sent[0]).toContain("tiens la recette");
     expect(w.sent[0]).toContain("/api/recette?repo=/g/r");
+    expect(w.sent[0]).not.toContain("/api/project/comments");
   });
 
   it("tells the orchestrator when the operator validates or reopens a phase, and where the open steps went", async () => {
