@@ -7,6 +7,7 @@ import type { BoardContext } from "./board-routes.ts";
 import { gitUserEmail } from "./git.ts";
 import { isOrchestratorAgent } from "./orchestrator.ts";
 import { writerOf } from "./held.ts";
+import type { PersonName } from "./people.ts";
 
 export const COMMENT_EVENT = "card.comment";
 export const MAX_COMMENT_CHARS = 4000;
@@ -24,12 +25,54 @@ export interface Comment {
   scripted?: true;
 }
 
-/** `@alice` / `@bob@corp.io` in a comment, once each, in order. */
+/** `@alice` / `@Stéphane` / `@bob@corp.io` in a comment, once each, in order. */
 export function mentionsOf(text: string): string[] {
   // Unicode letters: `@Stéphane` is a mention of Stéphane, not of « St ».
   const found = [...text.matchAll(/(?:^|[\s(])@([\p{L}\p{N}_.+-]*[\p{L}\p{N}_](?:@[\w-]+(?:\.[\w-]+)+)?)/gu)].map((m) => m[1]!);
   return [...new Set(found)];
 }
+
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/**
+ * `@handle` → the main email of the ONE member it names, by email, its local part, first name, whole
+ * name or initials (`.collie/people.toml`, ADR 0064), accents and case aside. Ambiguous or unknown, the
+ * handle stays as written — a guess would notify the wrong colleague. Pure.
+ */
+export function resolveMention(handle: string, names: Record<string, PersonName>): string {
+  const h = fold(handle);
+  if (h === "agent") return handle; // `@agent` is the card's agent (mention-wake.ts), never a colleague named so
+  const hits = new Set<string>();
+  for (const [email, p] of Object.entries(names)) {
+    const keys = [email, email.split("@")[0]!, p.name.split(/\s+/)[0]!, p.name.replace(/\s+/g, ""), p.initials];
+    if (keys.some((k) => k && fold(k) === h)) hits.add(p.email);
+  }
+  return hits.size === 1 ? [...hits][0]! : handle;
+}
+
+/**
+ * Who mentioned this pair in a comment, by name — or null when the comment does not name `me`, or
+ * `me` wrote it (one's own mention notifies nobody). The handles are resolved again on the reading
+ * side: an alias, or a line from a bridge that stored them raw, still finds its person. Pure.
+ */
+export function mentionedBy(
+  payload: unknown,
+  ids: { me: string | null; names: Record<string, PersonName> } | undefined,
+): string | null {
+  const p = (payload ?? {}) as Record<string, unknown>;
+  if (!ids?.me || !Array.isArray(p.mentions)) return null;
+  const main = (e: string) => (ids.names[e]?.email ?? e).toLowerCase();
+  const me = main(ids.me);
+  const by = typeof p.by === "string" ? p.by : null;
+  if (by && main(by) === me) return null;
+  const named = p.mentions.some((m) => typeof m === "string" && main(resolveMention(m, ids.names)) === me);
+  return named ? (by ? (ids.names[by]?.name ?? by.split("@")[0] ?? by) : "Quelqu'un") : null;
+}
+
+/** Card → when a person last read its thread (the card page's pane-less GET). Runtime, never persisted:
+ *  it is what retracts a mention's alert (board-notify.ts). */
+const readAt = new Map<string, number>();
+export const lastReadOf = (cardId: string): number => readAt.get(cardId) ?? 0;
 
 /** The thread, oldest first. By `ts` (when it was written, on whichever pair), not by arrival: a synced line lands after newer local ones. */
 export function threadOf(events: { id: number; ts: number; payload: unknown }[]): Comment[] {
@@ -57,7 +100,11 @@ export async function handleCommentRoute(
   if (denied) return denied;
   const card = ctx.db.getCard(decodeURIComponent(m[1]!));
   if (!card) return ctx.text("no such card", 404);
-  if (req.method === "GET") return ctx.json({ comments: threadOf(ctx.db.listEventsOf(card.id, [COMMENT_EVENT])) });
+  if (req.method === "GET") {
+    // A person opened the card (an agent reads with its pane header): that is what reading a mention is.
+    if (!pane) readAt.set(card.id, Date.now());
+    return ctx.json({ comments: threadOf(ctx.db.listEventsOf(card.id, [COMMENT_EVENT])) });
+  }
 
   let body: unknown;
   try {
@@ -79,7 +126,9 @@ export async function handleCommentRoute(
   const agent = pane ? ctx.engine.current().agents.find((a) => a.paneId === pane) : undefined;
   const as: CommentAuthor = !pane ? "person" : agent && isOrchestratorAgent(agent) ? "orchestrator" : "agent";
   const scripted = as === "person" && writerOf(req.headers) === "agent";
-  const payload = { by: by || null, as, text, mentions: mentionsOf(text), ...(scripted ? { scripted: true } : {}) };
+  const names = (repo && ctx.db.identities()[repo]?.names) || {};
+  const mentions = [...new Set(mentionsOf(text).map((h) => resolveMention(h, names)))];
+  const payload = { by: by || null, as, text, mentions, ...(scripted ? { scripted: true } : {}) };
   ctx.db.recordEvent(card.id, COMMENT_EVENT, payload);
   const mine = ctx.db.listEventsOf(card.id, [COMMENT_EVENT]).at(-1);
   return ctx.json({ comment: mine ? threadOf([mine])[0] : null }, 201);
