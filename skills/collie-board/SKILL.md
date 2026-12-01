@@ -324,6 +324,21 @@ curl -s -X DELETE http://127.0.0.1:8788/api/cards/<id>/deliverables/<name>
 25 MB max. No SVG (415) — publish a PNG. Images, Markdown, HTML (scrubbed, sandboxed) and PDF
 render in the app; anything else downloads as an attachment.
 
+## Comment on a card
+
+Each card has a thread, shown on its page. On a shared repo it travels with the board's journal
+(ADR 0048), so the other people on the repo read it after their next sync. The author is derived,
+never sent: this machine's git identity, marked `agent` (or `orchestrator`) when `x-collie-pane`
+is set — send it, or your comment reads as the operator's. `@name` in the text is a mention.
+
+```bash
+curl -s -X POST http://127.0.0.1:8788/api/cards/<id>/comments -H 'content-type: application/json' \
+  -H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -d '{"text":"Blocked on @alice review"}'
+curl -s http://127.0.0.1:8788/api/cards/<id>/comments   # {comments:[{id, ts, by, as, text, mentions}]}, oldest first
+```
+
+`as` is `person`, `agent` or `orchestrator`. 4000 characters max; an empty text is a 400.
+
 ## Notify the user's phone
 
 From any herdr agent pane — started from a card or by hand — you can send a

@@ -72,6 +72,7 @@ import { handleUpdateRepairRoute } from "./update-repair.ts";
 import { handleTidyRoute } from "./tidy.ts";
 import { handleFlowRoute } from "./flow-routes.ts";
 import { handleCostRoute, type CostTracker } from "./cost.ts";
+import { handleCommentRoute } from "./comments.ts";
 import { handleCostSumRoute } from "./cost-routes.ts";
 import { handleDeliverablesRoute, removeCardDeliverables } from "./deliverables.ts";
 import { advancePipeline, nextRole, nextStepOf, pipelineOf, readBilan } from "./pipeline.ts";
@@ -476,6 +477,8 @@ async function route(
   if (orchestrator) return orchestrator;
   const migrated = await handleMigrateHcRoute(pathname, req, ctx);
   if (migrated) return migrated;
+  const comments = await handleCommentRoute(pathname, req, ctx, req.headers.get(PANE_HEADER)?.trim() || null);
+  if (comments) return comments;
   const goals = await handleGoalRoute(pathname, req, ctx, req.headers.get(PANE_HEADER)?.trim() || null);
   if (goals) return goals;
   const templates = await handleTemplateRoute(pathname, req, ctx);

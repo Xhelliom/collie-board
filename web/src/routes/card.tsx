@@ -72,6 +72,7 @@ import { ficheState, criterionVerdicts } from "@/lib/card-fiche";
 import { TILE_TONE, tileState } from "@/lib/tile-state";
 import { EFFORTS, type Effort } from "@/lib/agent-identity";
 import { fetchRecette, type RecetteEntry } from "@/lib/recette";
+import { CardComments } from "@/components/card-comments";
 import { CardDeliverables } from "@/components/card-deliverables";
 import { CardStatusChip } from "@/components/card-status-chip";
 import { holdOf } from "@/lib/lot-hold";
@@ -1191,6 +1192,11 @@ export function CardRoute() {
     <CardDeliverables cardId={card.id} version={detail.events.filter((e) => e.type === "deliverable.published").length} />
   );
 
+  // Refetched when the journal shows a newer comment — a colleague's, once the sync brought it.
+  const commentsPanel = (
+    <CardComments cardId={card.id} repoPath={card.repoPath} version={Math.max(0, ...detail.events.filter((e) => e.type === "card.comment").map((e) => e.id))} />
+  );
+
   const historyPanel = (
     <CardHistory
       card={card}
@@ -1275,21 +1281,21 @@ export function CardRoute() {
   const [left, right]: [ReactNode, ReactNode] =
     state === "todo"
       ? [
-          <>{askedPanel}{linksPanel}{historyPanel}</>,
+          <>{askedPanel}{linksPanel}{commentsPanel}{historyPanel}</>,
           <>{container}{launchPanel}{movePanel}{deliverablesPanel}</>,
         ]
       : state === "running"
         ? [
-            <>{agentPanel}{launchPanel}{diffPanel}{reviewsPanel}{historyPanel}</>,
+            <>{agentPanel}{launchPanel}{diffPanel}{reviewsPanel}{commentsPanel}{historyPanel}</>,
             <>{askedPanel}{relayPanel}{codePanel}{container}{deliverablesPanel}{hasLinks && linksPanel}</>,
           ]
         : state === "stopped"
           ? [
-              <>{reviewsPanel}{historyPanel}</>,
+              <>{reviewsPanel}{commentsPanel}{historyPanel}</>,
               <>{live && agentPanel}{askedPanel}{diffPanel}{relayPanel}{container}{deliverablesPanel}{hasLinks && linksPanel}</>,
             ]
           : [
-              <>{agentDonePanel}{bilanPanel}{historyPanel}</>,
+              <>{agentDonePanel}{bilanPanel}{commentsPanel}{historyPanel}</>,
               <>{askedPanel}{recettePanel}{deliverablesPanel}{codePanel}{diffPanel}{container}{hasLinks && linksPanel}</>,
             ];
 

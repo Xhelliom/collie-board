@@ -450,6 +450,11 @@ export const card = defineMessages({  // the card's journal (components/card-jou
   "deliv.newTab": { en: "Open in a new tab", fr: "Ouvrir dans un onglet" },
   "deliv.onCard": { en: "on {card}", fr: "sur {card}" },
   "journal.deliverablePublished": { en: "Published {name}", fr: "Livrable publié : {name}" },
+  "journal.comment": { en: "Comment: {text}", fr: "Commentaire : {text}" },
+  "comments.title": { en: "Thread", fr: "Fil" },
+  "comments.empty": { en: "No comment yet.", fr: "Aucun commentaire pour l'instant." },
+  "comments.placeholder": { en: "Comment… (@name to mention)", fr: "Commenter… (@nom pour mentionner)" },
+  "comments.send": { en: "Send the comment", fr: "Envoyer le commentaire" },
   "journal.deliverableDeleted": { en: "Deliverable {name} deleted", fr: "Livrable supprimé : {name}" },
   // the card's page, in panels (routes/card.tsx)
   "fiche.actions": { en: "Actions", fr: "Actions" },
