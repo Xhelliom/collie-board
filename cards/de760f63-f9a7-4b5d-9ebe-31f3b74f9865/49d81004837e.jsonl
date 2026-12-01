@@ -3,3 +3,4 @@
 {"v":1,"hlc":"1796142594386.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Mentions @prénom : notifier le collègue","status":"backlog"},"ts":1796142587313}}
 {"v":1,"hlc":"1796142594388.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"948fe547-80d9-4cbf-9c4f-3656acb7cc27"}}
 {"v":1,"hlc":"1796142598104.0002.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"depends_on":"fdf571d6-6377-4919-842b-502067344e82"}}
+{"v":1,"hlc":"1796145420603.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}

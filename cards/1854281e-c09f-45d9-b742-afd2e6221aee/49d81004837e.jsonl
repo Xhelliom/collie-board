@@ -4,3 +4,6 @@
 {"v":1,"hlc":"1796142594388.0003.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"948fe547-80d9-4cbf-9c4f-3656acb7cc27"}}
 {"v":1,"hlc":"1796142598104.0004.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"depends_on":"fdf571d6-6377-4919-842b-502067344e82"}}
 {"v":1,"hlc":"1796145414198.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796145420598.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/fil-et-mentions-pour-les-agents-et-l-orchestrate"}}
+{"v":1,"hlc":"1796145420598.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796145420598.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796145419163}}
