@@ -501,3 +501,59 @@ Voir qui fait quoi sur un board partagé et se parler sur les cartes : pastilles
   - [x] un commentaire posté depuis l appli apparaît chez le collègue après synchro
   - [x] un commentaire d agent porte la marque agent ou orchestrateur
   - [x] GET renvoie le fil dans l ordre
+
+### Lot — Collab · le fil du projet (launched)
+
+- **Pastille « non lu » sur les fils** — done
+  - after: Fil du projet : un onglet « Fil » dans la vue Projet
+
+  Une pastille de nombre de messages non lus : sur la tuile d'une carte dont le fil a des commentaires non lus, sur l'onglet « Fil » de la vue Projet, et sur l'entrée du projet dans la navigation. Non lu = commentaire d'un autre que moi postérieur à ma dernière lecture de ce fil ; la dernière lecture est propre à cette machine/personne, enregistrée quand j'ouvre le fil (pas dans le journal partagé). Ouvrir le fil remet à zéro. Lu via le snapshot existant, aucun nouveau poll. Recette. Fragment bump minor.
+
+  - [x] un commentaire d un collègue fait apparaître une pastille sur la tuile et sur l onglet Fil
+  - [x] ouvrir le fil efface la pastille
+  - [x] mes propres messages ne comptent pas
+- **Mon profil : nom, initiales et photo réglés dans l’appli** — done
+
+  Décision opérateur (01/12) : chacun règle son profil dans l’appli, pas par le fichier. Écran Réglages → « Mon profil » : nom, initiales (facultatif), photo choisie depuis l’appareil, réduite côté client (≈128 px, WebP/JPEG, plafond de taille) avant envoi. Le profil est un événement du journal partagé (branche collie-board, ADR 0048) {email: l’identité git de la paire, dérivée — jamais du corps, name, initials, photo en base64}, que chacun ne peut écrire que pour lui-même ; refusé à un x-collie-pane. Sur un dépôt non partagé : stocké localement. identities() fusionne : .collie/people.toml l’emporte s’il nomme la personne (aliases, correction), sinon le profil du journal, sinon la partie locale de l’email. Le bridge sert la photo lui-même (route same-origin, pas de SVG) ; aucune image externe (CSP intacte). La pastille (web/src/components/actor-token.tsx) affiche la photo si présente, sinon les initiales. Documenter dans SKILL.md (skill.test.ts) et compléter l’ADR des membres. Recette. Fragment bump minor.
+
+  - [x] Réglages → Mon profil enregistre nom et photo, visibles chez un collègue après synchro
+  - [x] la photo remplace les initiales partout
+  - [x] people.toml l’emporte quand il nomme la personne
+  - [x] un agent ne peut pas écrire un profil (403)
+  - [x] aucune requête vers un domaine externe
+- **Fil du projet pour les agents et l'orchestrateur (MCP + skill)** — done
+  - after: Fil du projet : un onglet « Fil » dans la vue Projet
+
+  Dans bridge/mcp.ts ajouter comment_project(repoPath, text) et read_project_thread(repoPath), simples traducteurs des routes du fil du projet (ADR 0039, x-collie-pane relayé) ; documenter dans skills/collie-board/SKILL.md (quand écrire, ne pas bavarder, poster le bilan de fin de lot). Fragment bump patch.
+
+  - [x] un orchestrateur écrit et lit le fil du projet via l API et via MCP
+  - [x] skill.test.ts passe
+- **@orchestrateur et bilans de fin de lot dans le fil du projet** — done
+  - after: Fil du projet : un onglet « Fil » dans la vue Projet
+
+  Dans le fil du projet, @orchestrateur avertit l'orchestrateur vivant du dépôt (findOrchestrator) par une courte notice « [fil projet] X t'a mentionné — lis le fil » via promptAndConfirm, sur le modèle de @agent (bridge : voir le code de la carte @agent). Pas d'orchestrateur vivant : la notice est remise à son prochain démarrage. Même garde-fou anti-boucle que @agent. Et le message de fin de lot envoyé à l'orchestrateur (« Fais à l'opérateur un bilan COURT… ») lui demande en plus de poster ce bilan dans le fil du projet. Recette. Fragment bump minor.
+
+  - [x] @orchestrateur dans le fil du projet avertit l orchestrateur qui répond dans le fil
+  - [x] sans orchestrateur vivant, notice remise au démarrage
+  - [x] le message de fin de lot demande de poster le bilan dans le fil du projet
+- **Fil du projet : un onglet « Fil » dans la vue Projet** — done
+
+  Le fil de carte existe (card.comment dans le journal partagé, routes /api/cards/<id>/comments, mentions @prénom — voir skills/collie-board/SKILL.md). Ajouter le même fil au niveau du dépôt : événement journalisé project.comment {by, as, text, mentions[]} qui voyage par la branche collie-board (ADR 0048) ; routes POST/GET /api/projects/comments?repo=… (ou forme cohérente avec l'existant), auteur dérivé (identité git / x-collie-pane, ADR 0010), mentions @prénom qui notifient le collègue comme sur une carte (réutiliser le code des mentions, ne pas le dupliquer). Une carte citée (son titre ou son lien /card/<id>) s'affiche comme un lien cliquable. Onglet « Fil » dans la vue Projet, même composant que le fil de carte. Sur un dépôt non partagé : fil local. Documenter dans SKILL.md (skill.test.ts). Recette. Fragment bump minor.
+  
+  AJOUT opérateur (01/12) — accès : une icône bulle dans l’en-tête du projet, visible sur toutes ses vues (board, roadmap, recette…), avec la pastille non lu (carte « Pastille non lu »). Un appui ouvre le fil en panneau latéral (SideSheet) sur grand écran, en feuille par le bas (BottomSheet) sur téléphone — composants web/src/components/ui/sheet.tsx, sans quitter la vue. Une carte citée s’ouvre d’un appui. L’onglet « Fil » de la vue Projet reste pour lire en grand.
+
+  - [x] un message posté dans le fil du projet apparaît chez le collègue après synchro
+  - [x] @prénom dans le fil du projet notifie le collègue
+  - [x] une carte citée est un lien cliquable
+  - [x] même composant que le fil de carte, pas de copie
+  - [x] l’icône bulle de l’en-tête ouvre le fil en panneau sans quitter la vue, sur PC et téléphone
+
+### Lot — Correctif · course à la fusion (launched)
+
+- **Correctif · « Base branch was modified » = arrêt mécanique** — review
+
+  Quand deux PR d’un lot fusionnent au même moment, GitHub refuse la seconde avec « GraphQL: Base branch was modified. Review and try the merge again. (mergePullRequest) ». C’est une course, pas une décision : il suffit de réessayer. Aujourd’hui bridge/resume.ts ne la reconnaît pas (MECHANICAL ne couvre que not up to date / out of date / is behind) : l’orchestrateur ne peut pas reprendre (403) — le lot « Collab · le fil du projet » s’est arrêté le 01/12, et le lot tablee « Lot 4.1 » est resté 12 jours arrêté pour la même raison. 1) Ajouter à MECHANICAL un motif pour /^(PR not merged|PR|merge direct|lot merge): .*Base branch was modified/is avec son test dans bridge/resume.test.ts. 2) Mieux : là où le lot fusionne la PR (chercher mergePullRequest / « merge refused » dans bridge/), réessayer UNE fois après quelques secondes sur ce message précis avant d’arrêter le lot, test pur de la décision. Fragment changes/ bump patch.
+
+  - [ ] mechanicalHalt reconnaît « Base branch was modified »
+  - [ ] la fusion réessaie une fois sur ce message avant d arrêter le lot
+  - [ ] tests bun
