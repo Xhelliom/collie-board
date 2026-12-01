@@ -3,3 +3,9 @@
 {"v":1,"hlc":"1796155966132.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"En-tête : l’orchestrateur en icône à côté du fil, sur tous les onglets","status":"backlog"},"ts":1796155959622}}
 {"v":1,"hlc":"1796155966134.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"3a72d9a1-5f1f-4411-8142-e466c99d89a8"}}
 {"v":1,"hlc":"1796156813786.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796156823847.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/en-tete-l-orchestrateur-en-icone-a-cote-du-fil-s"}}
+{"v":1,"hlc":"1796156823847.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796156823847.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796156816517}}
+{"v":1,"hlc":"1796156823847.0006.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796156823847.0007.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796156821520}}
+{"v":1,"hlc":"1796156823847.0008.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":3894},"ts":1796156821829}}

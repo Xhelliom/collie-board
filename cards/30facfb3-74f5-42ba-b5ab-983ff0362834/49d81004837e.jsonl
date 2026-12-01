@@ -3,3 +3,9 @@
 {"v":1,"hlc":"1796156684629.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Fil : montrer que le partage passe par git (états et dernière synchro)","status":"backlog"},"ts":1796156680724}}
 {"v":1,"hlc":"1796156684629.0003.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"3a72d9a1-5f1f-4411-8142-e466c99d89a8"}}
 {"v":1,"hlc":"1796156811422.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796156815903.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/fil-montrer-que-le-partage-passe-par-git-etats-e"}}
+{"v":1,"hlc":"1796156815903.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796156815903.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796156814455}}
+{"v":1,"hlc":"1796156823847.0003.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796156823847.0004.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796156818931}}
+{"v":1,"hlc":"1796156823847.0005.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":3278},"ts":1796156819219}}
