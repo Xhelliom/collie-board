@@ -30,8 +30,8 @@ function ctx(db: BoardDb) {
   } as never;
 }
 
-async function post(db: BoardDb, id: string, text: unknown, pane: string | null = null): Promise<Response> {
-  const req = new Request(`http://x/api/cards/${id}/comments`, { method: "POST", body: JSON.stringify({ text, by: "forged@x", as: "person" }) });
+async function post(db: BoardDb, id: string, text: unknown, pane: string | null = null, headers: Record<string, string> = {}): Promise<Response> {
+  const req = new Request(`http://x/api/cards/${id}/comments`, { method: "POST", headers, body: JSON.stringify({ text, by: "forged@x", as: "person" }) });
   return (await handleCommentRoute(`/api/cards/${id}/comments`, req, ctx(db), pane))!;
 }
 
@@ -57,6 +57,16 @@ describe("card comments", () => {
       ["unknown pane", "me@corp.io", "agent"],
     ]);
     expect(got[0]!.mentions).toEqual(["bob"]);
+  });
+
+  test("a person comment with no Origin is marked scripted — not a person for the @agent loop guard", async () => {
+    const db = board();
+    db.setPeerIdentity(REPO, "me@corp.io");
+    const card = db.createCard({ title: "c", repoPath: REPO });
+    await post(db, card.id, "from the app", null, { origin: "http://x" });
+    await post(db, card.id, "from curl");
+    await post(db, card.id, "from an agent", "p-agent");
+    expect((await thread(db, card.id)).map((c) => c.scripted)).toEqual([undefined, true, undefined]);
   });
 
   test("an empty or non-string text is refused, an unknown card is a 404", async () => {
@@ -120,6 +130,8 @@ describe("card comments", () => {
     expect(resolveMention("StéphaneWetterwald", names)).toBe("s@corp.io");
     expect(resolveMention("sw", names)).toBe("sw"); // two people: no guess
     expect(resolveMention("nobody", names)).toBe("nobody");
+    // `@agent` is the card's agent, even beside a colleague whose handle is « agent ».
+    expect(resolveMention("Agent", { "agent@corp.io": { name: "Agent Smith", initials: "AS", email: "agent@corp.io" } })).toBe("Agent");
   });
 
   test("a mention rings the colleague's board on the synced line, not the author's, and retracts when the card is read", async () => {

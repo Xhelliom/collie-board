@@ -1,4 +1,5 @@
 import { branchFromTitle, initialPrompt } from "./cards.ts";
+import { mentionNotice, mentionOwed, recordMentionTold } from "./mention-wake.ts";
 import { claimForLaunch } from "./claim.ts";
 import type { BoardDb, BoardEvent, Card, CardEnvironment } from "./db.ts";
 import { normalizeRemote, originUrl } from "./git.ts";
@@ -178,10 +179,14 @@ export async function startOnPeer(d: RemoteDeps, card: Card): Promise<{ ok: true
   // A relaunch after an end goes back to the branch the last launch used, whatever the title says now.
   const prior = (d.db.lastEventOf(card.id, [REMOTE_LAUNCHED])?.payload as { branch?: unknown } | null)?.branch;
   const branch = card.branch ?? (typeof prior === "string" && prior ? prior : branchFromTitle(card.title, d.branchPrefix));
-  const r = await call(d, peer, "/api/node/launch", { body: { environment, prompt: `${initialPrompt(card)}\n\n${DELIVER_PROMPT}`, branch }, timeoutMs: LAUNCH_TIMEOUT_MS });
+  // No local pane for the waker: an `@agent` owed rides the launch prompt, and nothing after it (mention-wake.ts).
+  const mention = mentionOwed(d.db, card.id);
+  const prompt = `${initialPrompt(card)}\n\n${DELIVER_PROMPT}${mention ? `\n\n${mentionNotice(card.id, mention.from)}` : ""}`;
+  const r = await call(d, peer, "/api/node/launch", { body: { environment, prompt, branch }, timeoutMs: LAUNCH_TIMEOUT_MS });
   if (!ok(r) || typeof r.body.paneId !== "string") return failed(peerRefusal(peer.name, environment, r), "peer", peer.name);
   const session = { peer: peer.name, environment, paneId: r.body.paneId, branch: typeof r.body.branch === "string" ? r.body.branch : branch };
   d.db.recordEvent(card.id, REMOTE_LAUNCHED, session);
+  if (mention) recordMentionTold(d.db, card.id, mention);
   d.db.setStatus(card.id, "working", `launched on ${peer.name} (${environment})`);
   return { ok: true, session };
 }

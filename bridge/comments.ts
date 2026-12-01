@@ -6,6 +6,7 @@
 import type { BoardContext } from "./board-routes.ts";
 import { gitUserEmail } from "./git.ts";
 import { isOrchestratorAgent } from "./orchestrator.ts";
+import { writerOf } from "./held.ts";
 import type { PersonName } from "./people.ts";
 
 export const COMMENT_EVENT = "card.comment";
@@ -20,6 +21,8 @@ export interface Comment {
   as: CommentAuthor;
   text: string;
   mentions: string[];
+  /** A `person` comment with no `Origin`: curl or a script, maybe an agent without its header — not a person for the `@agent` loop guard (mention-wake.ts). */
+  scripted?: true;
 }
 
 /** `@alice` / `@Stéphane` / `@bob@corp.io` in a comment, once each, in order. */
@@ -38,6 +41,7 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
  */
 export function resolveMention(handle: string, names: Record<string, PersonName>): string {
   const h = fold(handle);
+  if (h === "agent") return handle; // `@agent` is the card's agent (mention-wake.ts), never a colleague named so
   const hits = new Set<string>();
   for (const [email, p] of Object.entries(names)) {
     const keys = [email, email.split("@")[0]!, p.name.split(/\s+/)[0]!, p.name.replace(/\s+/g, ""), p.initials];
@@ -78,7 +82,7 @@ export function threadOf(events: { id: number; ts: number; payload: unknown }[])
       if (typeof p.text !== "string") return null;
       const as: CommentAuthor = p.as === "agent" || p.as === "orchestrator" ? p.as : "person";
       const mentions = Array.isArray(p.mentions) ? p.mentions.filter((m): m is string => typeof m === "string") : [];
-      return { id: e.id, ts: e.ts, by: typeof p.by === "string" ? p.by : null, as, text: p.text, mentions };
+      return { id: e.id, ts: e.ts, by: typeof p.by === "string" ? p.by : null, as, text: p.text, mentions, ...(p.scripted === true ? { scripted: true as const } : {}) };
     })
     .filter((c): c is Comment => c !== null)
     .sort((a, b) => a.ts - b.ts || a.id - b.id);
@@ -121,9 +125,10 @@ export async function handleCommentRoute(
   }
   const agent = pane ? ctx.engine.current().agents.find((a) => a.paneId === pane) : undefined;
   const as: CommentAuthor = !pane ? "person" : agent && isOrchestratorAgent(agent) ? "orchestrator" : "agent";
+  const scripted = as === "person" && writerOf(req.headers) === "agent";
   const names = (repo && ctx.db.identities()[repo]?.names) || {};
   const mentions = [...new Set(mentionsOf(text).map((h) => resolveMention(h, names)))];
-  const payload = { by: by || null, as, text, mentions };
+  const payload = { by: by || null, as, text, mentions, ...(scripted ? { scripted: true } : {}) };
   ctx.db.recordEvent(card.id, COMMENT_EVENT, payload);
   const mine = ctx.db.listEventsOf(card.id, [COMMENT_EVENT]).at(-1);
   return ctx.json({ comment: mine ? threadOf([mine])[0] : null }, 201);

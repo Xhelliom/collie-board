@@ -6,6 +6,7 @@
 // NO STATE OF ITS OWN: the step a card stands at is the number of `card.pipeline_step` entries in its
 // journal, so a restart resumes from what the card says.
 
+import { whileLaunching } from "./mention-wake.ts";
 import { leanArgs } from "./lean-launch.ts";
 import { join } from "node:path";
 
@@ -95,7 +96,12 @@ export function pipelineOf(db: BoardDb, card: Card): AgentTemplate[] {
  * live shell, and every retry answers "already running") and no step counted as taken. The retry is a
  * plain start: `startCard` reads the owed step from the journal (`owedStep`) and launches that role.
  */
-async function swapRole(
+/** {@link swapRoleNow}, with the mention waker kept out until the step's prompt is typed (mention-wake.ts). */
+function swapRole(...args: Parameters<typeof swapRoleNow>): Promise<void> {
+  return whileLaunching(args[3].id, () => swapRoleNow(...args));
+}
+
+async function swapRoleNow(
   db: BoardDb,
   herdr: Mux,
   cfg: Config,

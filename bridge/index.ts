@@ -36,6 +36,7 @@ import { lotHoldsPush } from "./lot-push.ts";
 import { GoalWatch, openGoalOf } from "./goal-mode.ts";
 import { OrchestratorNudger } from "./orchestrator-nudge.ts";
 import { HaltedWaker } from "./halted-wake.ts";
+import { MentionWaker } from "./mention-wake.ts";
 import { StuckCards } from "./stuck-card.ts";
 import { prFollowHook } from "./pr-follow.ts";
 import { isLeadPane, runHook } from "./run.ts";
@@ -421,6 +422,9 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
     // …and of a halted lot, until it hears it or someone resumes the lot — a restart re-announces it.
     const haltedWaker = new HaltedWaker(board, herdr);
     engine.onUpdate((snap) => haltedWaker.update(snap), "haltedWaker");
+    // `@agent` in a card's thread: a notice to the card's agent at rest, never while the card is in hand.
+    const mentionWaker = new MentionWaker(board, herdr);
+    engine.onUpdate((snap) => mentionWaker.update(snap), "mentionWaker");
     // …and of a lot's card whose agent stalls (blocked, idle or gone for 10 min) — once per episode;
     // any card « en cours » whose agent sat idle or frozen for 1 h is asked by the board itself.
     const stuck = new StuckCards(board, herdr);
