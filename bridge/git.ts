@@ -1289,10 +1289,13 @@ export async function enableAutoMerge(
 
 /**
  * Why GitHub refused to merge, from `gh`'s own words: `behind` — the base moved on and the repo wants
- * the branch up to date (the board updates it); `conflict` — a real one; `other` — the operator's. Pure.
+ * the branch up to date (the board updates it); `conflict` — a real one; `race` — another merge landed
+ * at the same instant (the board asks again once); `other` — the operator's. Pure.
  */
-export function classifyMergeRefusal(error: string): "behind" | "conflict" | "other" {
+export function classifyMergeRefusal(error: string): "behind" | "conflict" | "race" | "other" {
   if (/conflict|cannot be cleanly created/i.test(error)) return "conflict";
+  // Another PR of the lot merged at the same instant: a race, not a decision — asking again settles it.
+  if (/Base branch was modified/i.test(error)) return "race";
   if (/not up to date with the base branch/i.test(error)) return "behind";
   return "other";
 }

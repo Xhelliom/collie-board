@@ -920,6 +920,15 @@ describe("landPr / mergeWhenReady — landing a PR (ADR 0027, 0029, 0036)", () =
       expect(classifyMergeRefusal("GraphQL: merge conflict between base and head (updatePullRequestBranch)")).toBe("conflict");
       expect(classifyMergeRefusal("GraphQL: Auto merge is not allowed for this repository")).toBe("other");
       expect(classifyMergeRefusal("Required status check \"ci\" is expected.")).toBe("other");
+      expect(classifyMergeRefusal("GraphQL: Base branch was modified. Review and try the merge again. (mergePullRequest)")).toBe("race");
+    });
+
+    it("« Base branch was modified » is a race: asked again once, then merged", async () => {
+      let tries = 0;
+      const t = setup({ merge: () => (++tries === 1 ? "GraphQL: Base branch was modified. Review and try the merge again. (mergePullRequest)" : true) });
+      await t.again();
+      expect(tries).toBe(2);
+      expect(t.merged()).toBe(1);
     });
 
     it("updates the branch, waits for its checks, merges on the next ask — no halt, no gesture", async () => {
