@@ -9,6 +9,13 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.367.0] - 2026-12-01
+
+### Added
+
+- Dépôt partagé : pastilles rondes (initiales, couleur stable par personne) du créateur et de l'assigné sur la tuile et la page de la carte (af2a69d)
+- Vue projet d'un dépôt partagé : une pastille par personne avec ses cartes en cours ; un appui filtre sur elle (`?who=<email>`). (bf39828)
+
 ## [0.366.0] - 2026-12-01
 
 ### Added
