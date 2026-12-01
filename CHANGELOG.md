@@ -9,6 +9,13 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.366.0] - 2026-12-01
+
+### Added
+
+- Board partagé : `.collie/people.toml` (branche par défaut) nomme les membres — nom, initiales, alias fusionnés (be2e176)
+- `identities` renvoie `names` ({ name, initials }) pour chaque email, repli sur la partie locale (be2e176)
+
 ## [0.365.2] - 2026-11-27
 
 ### Fixed
