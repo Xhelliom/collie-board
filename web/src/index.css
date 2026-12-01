@@ -638,3 +638,6 @@
 .actor-token[data-actor="orchestrator"] { background: var(--actor-orchestrator-bg); color: var(--actor-orchestrator-fg); }
 .actor-token[data-actor="board"] { background: var(--actor-board-bg); color: var(--actor-board-fg); }
 .actor-token[data-actor="you"] { background: var(--actor-you-bg); color: var(--actor-you-fg); }
+/* A person (shared repo): round, initials, a hue of their own — pale in light, deep in dark. */
+.actor-token[data-person] { border-radius: 9999px; font-size: 0.625rem; letter-spacing: -0.02em; background: oklch(0.9 0.07 var(--person-hue)); color: oklch(0.36 0.11 var(--person-hue)); }
+.dark .actor-token[data-person] { background: oklch(0.38 0.09 var(--person-hue)); color: oklch(0.93 0.05 var(--person-hue)); }
