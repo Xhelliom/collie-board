@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gitFreeEnv } from "../scripts/test-env.ts";
 
-import { BoardDb } from "./db.ts";
+import { BoardDb, type JournalEntry } from "./db.ts";
 import { ownJournal } from "./git.ts";
 import { Hlc } from "./journal.ts";
 import { FETCH_EVERY_MS, JournalSync, journalStatus, plan, readOnlyRefusal, SEND_EVERY_MS, type JournalGit, type RepoSync } from "./journal-sync.ts";
@@ -278,6 +278,18 @@ describe("JournalSync — .collie/people.toml reaches identities (ADR 0064)", ()
     const r = await sync.activate("/r/people-act", "origin", async () => "backup");
     expect(r.ok).toBe(true);
     expect(db.identities()["/r/people-act"]!.names["me@t"]!.name).toBe("Me Main");
+  });
+
+  test("« Mon profil » saved before the share: activation sends its profile.set", async () => {
+    let w = 1_000;
+    const db = new BoardDb(":memory:", () => w++);
+    const sent: JournalEntry[] = [];
+    const git = { ...fake(async () => []), send: async (_r: string, _m: string, _p: string, outbox: JournalEntry[]) => (sent.push(...outbox), { ok: true as const, pushed: true }) };
+    const sync = new JournalSync(db, new Hlc(A, () => 0), git, () => 0);
+    db.setOwnProfile(["me@t"], { email: "me@t", name: "Moi", initials: null, photo: null });
+    expect(await sync.activate("/r/profile-act", "origin", async () => "backup")).toMatchObject({ ok: true });
+    const line = sent.find((e) => e.event.type === "profile.set");
+    expect(line).toMatchObject({ entity: `profiles/${A}`, event: { by: "me@t", fields: { email: "me@t", name: "Moi" } } });
   });
 
   test("a failing people read keeps the sync going", async () => {

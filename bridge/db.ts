@@ -3614,15 +3614,24 @@ export class BoardDb {
     const hlc = `${String(this.now()).padStart(13, "0")}.0000.${this.localPair ?? "000000000000"}`;
     this.db.transaction(() => {
       for (const email of emails) this.upsertProfile({ ...p, email }, hlc);
-      if (!this.localPair) return;
       for (const { path } of this.sharedRepos()) {
         const me = this.peerIdentities.get(path);
-        if (!me || !emails.some((e) => e.toLowerCase() === me.toLowerCase())) continue;
-        this.db
-          .query("INSERT INTO journal_outbox (repo_path, entity, type, fields) VALUES (?, ?, ?, ?)")
-          .run(path, `${PROFILE_FOLDER}/${this.localPair}`, PROFILE_EVENT, JSON.stringify({ email: me, name: p.name, initials: p.initials, photo: p.photo }));
+        if (me && emails.some((e) => e.toLowerCase() === me.toLowerCase())) this.queueOwnProfile(path);
       }
     })();
+  }
+
+  /**
+   * Queue a `profile.set` of this repo's git identity, signed by it, when that identity has a profile:
+   * on saving « Mon profil », and when the repo becomes shared (a profile saved before must still travel).
+   */
+  queueOwnProfile(repoPath: string): void {
+    const me = this.peerIdentities.get(repoPath);
+    const p = me ? this.profileOf(me) : null;
+    if (!me || !p || !this.localPair) return;
+    this.db
+      .query("INSERT INTO journal_outbox (repo_path, entity, type, fields) VALUES (?, ?, ?, ?)")
+      .run(repoPath, `${PROFILE_FOLDER}/${this.localPair}`, PROFILE_EVENT, JSON.stringify({ email: me, name: p.name, initials: p.initials, photo: p.photo }));
   }
 
   private upsertProfile(p: Profile, hlc: string): void {

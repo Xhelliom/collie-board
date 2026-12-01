@@ -499,6 +499,8 @@ async function route(
   const costSum = handleCostSumRoute(pathname, req, ctx);
   if (costSum) return costSum;
   const profile = await handleProfileRoute(pathname, req, ctx, req.headers.get(PANE_HEADER)?.trim() || null, async () => {
+    // A shared repo the sync has not read yet (just after a restart) is read here, or its line would be skipped.
+    for (const { path } of ctx.db.sharedRepos()) if (!ctx.db.peerIdentity(path)) ctx.db.setPeerIdentity(path, await gitUserEmail(path));
     // The global identity first (« Mon profil » is the person's), then each shared repo's own.
     const all = [await gitUserEmail(homedir()), ...ctx.db.peerEmails()].filter(Boolean);
     return all.filter((e, i) => all.findIndex((x) => x.toLowerCase() === e.toLowerCase()) === i);
