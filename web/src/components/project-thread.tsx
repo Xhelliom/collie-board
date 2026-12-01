@@ -40,7 +40,7 @@ export function ProjectThreadButton({ repo }: { repo: string }) {
       >
         <MessageCircle className="size-4" />
       </button>
-      <BottomSheet open={open} onClose={() => setOpen(false)} title={t("tabs.thread")}>
+      <BottomSheet open={open} onClose={() => setOpen(false)} title={t("tabs.thread")} className="max-lg:h-[82dvh]">
         {open && <CardComments thread={projectThread(repo)} repoPath={repo} cards={cards} poll />}
       </BottomSheet>
     </>
