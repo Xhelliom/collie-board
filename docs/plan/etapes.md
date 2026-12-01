@@ -550,10 +550,21 @@ Voir qui fait quoi sur un board partagé et se parler sur les cartes : pastilles
 
 ### Lot — Correctif · course à la fusion (launched)
 
-- **Correctif · « Base branch was modified » = arrêt mécanique** — review
+- **Correctif · « Base branch was modified » = arrêt mécanique** — done
 
   Quand deux PR d’un lot fusionnent au même moment, GitHub refuse la seconde avec « GraphQL: Base branch was modified. Review and try the merge again. (mergePullRequest) ». C’est une course, pas une décision : il suffit de réessayer. Aujourd’hui bridge/resume.ts ne la reconnaît pas (MECHANICAL ne couvre que not up to date / out of date / is behind) : l’orchestrateur ne peut pas reprendre (403) — le lot « Collab · le fil du projet » s’est arrêté le 01/12, et le lot tablee « Lot 4.1 » est resté 12 jours arrêté pour la même raison. 1) Ajouter à MECHANICAL un motif pour /^(PR not merged|PR|merge direct|lot merge): .*Base branch was modified/is avec son test dans bridge/resume.test.ts. 2) Mieux : là où le lot fusionne la PR (chercher mergePullRequest / « merge refused » dans bridge/), réessayer UNE fois après quelques secondes sur ce message précis avant d’arrêter le lot, test pur de la décision. Fragment changes/ bump patch.
 
-  - [ ] mechanicalHalt reconnaît « Base branch was modified »
-  - [ ] la fusion réessaie une fois sur ce message avant d arrêter le lot
-  - [ ] tests bun
+  - [x] mechanicalHalt reconnaît « Base branch was modified »
+  - [x] la fusion réessaie une fois sur ce message avant d arrêter le lot
+  - [x] tests bun
+
+### Lot — Correctif · auto-mention (launched)
+
+- **Correctif · l’orchestrateur ne se réveille pas lui-même par @orchestrateur** — done
+
+  Constaté le 01/12 : l’orchestrateur a posté son bilan dans le fil du projet ; le texte contenait « @orchestrateur » (il citait la fonctionnalité), et le board lui a renvoyé la notice « [fil projet] … t’a mentionné » — il s’est réveillé lui-même. De plus la notice nomme l’auteur par l’email de la paire (stephane…), comme si l’opérateur avait écrit, alors que as=orchestrator. Corriger dans le code de la mention @orchestrateur (fil du projet) et, par symétrie, @agent (fil de carte) : un commentaire dont l’auteur est ce même orchestrateur (as=orchestrator du même dépôt) ou ce même agent (x-collie-pane = le pane de la carte) ne réveille pas son propre auteur. La notice nomme l’auteur par son nom de profil et dit « l’orchestrateur » / « l’agent de <carte> » quand as≠person. Test pur. Fragment bump patch.
+
+  - [x] un message de l orchestrateur contenant @orchestrateur ne le réveille pas
+  - [x] un commentaire d un agent contenant @agent sur sa propre carte ne le réveille pas
+  - [x] la notice dit qui a écrit (nom de profil, ou l orchestrateur / l agent)
+  - [x] test bun
