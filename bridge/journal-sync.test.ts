@@ -87,6 +87,7 @@ describe("JournalSync — the consumer", () => {
       remotes: async () => ["origin"],
       forget: async () => {},
       own: async () => [],
+      people: async () => [],
     };
     return { calls, git, release };
   };
@@ -246,5 +247,45 @@ describe("two installations, one bare remote", () => {
     clock.t += FETCH_EVERY_MS;
     await pa.tick();
     expect(journalStatus(pa.db, a)).toMatchObject({ readOnly: null, unsent: 0 });
+  });
+});
+
+describe("JournalSync — .collie/people.toml reaches identities (ADR 0064)", () => {
+  const ROSTER = [{ email: "me@corp", name: "Me Main", aliases: ["me@t"] }];
+  const fake = (people: () => Promise<typeof ROSTER>): JournalGit => ({
+    receive: async () => ({ ok: true, entries: [] }),
+    send: async () => ({ ok: true, pushed: false }),
+    email: async () => "me@t",
+    remotes: async () => ["origin"],
+    forget: async () => {},
+    own: async () => [],
+    people,
+  });
+
+  test("a periodic fetch with no journal entry loads the roster", async () => {
+    const { db, tick } = install("/r/people-tick", A, { t: 0 }, fake(async () => ROSTER));
+    db.setPeerIdentity("/r/people-tick", "me@t");
+    await tick();
+    const ids = db.identities()["/r/people-tick"]!;
+    expect(ids.people).toEqual(["me@corp"]);
+    expect(ids.names["me@t"]).toEqual({ name: "Me Main", initials: "MM", email: "me@corp" });
+  });
+
+  test("activation loads it", async () => {
+    let w = 1_000;
+    const db = new BoardDb(":memory:", () => w++);
+    const sync = new JournalSync(db, new Hlc(A, () => 0), fake(async () => ROSTER), () => 0);
+    const r = await sync.activate("/r/people-act", "origin", async () => "backup");
+    expect(r.ok).toBe(true);
+    expect(db.identities()["/r/people-act"]!.names["me@t"]!.name).toBe("Me Main");
+  });
+
+  test("a failing people read keeps the sync going", async () => {
+    const clock = { t: 0 };
+    const { db, sync, tick } = install("/r/people-fail", A, clock, fake(async () => { throw new Error("boom"); }));
+    await tick();
+    expect(journalStatus(db, "/r/people-fail")!.error).toBeNull();
+    expect(db.identities()["/r/people-fail"]!.people).toEqual(["me@t"]);
+    void sync;
   });
 });

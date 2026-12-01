@@ -22,6 +22,7 @@ import {
   type JournalFailure,
 } from "./git.ts";
 import type { Hlc } from "./journal.ts";
+import { peopleOnDefaultBranch, type Person } from "./people.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 
 export const FETCH_EVERY_MS = 60_000;
@@ -71,6 +72,8 @@ export interface JournalGit {
   forget(repo: string): Promise<void>;
   /** Every line this pair wrote, read back from its own journal ref. */
   own(repo: string, pairId: string): Promise<JournalEntry[]>;
+  /** The repo's `.collie/people.toml` on its default branch (ADR 0064), empty when absent. */
+  people(repo: string): Promise<Person[]>;
 }
 
 const realGit: JournalGit = {
@@ -80,6 +83,7 @@ const realGit: JournalGit = {
   remotes: (repo) => gitRemotes(repo),
   forget: (repo) => forgetJournal(repo),
   own: (repo, pairId) => ownJournal(repo, pairId),
+  people: (repo) => peopleOnDefaultBranch(repo),
 };
 
 /** repo → its sync state. Module-level so the routes read it without wiring through server.ts. */
@@ -173,6 +177,7 @@ export class JournalSync {
       }
       if (r.rewritten) return { ok: false, error: "the remote's collie-board branch was rewritten — resend this pair's journal (project settings) before launching" };
       if (r.entries.length > 0) this.db.applyJournal(repo, r.entries, this.clock);
+      await this.loadPeople(repo);
     }
     return { ok: false, error: "the shared board kept moving — the claim could not be pushed, try again" };
   }
@@ -198,6 +203,7 @@ export class JournalSync {
       Object.assign(s, fresh(), { busy: true, lastFetch: this.now() });
       await this.identity(repo);
       this.db.setRepoShare(repo, remote);
+      await this.loadPeople(repo);
       this.db.rebuildJournal(repo, r.entries, this.clock);
       const imported = this.db.importJournal(repo);
       const pushed = await this.send(repo, remote, s, `collie-board: import of ${imported} entities from ${this.clock.pairId}`);
@@ -270,9 +276,16 @@ export class JournalSync {
       // Unshared while the fetch was out: what it brought is no longer this repo's to apply.
       if (this.db.repoShare(repo) !== remote) return;
       if (r.entries.length > 0) this.db.applyJournal(repo, r.entries, this.clock);
+      await this.loadPeople(repo);
     }
     if (s.rewritten && !own) return;
     await this.send(repo, remote, s, undefined, own);
+  }
+
+  /** The repo's `.collie/people.toml` roster (ADR 0064), on every fetch. A failed read keeps the last one and never stops the sync. */
+  private async loadPeople(repo: string): Promise<void> {
+    const people = await this.git.people(repo).catch(() => null);
+    if (people) this.db.setRepoPeople(repo, people);
   }
 
   /** This clone's git identity, read once: the `by` of its lines (the pair id when unset) and its cards' `createdBy`. */

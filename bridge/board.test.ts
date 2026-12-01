@@ -5438,7 +5438,14 @@ describe("GET /api/cards — identities per shared repo (ADR 0048 §5)", () => {
     store.createCard({ title: "b", repoPath: "/r/local", assignee: "nobody@local" });
     const r = await handleBoardRoute("/api/cards", new Request("http://x/api/cards?view=summary"), routeCtx(store));
     const body = (await r!.json()) as { identities: Record<string, unknown> };
-    expect(body.identities).toEqual({ "/r/shared": { me: "me@pair", pair: null, people: ["bob@pair", "me@pair"] } });
+    expect(body.identities).toEqual({
+      "/r/shared": {
+        me: "me@pair",
+        pair: null,
+        people: ["bob@pair", "me@pair"],
+        names: { "bob@pair": { name: "bob", initials: "BO", email: "bob@pair" }, "me@pair": { name: "me", initials: "ME", email: "me@pair" } },
+      },
+    });
   });
 });
 
@@ -5452,5 +5459,19 @@ describe("promptLanded", () => {
   it("no turn counter (herdr 0.9): the status alone decides", () => {
     expect(promptLanded({ agent_status: "done" }, undefined)).toBe(false);
     expect(promptLanded({ agent_status: "working" }, undefined)).toBe(true);
+  });
+});
+
+describe("identities — .collie/people.toml (ADR 0064)", () => {
+  it("names a listed email and folds its alias into one person", async () => {
+    const store = db();
+    store.setRepoShare("/r/shared", "origin");
+    store.setPeerIdentity("/r/shared", "me@pair");
+    store.createCard({ title: "a", repoPath: "/r/shared", assignee: "Steph@Home" });
+    store.setRepoPeople("/r/shared", [{ email: "me@pair", name: "Stéphane Wetterwald", aliases: ["steph@home"] }]);
+    const ids = store.identities()["/r/shared"]!;
+    expect(ids.people).toEqual(["me@pair"]);
+    expect(ids.names["me@pair"]).toEqual({ name: "Stéphane Wetterwald", initials: "SW", email: "me@pair" });
+    expect(ids.names["Steph@Home"]).toEqual({ name: "Stéphane Wetterwald", initials: "SW", email: "me@pair" });
   });
 });
