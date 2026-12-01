@@ -13,6 +13,8 @@ import { homePath, spacesPath, settingsPath } from "@/lib/nav";
 import { loadRepoScope, projectPath } from "@/lib/board";
 import { loadLastProject } from "@/lib/quick-access";
 import { SidebarSections } from "@/components/sidebar-quick";
+import { UnreadBadge } from "@/components/unread-badge";
+import { projectsUnread, useUnread } from "@/lib/unread";
 import type { HomeData } from "@/lib/loaders";
 
 // The nav shell (redesign §Navigation). Mounted once in RootLayout, above the route tree, so it
@@ -106,6 +108,7 @@ function Sidebar({ data }: { data: HomeData }) {
   const t = useT();
   const { gallop, lost } = useNavDogState(data);
   const blocked = data.agents.filter((a) => a.status === "blocked").length;
+  const unread = projectsUnread(useUnread());
 
   return (
     <nav
@@ -142,6 +145,7 @@ function Sidebar({ data }: { data: HomeData }) {
               <item.icon className="size-[18px] shrink-0" />
               <span className="min-w-0 flex-1 truncate text-left">{t(item.label)}</span>
               {alertCount !== undefined && <span className="text-xs tabular-nums text-status-blocked">{alertCount}</span>}
+              {item.key === "projects" && <UnreadBadge count={unread} />}
             </button>
           );
         })}
@@ -182,6 +186,7 @@ function MobileTabBar({ data }: { data: HomeData }) {
   // four-item bar.
   const { gallop, lost } = useNavDogState(data);
   const blocked = data.agents.filter((a) => a.status === "blocked").length;
+  const unread = projectsUnread(useUnread());
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-border bg-chrome px-1 pb-[calc(env(safe-area-inset-bottom)+0.875rem)] lg:hidden">
@@ -224,6 +229,7 @@ function MobileTabBar({ data }: { data: HomeData }) {
                   {blocked}
                 </span>
               )}
+              {item.key === "projects" && <UnreadBadge count={unread} className="absolute -top-2 left-1/2 ml-2" />}
             </span>
             <span
               className={cn(

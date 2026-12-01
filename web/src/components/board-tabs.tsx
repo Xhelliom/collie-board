@@ -11,6 +11,8 @@ import { loadRepoScope, repoName, saveRepoScope, withListedRepos } from "@/lib/b
 import { pageTab, usePageTabs } from "@/lib/docs";
 import { setRepoListed, useListedRepos } from "@/lib/listed-repos";
 import { cn } from "@/lib/utils";
+import { projectThreadKey, useUnread } from "@/lib/unread";
+import { UnreadBadge } from "@/components/unread-badge";
 
 // The seven views of one repo's work, in priority order: as many as the width holds are shown, the rest
 // sit behind « More », which exists only when it hides something (priority+). The repo itself is picked
@@ -64,6 +66,8 @@ interface TabItem {
   icon: typeof Settings;
   current: boolean;
   count?: number;
+  /** Unread comments: the « Fil » tab's pill. */
+  unread?: number;
 }
 
 const tabCls = "inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-sm font-semibold";
@@ -78,10 +82,11 @@ export function BoardTabs({ counts = {} }: { counts?: Partial<Record<(typeof TAB
   const q = repo ? `?repo=${encodeURIComponent(repo)}` : "";
   // The pages the operator ticked « En onglet » in Documents. Nothing is a tab until it is ticked.
   const tabs = usePageTabs(repo)?.tabs ?? [];
+  const unread = useUnread();
   const pageOpen = pathname === "/board/page" ? `${params.get("card") ? `${params.get("card")}/` : ""}${params.get("name") ?? ""}` : null;
 
   const items: TabItem[] = [
-    ...TABS.map((tab) => ({ key: tab.key, to: `${tab.path}${q}`, label: t(tab.label), icon: tab.icon, current: active === tab.key, count: counts[tab.key] || undefined })),
+    ...TABS.map((tab) => ({ key: tab.key, to: `${tab.path}${q}`, label: t(tab.label), icon: tab.icon, current: active === tab.key, count: counts[tab.key] || undefined, unread: tab.key === "thread" && repo ? unread[projectThreadKey(repo)] : undefined })),
     ...(repo ? tabs : []).map((key) => ({ key: `page:${key}`, to: pageTab(repo!, key).to, label: pageTab(repo!, key).label, icon: FileCode, current: pageOpen === key })),
   ];
   const activeIndex = items.findIndex((i) => i.current);
@@ -131,6 +136,7 @@ export function BoardTabs({ counts = {} }: { counts?: Partial<Record<(typeof TAB
               <tab.icon className="size-4" aria-hidden="true" />
               {tab.label}
               {tab.count && <span className="font-medium text-status-blocked">{tab.count}</span>}
+              <UnreadBadge count={tab.unread} />
             </Link>
           );
         })}
@@ -143,6 +149,7 @@ export function BoardTabs({ counts = {} }: { counts?: Partial<Record<(typeof TAB
             <tab.icon className="size-4" />
             {tab.label}
             {tab.count && <span>{tab.count}</span>}
+            {tab.unread ? <span className="min-w-4 px-1 text-[10px]">{tab.unread}</span> : null}
           </span>
         ))}
         <span className={tabCls}>
@@ -197,6 +204,7 @@ function MoreMenu({ items, label }: { items: TabItem[]; label: string }) {
               <tab.icon className="size-4 text-muted-foreground" aria-hidden="true" />
               {tab.label}
               {tab.count && <span className="ml-auto text-status-blocked">{tab.count}</span>}
+              <UnreadBadge count={tab.unread} className="ml-auto" />
             </Link>
           ))}
         </div>

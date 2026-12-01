@@ -6,6 +6,8 @@ import { useT, type MessageKey } from "@/i18n";
 import { isOrchestrator, placeOf, projectOf } from "@/lib/agent-groups";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import { cardPath, projectPath, repoName } from "@/lib/board";
+import { projectThreadKey, useUnread } from "@/lib/unread";
+import { UnreadBadge } from "@/components/unread-badge";
 import { panePath } from "@/lib/nav";
 import { pinId, pinKey, usePins, type Pin } from "@/lib/pins";
 import { useQuickAccess, type QuickAccess } from "@/lib/quick-access";
@@ -103,6 +105,7 @@ export function PinnedList({ pins, data, q }: { pins: Pin[]; data: HomeData; q: 
   const navigate = useNavigate();
   const running = new Set(runningAgents(data.agents).map((a) => a.paneId));
   const waiting = q?.waiting ?? [];
+  const unread = useUnread();
   // Projects, then cards, then agents; an agent that is running is listed once, under Running.
   const rows = [
     ...pins.filter((p) => "repoPath" in p),
@@ -130,6 +133,7 @@ export function PinnedList({ pins, data, q }: { pins: Pin[]; data: HomeData; q: 
           <span className="truncate">{name}</span>
           <Chip kind="project" />
           {forYou > 0 && <span className="ml-auto shrink-0 text-xs text-brand">{t("quick.forYou", { count: forYou })}</span>}
+          <UnreadBadge count={unread[projectThreadKey(p.repoPath)]} className={forYou > 0 ? undefined : "ml-auto"} />
         </button>
       );
     }

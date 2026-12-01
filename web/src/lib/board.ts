@@ -8,6 +8,7 @@
 import { t } from "@/i18n";
 import { apiRequest, conditionalGet, GET_TIMEOUT_MS, INTEGRATION_TIMEOUT_MS, withTimeout } from "./api";
 import { publishIdentities, type RepoIdentities } from "./identities";
+import { publishUnread } from "./unread";
 
 export { conditionalGet };
 import type { AgentStatus } from "./types";
@@ -643,8 +644,9 @@ export function cardPrompt(cardId: string): string {
 // get the fresh body. A cache that self-corrects needs no cache-busting.
 
 export async function fetchCards(signal?: AbortSignal): Promise<{ cards: CardView[] }> {
-  const r = await conditionalGet<{ cards: CardView[]; identities?: Record<string, RepoIdentities> }>("/api/cards", signal);
+  const r = await conditionalGet<{ cards: CardView[]; identities?: Record<string, RepoIdentities>; unread?: Record<string, number> }>("/api/cards", signal);
   publishIdentities(r.identities);
+  publishUnread(r.unread);
   return r;
 }
 
@@ -654,11 +656,14 @@ export async function fetchCards(signal?: AbortSignal): Promise<{ cards: CardVie
  * keep one card type; ponytail: they are not the card's — read the detail (`fetchCard`) for those.
  */
 export async function fetchCardsSummary(signal?: AbortSignal): Promise<{ cards: CardView[]; counts: CardCounts }> {
-  const r = await conditionalGet<{ cards: Omit<CardView, "spec" | "acceptance" | "rawInput">[]; counts: CardCounts; identities?: Record<string, RepoIdentities> }>(
-    "/api/cards?view=summary",
-    signal,
-  );
+  const r = await conditionalGet<{
+    cards: Omit<CardView, "spec" | "acceptance" | "rawInput">[];
+    counts: CardCounts;
+    identities?: Record<string, RepoIdentities>;
+    unread?: Record<string, number>;
+  }>("/api/cards?view=summary", signal);
   publishIdentities(r.identities);
+  publishUnread(r.unread);
   return { cards: r.cards.map((c) => ({ ...c, spec: null, acceptance: [], rawInput: null })), counts: r.counts };
 }
 

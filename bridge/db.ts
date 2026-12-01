@@ -1436,6 +1436,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS goal_one_open ON goal(repo_path) WHERE status 
 -- And one queued behind it: the next objective, prepared while the current one runs.
 CREATE UNIQUE INDEX IF NOT EXISTS goal_one_queued ON goal(repo_path) WHERE status = 'queued';
 
+-- How far this pair read each thread (a card id, or \`repo:<path>\`): the newest comment's event id when a
+-- person opened it. Local, never journaled — what one person read is not the team's (pastille non-lu).
+CREATE TABLE IF NOT EXISTS thread_read (
+  key      TEXT PRIMARY KEY,
+  event_id INTEGER NOT NULL
+);
+
 -- ADR 0048 §2–3: a shared repo's writes as journal events, in write order, waiting to be pushed.
 -- Filled by the journal triggers INSIDE the write's own transaction; \`hlc\` is stamped by
 -- stampJournal before anything reads the row, so seq order is hlc order.
@@ -4143,6 +4150,32 @@ export class BoardDb {
       )
       .all(cardId, ...MILESTONE_TYPES, cardId)
       .map(toEvent);
+  }
+
+  /** A person opened this thread: it is read up to its newest line. A no-op write when nothing new, so a polled thread does not move {@link revision}. */
+  markThreadRead(key: string): void {
+    this.db
+      .query(
+        `INSERT INTO thread_read (key, event_id) SELECT ?1, COALESCE(MAX(id), 0) FROM event WHERE card_id = ?1
+         ON CONFLICT(key) DO UPDATE SET event_id = excluded.event_id WHERE excluded.event_id > thread_read.event_id`,
+      )
+      .run(key);
+  }
+
+  /**
+   * Every comment past its thread's read mark, with the thread's repo. By id, not ts: a colleague's line
+   * synced in after the thread was opened is still news. shortcut: rebuildJournal re-inserts shared lines
+   * with new ids, so they read as unread again after one — rare, a reopen clears them.
+   */
+  unreadComments(): { key: string; repo: string | null; payload: unknown }[] {
+    return this.db
+      .query<{ key: string; repo: string | null; payload: string | null }, [string, string]>(
+        `SELECT e.card_id AS key, COALESCE(c.repo_path, CASE WHEN e.card_id LIKE 'repo:%' THEN substr(e.card_id, 6) END) AS repo, e.payload
+         FROM event e LEFT JOIN thread_read r ON r.key = e.card_id LEFT JOIN card c ON c.id = e.card_id
+         WHERE e.type IN (?, ?) AND e.card_id IS NOT NULL AND e.id > COALESCE(r.event_id, 0)`,
+      )
+      .all("card.comment", PROJECT_COMMENT_EVENT) // comments.ts COMMENT_EVENT — not imported: comments.ts imports this file
+      .map((r) => ({ key: r.key, repo: r.repo, payload: r.payload ? JSON.parse(r.payload) : null }));
   }
 
   /** A card's entries among `types`, oldest first — uncapped, so a long run keeps all its rounds. */

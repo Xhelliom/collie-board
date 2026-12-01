@@ -72,7 +72,7 @@ import { handleUpdateRepairRoute } from "./update-repair.ts";
 import { handleTidyRoute } from "./tidy.ts";
 import { handleFlowRoute } from "./flow-routes.ts";
 import { handleCostRoute, type CostTracker } from "./cost.ts";
-import { handleCommentRoute } from "./comments.ts";
+import { handleCommentRoute, unreadCounts } from "./comments.ts";
 import { handleCostSumRoute } from "./cost-routes.ts";
 import { handleProfileRoute } from "./profile.ts";
 import { handleDeliverablesRoute, removeCardDeliverables } from "./deliverables.ts";
@@ -1262,10 +1262,12 @@ async function route(
       return json(
         memoOn(db, `cards:${v}`, deps, () => {
           const all = cardViews(db, snap, { copilotBusy: busy }).map(withNext);
-          if (v === null) return { cards: all, identities };
+          // Unread comments per thread (card id or `repo:<path>`): the tile's, the « Fil » tab's and the nav's badge.
+          const unread = unreadCounts(db.unreadComments(), (repo) => ({ me: db.peerIdentity(repo) ?? null, names: identities[repo]?.names ?? {} }));
+          if (v === null) return { cards: all, identities, unread };
           // The list screens' view (audit perf #4): no spec, few finished cards, counts over all of them.
           const open = new Set(db.listPhases().filter((p) => p.closedAt == null).map((p) => p.id));
-          return { ...cardsSummary(all, open), identities };
+          return { ...cardsSummary(all, open), identities, unread };
         }),
       );
     }

@@ -77,6 +77,30 @@ export function mentionedBy(
 const readAt = new Map<string, number>();
 export const lastReadOf = (cardId: string): number => readAt.get(cardId) ?? 0;
 
+/**
+ * Thread (card id or `repo:<path>`) → how many comments past its read mark were not written by me: a
+ * line is mine when a person wrote it here — no `by`, or this pair's identity (aliases folded). An agent's
+ * line is never mine. Threads with none are absent. Pure.
+ */
+export function unreadCounts(
+  rows: { key: string; repo: string | null; payload: unknown }[],
+  idsOf: (repo: string) => { me: string | null; names: Record<string, PersonName> },
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const { key, repo, payload } of rows) {
+    const p = (payload ?? {}) as Record<string, unknown>;
+    if (typeof p.text !== "string") continue;
+    if (p.as !== "agent" && p.as !== "orchestrator") {
+      if (typeof p.by !== "string") continue;
+      const ids = repo ? idsOf(repo) : { me: null, names: {} };
+      const main = (e: string) => (ids.names[e]?.email ?? e).toLowerCase();
+      if (ids.me && main(p.by) === main(ids.me)) continue;
+    }
+    out[key] = (out[key] ?? 0) + 1;
+  }
+  return out;
+}
+
 /** The thread, oldest first. By `ts` (when it was written, on whichever pair), not by arrival: a synced line lands after newer local ones. */
 export function threadOf(events: { id: number; ts: number; payload: unknown }[]): Comment[] {
   return events
@@ -118,7 +142,10 @@ export async function handleCommentRoute(
   }
   if (req.method === "GET") {
     // A person opened the thread (an agent reads with its pane header): that is what reading a mention is.
-    if (!pane) readAt.set(key, Date.now());
+    if (!pane) {
+      readAt.set(key, Date.now());
+      ctx.db.markThreadRead(key);
+    }
     return ctx.json({ comments: threadOf(ctx.db.listEventsOf(key, [type])) });
   }
 

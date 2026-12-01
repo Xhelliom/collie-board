@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { BoardNotifier } from "./board-notify.ts";
-import { handleCommentRoute, mentionsOf, resolveMention, type Comment } from "./comments.ts";
+import { handleCommentRoute, mentionsOf, resolveMention, unreadCounts, type Comment } from "./comments.ts";
 import type { Alert } from "./notifications.ts";
 import { NotifyLog } from "./notify-log.ts";
 import { BoardDb } from "./db.ts";
@@ -132,6 +132,29 @@ describe("card comments", () => {
     expect(resolveMention("nobody", names)).toBe("nobody");
     // `@agent` is the card's agent, even beside a colleague whose handle is « agent ».
     expect(resolveMention("Agent", { "agent@corp.io": { name: "Agent Smith", initials: "AS", email: "agent@corp.io" } })).toBe("Agent");
+  });
+
+  test("unread: a colleague's line counts until the thread is opened; my own never does", async () => {
+    const a = board();
+    const b = board();
+    for (const [db, me] of [[a, "alice@corp.io"], [b, "bob@corp.io"]] as const) {
+      db.setRepoShare(REPO, "origin");
+      db.setPeerIdentity(REPO, me);
+    }
+    const unread = (db: BoardDb) => unreadCounts(db.unreadComments(), (r) => ({ me: db.peerIdentity(r) ?? null, names: {} }));
+    const card = a.createCard({ title: "shared", repoPath: REPO });
+    await post(a, card.id, "à toi");
+    expect(unread(a)).toEqual({}); // mine
+    b.applyJournal(REPO, a.journalOutbox(REPO, new Hlc("aaaaaaaaaaaa"), "alice@corp.io"), new Hlc("bbbbbbbbbbbb"));
+    expect(unread(b)).toEqual({ [card.id]: 1 });
+    await post(b, card.id, "reçu");
+    expect(unread(b)).toEqual({ [card.id]: 1 }); // my reply is not news, and did not read the thread for me
+    await thread(b, card.id, "p-agent"); // an agent reading is not me reading
+    expect(unread(b)).toEqual({ [card.id]: 1 });
+    await thread(b, card.id);
+    expect(unread(b)).toEqual({});
+    await post(b, card.id, "@agent go", "p-agent"); // an agent's line is someone else's
+    expect(unread(b)).toEqual({ [card.id]: 1 });
   });
 
   test("a mention rings the colleague's board on the synced line, not the author's, and retracts when the card is read", async () => {

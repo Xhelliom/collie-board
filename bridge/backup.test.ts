@@ -86,6 +86,7 @@ describe("buildBackup", () => {
       "roadmap",
       "run",
       "session",
+      "thread_read",
     ]);
     expect(backup.db.card).toHaveLength(1);
     expect((backup.db.card![0] as { id: string; title: string }).title).toBe("Back it up");
