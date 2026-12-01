@@ -9,6 +9,19 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.373.0] - 2026-12-01
+
+### Added
+
+- Pastille de commentaires non lus sur la tuile d'une carte, l'onglet « Fil » du projet et l'entrée Projets / le projet épinglé de la navigation (1ac1a03)
+- Ouvrir le fil le marque lu sur cette machine (table locale `thread_read`, jamais journalisée) ; ses propres messages ne comptent pas (1ac1a03)
+- `GET /api/cards` renvoie `unread` par fil (carte ou `repo:<chemin>`) (1ac1a03)
+- `@orchestrateur` dans le fil du projet avertit l'orchestrateur vivant (ou à son prochain démarrage). (78f8a3d)
+
+### Changed
+
+- Le message de fin de lot demande à l'orchestrateur de poster son bilan dans le fil du projet. (78f8a3d)
+
 ## [0.372.0] - 2026-12-01
 
 ### Added
