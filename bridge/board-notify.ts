@@ -39,6 +39,8 @@ import type { NotifyLog, NotifyLogEntry } from "./notify-log.ts";
 import type { Alert, NotifiableStatus } from "./notifications.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 import { RESUMED_EVENT } from "./resume-lost.ts";
+import { COMMENT_EVENT, lastReadOf, mentionedBy } from "./comments.ts";
+import type { PersonName } from "./people.ts";
 
 /** How long an agent's note stays on the phone at most. ponytail: one fixed value — the bell keeps
  *  the note after it, so this is only how long it may occupy the herd's slot (ADR 0019). */
@@ -222,6 +224,8 @@ export interface BoardNotifySource {
   runMembers(runId: string): { id: string; title: string; status: string; repoPath: string | null }[];
   /** An objective, for its checkpoint's retraction predicate (goal-mode.ts). */
   getGoal?(id: string): { status: string; updatedAt: number } | null;
+  /** Who is who on each shared repo, for a comment's mention of this pair (comments.ts). */
+  identities?(): Record<string, { me: string | null; names: Record<string, PersonName> }>;
 }
 
 /** The corner of `NotificationCoordinator` this drives: an opaque key, and its two verbs. */
@@ -329,6 +333,10 @@ export class BoardNotifier {
       }
       if (e.type === RESUMED_EVENT) {
         if (this.alerts) this.resumed(e);
+        continue;
+      }
+      if (e.type === COMMENT_EVENT) {
+        if (this.alerts && e.cardId) this.mention(e.cardId, e.payload);
         continue;
       }
       if (e.type === "card.held_reminder") {
@@ -506,6 +514,30 @@ export class BoardNotifier {
       cardTitle: card.title,
       cardStatus: card.status,
       subtitle: "En main depuis 1 h, rendu au lead dans 1 h",
+    });
+  }
+
+  /**
+   * A colleague's comment names this pair (`@prénom`, comments.ts) — locally or as a synced line of
+   * the shared journal. Test 3 holds — no pane says "Alice wrote to you". Its own key per card, so a
+   * newer mention replaces it and it never displaces the card's other alert. It retracts when a person
+   * opens the card (its thread is read: `lastReadOf`), or the card is gone.
+   */
+  private mention(cardId: string, payload: unknown): void {
+    const card = this.db.getCard(cardId);
+    if (!card?.repoPath) return;
+    const who = mentionedBy(payload, this.db.identities?.()[card.repoPath]);
+    if (!who) return;
+    const since = Date.now(); // the clock `lastReadOf` is stamped with
+    const read = () => (this.db.getCard(cardId) && lastReadOf(cardId) < since ? "unread" : null);
+    this.armed.set(`mention:${cardId}`, { mark: "unread", read });
+    this.alerts!.arm(`mention:${cardId}`, {
+      cwd: card.repoPath,
+      status: "note",
+      cardId: card.id,
+      cardTitle: card.title,
+      cardStatus: card.status,
+      subtitle: oneLine(`${who} t'a mentionné sur « ${card.title} »`),
     });
   }
 

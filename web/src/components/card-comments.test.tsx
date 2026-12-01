@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
 import { server } from "@/test/setup";
-import { CardComments } from "./card-comments";
+import { publishIdentities } from "@/lib/identities";
+import { CardComments, mentionChoices } from "./card-comments";
 
 const c = (id: number, text: string, as = "person") => ({ id, ts: id, by: null, as, text, mentions: [] });
 
@@ -29,5 +30,28 @@ describe("CardComments", () => {
     await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(3));
     expect(sent).toEqual({ text: "thanks" });
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("proposes the members after an @ and inserts a handle the bridge resolves", async () => {
+    server.use(http.get("/api/cards/c1/comments", () => HttpResponse.json({ comments: [] })));
+    const names = {
+      "me@corp.io": { name: "Stéphane W", initials: "SW", email: "me@corp.io" },
+      "bob@corp.io": { name: "Bob Martin", initials: "BM", email: "bob@corp.io" },
+      "bobby@corp.io": { name: "Bob Lee", initials: "BL", email: "bobby@corp.io" },
+      "eve@corp.io": { name: "Ève Durand", initials: "ED", email: "eve@corp.io" },
+    };
+    publishIdentities({ "/r": { me: "me@corp.io", people: Object.keys(names), names } });
+    render(<CardComments cardId="c1" repoPath="/r" version={0} />);
+    const box = screen.getByRole("textbox") as HTMLTextAreaElement;
+    await userEvent.type(box, "salut @ev");
+    await userEvent.click(screen.getByRole("button", { name: "@Ève Durand" }));
+    expect(box.value).toBe("salut @Ève ");
+    // Two Bobs: the email, not a first name that names both; me is never proposed.
+    expect(mentionChoices("", { me: "me@corp.io", people: Object.keys(names), names }).map((m) => m.handle)).toEqual([
+      "bob@corp.io",
+      "bobby@corp.io",
+      "Ève",
+    ]);
+    publishIdentities({});
   });
 });

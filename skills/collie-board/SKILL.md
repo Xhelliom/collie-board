@@ -329,7 +329,7 @@ render in the app; anything else downloads as an attachment.
 Each card has a thread, shown on its page. On a shared repo it travels with the board's journal
 (ADR 0048), so the other people on the repo read it after their next sync. The author is derived,
 never sent: this machine's git identity, marked `agent` (or `orchestrator`) when `x-collie-pane`
-is set — send it, or your comment reads as the operator's. `@name` in the text is a mention.
+is set — send it, or your comment reads as the operator's. `@name` in the text is a mention: resolved on `.collie/people.toml` (first name, name, initials, email) to the member's email in `mentions`, it pushes a note to that colleague's board until they open the card.
 
 ```bash
 curl -s -X POST http://127.0.0.1:8788/api/cards/<id>/comments -H 'content-type: application/json' \

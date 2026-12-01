@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
-import { handleCommentRoute, mentionsOf, type Comment } from "./comments.ts";
+import { BoardNotifier } from "./board-notify.ts";
+import { handleCommentRoute, mentionsOf, resolveMention, type Comment } from "./comments.ts";
+import type { Alert } from "./notifications.ts";
+import { NotifyLog } from "./notify-log.ts";
 import { BoardDb } from "./db.ts";
 import { Hlc } from "./journal.ts";
 import { createMcp } from "./mcp.ts";
@@ -32,8 +35,8 @@ async function post(db: BoardDb, id: string, text: unknown, pane: string | null 
   return (await handleCommentRoute(`/api/cards/${id}/comments`, req, ctx(db), pane))!;
 }
 
-async function thread(db: BoardDb, id: string): Promise<Comment[]> {
-  const res = await handleCommentRoute(`/api/cards/${id}/comments`, new Request(`http://x/api/cards/${id}/comments`), ctx(db), null);
+async function thread(db: BoardDb, id: string, pane: string | null = null): Promise<Comment[]> {
+  const res = await handleCommentRoute(`/api/cards/${id}/comments`, new Request(`http://x/api/cards/${id}/comments`), ctx(db), pane);
   return ((await res!.json()) as { comments: Comment[] }).comments;
 }
 
@@ -103,5 +106,60 @@ describe("card comments", () => {
     expect((await thread(db, card.id)).map((c) => [c.as, c.mentions])).toEqual([["orchestrator", ["Stéphane", "agent"]]]);
     expect((await call("read_thread", { cardId: card.id })).content[0]!.text).toMatch(/me@corp\.io \(orchestrator\) : @Stéphane relis, @agent attends$/);
     expect((await call("comment_card", { cardId: card.id, text: " " })).isError).toBe(true);
+  });
+
+  test("mentions: accents, and a handle resolves to the one member it names", () => {
+    expect(mentionsOf("merci @Stéphane")).toEqual(["Stéphane"]);
+    const names = {
+      "steph@home": { name: "Stéphane Wetterwald", initials: "SW", email: "s@corp.io" },
+      "s@corp.io": { name: "Stéphane Wetterwald", initials: "SW", email: "s@corp.io" },
+      "sam@corp.io": { name: "Sam Weil", initials: "SW", email: "sam@corp.io" },
+    };
+    expect(resolveMention("stephane", names)).toBe("s@corp.io");
+    expect(resolveMention("steph", names)).toBe("s@corp.io");
+    expect(resolveMention("StéphaneWetterwald", names)).toBe("s@corp.io");
+    expect(resolveMention("sw", names)).toBe("sw"); // two people: no guess
+    expect(resolveMention("nobody", names)).toBe("nobody");
+  });
+
+  test("a mention rings the colleague's board on the synced line, not the author's, and retracts when the card is read", async () => {
+    const roster = [
+      { email: "alice@corp.io", name: "Alice Durand", aliases: [] },
+      { email: "bob@corp.io", name: "Bob Martin", aliases: [] },
+    ];
+    const a = board();
+    const b = board();
+    for (const [db, me] of [[a, "alice@corp.io"], [b, "bob@corp.io"]] as const) {
+      db.setRepoShare(REPO, "origin");
+      db.setPeerIdentity(REPO, me);
+      db.setRepoPeople(REPO, roster);
+    }
+    const sink = () => {
+      const armed = new Map<string, Alert>();
+      return { armed, arm: (k: string, al: Alert) => armed.set(k, al), retract: (k: string) => armed.delete(k) };
+    };
+    const [alertsA, alertsB] = [sink(), sink()];
+    const notifierA = new BoardNotifier(a, new NotifyLog(() => 0), alertsA);
+    const notifierB = new BoardNotifier(b, new NotifyLog(() => 0), alertsB);
+
+    const card = a.createCard({ title: "shared", repoPath: REPO });
+    await post(a, card.id, "@bob tu regardes ? et note pour @alice");
+    expect((await thread(a, card.id))[0]!.mentions).toEqual(["bob@corp.io", "alice@corp.io"]);
+    notifierA.update();
+    expect(alertsA.armed.size).toBe(0); // one's own mention notifies nobody
+
+    b.applyJournal(REPO, a.journalOutbox(REPO, new Hlc("aaaaaaaaaaaa"), "alice@corp.io"), new Hlc("bbbbbbbbbbbb"));
+    notifierB.update();
+    const alert = alertsB.armed.get(`mention:${card.id}`);
+    expect(alert?.subtitle).toBe("Alice Durand t'a mentionné sur « shared »");
+    expect(alert?.cardId).toBe(card.id);
+
+    await thread(b, card.id, "p-agent"); // an agent reading the thread is not Bob reading it
+    notifierB.update();
+    expect(alertsB.armed.size).toBe(1);
+    await Bun.sleep(2);
+    await thread(b, card.id);
+    notifierB.update();
+    expect(alertsB.armed.size).toBe(0);
   });
 });
