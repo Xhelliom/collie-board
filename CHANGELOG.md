@@ -9,6 +9,13 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.373.4] - 2026-12-01
+
+### Added
+
+- Fil d'un dépôt partagé : sous mes messages « envoyé » puis « partagé » une fois poussé (« pas encore partagé, nouvel essai » si le push échoue). (1b2d7c7)
+- En tête du fil partagé : « Synchro il y a 40 s · les collègues le voient sous ~1 min ». Rien sur un dépôt non partagé. (1b2d7c7)
+
 ## [0.373.3] - 2026-12-01
 
 ### Changed
