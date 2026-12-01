@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gitFreeEnv } from "../scripts/test-env.ts";
 
-import { BoardDb, type JournalEntry } from "./db.ts";
+import { BoardDb, PROJECT_COMMENT_EVENT, projectThreadKey, type JournalEntry } from "./db.ts";
 import { ownJournal } from "./git.ts";
 import { Hlc } from "./journal.ts";
-import { FETCH_EVERY_MS, JournalSync, journalStatus, plan, readOnlyRefusal, SEND_EVERY_MS, type JournalGit, type RepoSync } from "./journal-sync.ts";
+import { FETCH_EVERY_MS, JournalSync, journalStatus, plan, readOnlyRefusal, SEND_EVERY_MS, threadSync, type JournalGit, type RepoSync } from "./journal-sync.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 
 // ADR 0048 §3, lot 3: the sync consumer on engine.onUpdate — its throttle, and two installations
@@ -49,7 +49,7 @@ function install(repo: string, pairId: string, clock: { t: number }, git?: Journ
 }
 
 const state = (over: Partial<RepoSync> = {}): RepoSync => ({
-  busy: false, lastFetch: 0, lastSend: 0, refetch: false, offline: false, readOnly: null, rewritten: false, error: null, ...over,
+  busy: false, lastFetch: 0, lastSend: 0, refetch: false, offline: false, readOnly: null, rewritten: false, error: null, syncedAt: null, ...over,
 });
 
 describe("plan — the throttle, on an injected clock", () => {
@@ -115,6 +115,43 @@ describe("JournalSync — the consumer", () => {
     await sync.update(SNAP);
     expect(calls).toEqual({ receive: 0, send: 0 });
     expect(journalStatus(db, "/r/sync-unshared")).toBeNull();
+  });
+});
+
+describe("threadSync — a thread's lines on their way to the remote", () => {
+  test("envoyé until pushed, partagé after; a failed push retries; nothing when unshared", async () => {
+    let ok = false;
+    const git: JournalGit = {
+      receive: async () => ({ ok: true, entries: [] }),
+      send: async () => (ok ? { ok: true, pushed: true } : { ok: false, kind: "unreachable", error: "down" }),
+      email: async () => "me@t",
+      remotes: async () => ["origin"],
+      forget: async () => {},
+      own: async () => [],
+      people: async () => [],
+    };
+    const repo = "/r/thread-sync";
+    const clock = { t: 5_000_000 };
+    const { db, sync } = install(repo, A, clock, git);
+    const card = db.createCard({ title: "c", repoPath: repo });
+    db.recordEvent(card.id, "card.comment", { by: "me@t", as: "person", text: "hi" });
+    db.recordEvent(projectThreadKey(repo), PROJECT_COMMENT_EVENT, { by: "me@t", as: "person", text: "all" });
+    const [c] = db.listEventsOf(card.id, ["card.comment"]);
+    const [p] = db.listEventsOf(projectThreadKey(repo), [PROJECT_COMMENT_EVENT]);
+    expect(threadSync(db, repo, `cards/${card.id}`)).toEqual({ syncedAt: null, retrying: false, pending: [c!.ts] });
+    expect(threadSync(db, repo, "project")!.pending).toEqual([p!.ts]);
+
+    await sync.update(SNAP); // fetch ok, push refused
+    expect(threadSync(db, repo, `cards/${card.id}`)).toEqual({ syncedAt: clock.t, retrying: true, pending: [c!.ts] });
+
+    ok = true;
+    clock.t += FETCH_EVERY_MS;
+    await sync.update(SNAP);
+    expect(threadSync(db, repo, `cards/${card.id}`)).toEqual({ syncedAt: clock.t, retrying: false, pending: [] });
+    expect(threadSync(db, repo, "project")!.pending).toEqual([]);
+
+    db.setRepoShare(repo, null);
+    expect(threadSync(db, repo, "project")).toBeNull();
   });
 });
 

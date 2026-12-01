@@ -97,6 +97,28 @@ describe("CardComments", () => {
     publishIdentities({});
   });
 
+  it("a shared repo: my lines say envoyé then partagé, the header the last sync; an unshared one says nothing", async () => {
+    const now = Date.now();
+    server.use(
+      http.get("/api/cards/c1/comments", () =>
+        HttpResponse.json({ comments: [c(1, "old"), c(2, "new"), c(3, "theirs", "agent")], sync: { syncedAt: now - 40_000, retrying: false, pending: [2] } }),
+      ),
+      http.get("/api/cards/c2/comments", () => HttpResponse.json({ comments: [c(1, "local")] })),
+    );
+    const { unmount } = render(<CardComments thread="/api/cards/c1/comments" repoPath={null} />);
+    await screen.findByText("new");
+    expect(screen.getByTestId("thread-sync").textContent).toMatch(/40 s/);
+    const [old, fresh, theirs] = screen.getAllByRole("listitem");
+    expect(old!.textContent).toMatch(/shared|partagé/);
+    expect(fresh!.textContent).toMatch(/sent|envoyé/);
+    expect(theirs!.textContent).not.toMatch(/shared|partagé|sent|envoyé/);
+    unmount();
+    render(<CardComments thread="/api/cards/c2/comments" repoPath={null} />);
+    await screen.findByText("local");
+    expect(screen.queryByTestId("thread-sync")).toBeNull();
+    expect(screen.getByRole("listitem").textContent).not.toMatch(/shared|partagé|sent|envoyé/);
+  });
+
   it("citations: an unknown /card/ id still links, a short title does not", () => {
     expect(citations("cf /card/zz et le fil", [{ id: "a", title: "fil" }])).toEqual(["cf ", { id: "zz", label: "/card/zz" }, " et le fil"]);
   });

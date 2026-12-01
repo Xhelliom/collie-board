@@ -329,7 +329,9 @@ render in the app; anything else downloads as an attachment.
 ## Comment on a card
 
 Each card has a thread, shown on its page. On a shared repo it travels with the board's journal
-(ADR 0048), so the other people on the repo read it after their next sync. The author is derived,
+(ADR 0048), so the other people on the repo read it after their next sync — **expect ~1 min**:
+this pair pushes within ~10 s of the write, each colleague's board fetches about once a minute. Not a
+chat channel: don't wait on a colleague's answer in a tight loop. The author is derived,
 never sent: this machine's git identity, marked `agent` (or `orchestrator`) when `x-collie-pane`
 is set — send it, or your comment reads as the operator's. `@name` in the text is a mention: resolved on `.collie/people.toml` (first name, name, initials, email) to the member's email in `mentions`, it pushes a note to that colleague's board until they open the card.
 
@@ -340,6 +342,10 @@ curl -s http://127.0.0.1:8788/api/cards/<id>/comments   # {comments:[{id, ts, by
 ```
 
 `as` is `person`, `agent` or `orchestrator`. 4000 characters max; an empty text is a 400.
+On a shared repo both GET and POST also return `sync: {syncedAt, retrying, pending}` — the last fetch
+or push that got through (epoch ms, `null` before the first), whether the last one failed (the next
+sync retries), and the `ts` of the thread's lines not pushed yet. Absent on an unshared repo. The
+project thread below returns it too.
 
 `@agent` wakes the card's agent: the board running it types a short notice
 (`[fil] X t'a mentionné — lis le fil : GET …/comments`) once the agent is at rest and the card is not

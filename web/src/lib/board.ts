@@ -808,8 +808,17 @@ export interface CardComment {
 /** A thread's route: a card's, or a project's (`GET|POST /api/project/comments?repo=`). */
 export const cardThread = (cardId: string): string => `/api/cards/${encodeURIComponent(cardId)}/comments`;
 export const projectThread = (repo: string): string => `/api/project/comments?repo=${encodeURIComponent(repo)}`;
-export const fetchComments = (thread: string, signal?: AbortSignal): Promise<{ comments: CardComment[] }> => apiRequest(thread, { signal });
-export const postComment = (thread: string, text: string): Promise<{ comment: CardComment | null }> =>
+/** A shared repo's thread on its way to the remote (ADR 0048) — absent when the repo is not shared. */
+export interface ThreadSync {
+  /** When a fetch or a push last got through (epoch ms), null before the first. */
+  syncedAt: number | null;
+  /** The last git operation failed: the next sync tries again. */
+  retrying: boolean;
+  /** The `ts` of the lines not pushed yet. */
+  pending: number[];
+}
+export const fetchComments = (thread: string, signal?: AbortSignal): Promise<{ comments: CardComment[]; sync?: ThreadSync }> => apiRequest(thread, { signal });
+export const postComment = (thread: string, text: string): Promise<{ comment: CardComment | null; sync?: ThreadSync }> =>
   apiRequest(thread, { method: "POST", body: JSON.stringify({ text }) });
 
 /** How a deliverable opens, by extension — the bridge's own rule (bridge/deliverables.ts `servedAs`). Pure. */
