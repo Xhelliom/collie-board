@@ -467,37 +467,37 @@ Voir qui fait quoi sur un board partagé et se parler sur les cartes : pastilles
   - [x] deux emails alias comptent pour une seule personne
   - [x] test bun de la lecture et de la fusion
 
-### Lot — Collab · le fil de la carte (planned)
+### Lot — Collab · le fil de la carte (launched)
 
-- **Fil et mentions pour les agents et l'orchestrateur (MCP + skill)** — backlog
+- **Fil et mentions pour les agents et l'orchestrateur (MCP + skill)** — done
   - after: Fil de commentaires sur la carte
 
   Les gestes du fil doivent être ceux des agents aussi : dans bridge/mcp.ts ajouter comment_card(cardId, text) et read_thread(cardId), simples traducteurs des routes commentaires (ADR 0039, x-collie-pane relayé). Mentions @prénom et @agent utilisables par un agent/orchestrateur avec le même garde-fou. Documenter dans skills/collie-board/SKILL.md : quand commenter, quand mentionner, ne pas bavarder. Fragment bump patch.
 
-  - [ ] un orchestrateur commente et mentionne un collègue via l API et via MCP
-  - [ ] read_thread renvoie le fil
-  - [ ] skill.test.ts passe
-- **@agent : avertir l'agent de la carte** — backlog
+  - [x] un orchestrateur commente et mentionne un collègue via l API et via MCP
+  - [x] read_thread renvoie le fil
+  - [x] skill.test.ts passe
+- **@agent : avertir l'agent de la carte** — done
   - after: Fil de commentaires sur la carte
 
   Un commentaire contenant @agent : le board de la machine où tourne la carte envoie à son agent une courte notice (pas le texte) « [fil] X t'a mentionné — lis le fil : GET /api/cards/<id>/comments » via promptAndConfirm (jamais agent.prompt direct). Ne prend PAS la main (held). Si la carte est en main, la notice attend la rendue ; si aucun agent ne tourne, elle est remise au prochain démarrage (dans le brief). Garde-fou anti-boucle : au plus une notice par carte et par tour d'agent ; un agent ne réveille un autre agent que par @agent explicite. La réponse de l'agent revient dans le fil (route commentaires). Test pur de la règle de remise. Fragment bump minor.
 
-  - [ ] @agent sur une carte en cours avertit son agent sans prendre la main
-  - [ ] carte en main : la notice attend la rendue
-  - [ ] pas d agent : notice remise au démarrage
-  - [ ] deux agents ne peuvent pas se relancer en boucle
-- **Mentions @prénom : notifier le collègue** — backlog
+  - [x] @agent sur une carte en cours avertit son agent sans prendre la main
+  - [x] carte en main : la notice attend la rendue
+  - [x] pas d agent : notice remise au démarrage
+  - [x] deux agents ne peuvent pas se relancer en boucle
+- **Mentions @prénom : notifier le collègue** — done
   - after: Fil de commentaires sur la carte
 
   Dans un commentaire, @prénom (résolu sur les noms/initiales de .collie/people.toml, autocomplétion dans la saisie) est enregistré dans mentions[]. Le board de la personne mentionnée (me == email mentionné), à l'application de la ligne de journal, envoie une notif push « X t'a mentionné sur <carte> » ; elle se retire à la lecture de la carte (ADR 0011 : dire comment elle se rétracte). Pas de notif pour sa propre mention. Recette. Fragment bump minor.
 
-  - [ ] mentionner un collègue lui envoie une notif sur son board
-  - [ ] la notif disparaît quand il ouvre la carte
-  - [ ] l autocomplétion propose les membres
-- **Fil de commentaires sur la carte** — backlog
+  - [x] mentionner un collègue lui envoie une notif sur son board
+  - [x] la notif disparaît quand il ouvre la carte
+  - [x] l autocomplétion propose les membres
+- **Fil de commentaires sur la carte** — done
 
   Un fil par carte : événement journalisé card.comment {by, text, mentions[]} qui voyage par le journal partagé (ADR 0048) comme les autres. Route POST /api/cards/<id>/comments {text} et GET (lecture du fil). Auteur dérivé, jamais du corps : identité git de la paire pour l'appli, marque agent/orchestrateur d'après x-collie-pane (ADR 0010). Affiché sur la page de la carte (pastilles), saisie en bas. Documenter dans skills/collie-board/SKILL.md (skill.test.ts l'exige). Recette. Fragment bump minor.
 
-  - [ ] un commentaire posté depuis l appli apparaît chez le collègue après synchro
-  - [ ] un commentaire d agent porte la marque agent ou orchestrateur
-  - [ ] GET renvoie le fil dans l ordre
+  - [x] un commentaire posté depuis l appli apparaît chez le collègue après synchro
+  - [x] un commentaire d agent porte la marque agent ou orchestrateur
+  - [x] GET renvoie le fil dans l ordre
