@@ -2,3 +2,4 @@
 {"v":1,"hlc":"1796161176803.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"phase_id":"06896504-d991-42e3-81f2-f29bb5d27726"}}
 {"v":1,"hlc":"1796161176803.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Vue Projet : frise fini · en cours · à venir","status":"backlog"},"ts":1796161173967}}
 {"v":1,"hlc":"1796161176803.0006.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"8af408d3-3a1b-4a03-be99-92f6b2f9c84c"}}
+{"v":1,"hlc":"1796161513464.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
