@@ -1,3 +1,4 @@
+import { mentionOwed } from "./mention-wake.ts";
 import { describe, expect, test } from "bun:test";
 
 import { BoardNotifier } from "./board-notify.ts";
@@ -93,6 +94,18 @@ describe("card comments", () => {
       ["alice@corp.io", "first"],
       ["bob@corp.io", "reply @alice"],
     ]);
+  });
+
+  test("an agent's comment names the card it runs: its own @agent will not wake it", async () => {
+    const db = board();
+    db.setPeerIdentity(REPO, "me@corp.io");
+    const card = db.createCard({ title: "Ma carte", repoPath: REPO });
+    db.openSession({ cardId: card.id, paneId: "p-agent" });
+    await post(db, card.id, "@agent noté", "p-agent");
+    expect(mentionOwed(db, card.id)).toBeNull();
+    const other = db.createCard({ title: "Autre", repoPath: REPO });
+    await post(db, other.id, "@agent à toi", "p-agent");
+    expect(mentionOwed(db, other.id)?.from).toBe("l'agent de « Ma carte »");
   });
 
   test("mentions: handles and emails, once each, not a mid-word @", () => {
