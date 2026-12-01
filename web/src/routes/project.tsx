@@ -4,7 +4,7 @@ import { GoalLine, type OpenGoal } from "@/components/goal-chip";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLoaderData, useRevalidator, useSearchParams } from "react-router";
 
-import { Check, ListFilter, MessagesSquare, Settings2, Trash2 } from "lucide-react";
+import { Check, ChevronRight, ListFilter, MessagesSquare, Settings2, Trash2 } from "lucide-react";
 
 import { AppHeader } from "@/components/app-header";
 import { BoardTabs, RepoTitle } from "@/components/board-tabs";
@@ -742,7 +742,12 @@ export function ProjectRoute() {
                         const open = opened.has(p.key);
                         return (
                           <li key={p.key} id={`phase-${p.key}`} aria-label={p.title || t("project.noPhase")} className="flex scroll-mt-4 flex-col gap-3 rounded-sm bg-card px-3 py-2">
-                            <div className={LINE}>
+                            <button
+                              type="button"
+                              aria-expanded={open}
+                              onClick={() => setOpened((prev) => (prev.has(p.key) ? (prev.delete(p.key), new Set(prev)) : new Set(prev).add(p.key)))}
+                              className={cn(LINE, "min-h-11 w-full flex-nowrap text-left")}
+                            >
                               {nextTag(p)}
                               <span className={TEXT}>
                                 <b className="font-semibold">{p.title || t("project.noPhase")}</b>{" "}
@@ -752,15 +757,8 @@ export function ProjectRoute() {
                                     : t("project.next.noLot")}
                                 </span>
                               </span>
-                              <Button
-                                variant="outline"
-                                className={ACT}
-                                aria-expanded={open}
-                                onClick={() => setOpened((prev) => (prev.has(p.key) ? (prev.delete(p.key), new Set(prev)) : new Set(prev).add(p.key)))}
-                              >
-                                {t(open ? "project.hide" : "project.next.seeLots")}
-                              </Button>
-                            </div>
+                              <ChevronRight aria-hidden className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
+                            </button>
                             {open && (
                               <div className="flex flex-col gap-3 pb-1">
                                 <div className="flex items-start gap-2">

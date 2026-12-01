@@ -169,7 +169,7 @@ describe("ProjectRoute", () => {
     });
     const next = await screen.findByRole("region", { name: "Next phases" });
     expect(within(next).queryByRole("link", { name: "Later" })).toBeNull();
-    await userEvent.click(within(within(next).getByRole("listitem", { name: "P2" })).getByRole("button", { name: "See the lots" }));
+    await userEvent.click(within(within(next).getByRole("listitem", { name: "P2" })).getByRole("button", { expanded: false }));
     expect(within(next).getByRole("link", { name: "Later" })).toBeInTheDocument();
     expect(within(next).getByRole("button", { name: "Validate this phase" })).toBeInTheDocument();
     await userEvent.click(within(next).getByRole("button", { name: "More on the next phases" }));
@@ -478,7 +478,7 @@ describe("ProjectRoute", () => {
       expect(screen.queryByRole("menuitem", { name: "Delete this phase" })).toBeNull();
       await userEvent.keyboard("{Escape}");
       const next = screen.getByRole("region", { name: "Next phases" });
-      for (const name of ["lotted", "empty"]) await userEvent.click(within(within(next).getByRole("listitem", { name })).getByRole("button", { name: "See the lots" }));
+      for (const name of ["lotted", "empty"]) await userEvent.click(within(within(next).getByRole("listitem", { name })).getByRole("button", { expanded: false }));
       await userEvent.click(within(next).getByRole("button", { name: "More actions on the phase lotted" }));
       expect(screen.queryByRole("menuitem", { name: "Delete this phase" })).toBeNull();
       await userEvent.keyboard("{Escape}");
@@ -561,7 +561,7 @@ describe("ProjectRoute", () => {
       );
       mount([card({ id: "Dictation" }), card({ id: "in-1", parentId: "Dictation", status: "done" }), card({ id: "in-2", parentId: "Dictation", status: "done" }), card({ id: "free", status: "done" })]);
       const row = await screen.findByRole("listitem", { name: "Dictation" });
-      await userEvent.click(within(row).getByRole("button", { name: "See the lots" }));
+      await userEvent.click(within(row).getByRole("button", { expanded: false }));
       await userEvent.click(within(row).getByRole("button", { name: "Validate this phase" }));
       expect(screen.getByLabelText("Name of the milestone")).toHaveValue("Dictation");
       await userEvent.click(screen.getByRole("button", { name: "Validate" }));

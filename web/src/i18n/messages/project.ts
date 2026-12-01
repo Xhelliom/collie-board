@@ -612,7 +612,6 @@ export const project = defineMessages({
   "project.next.lots": { en: { one: "{count} lot", other: "{count} lots" }, fr: { one: "{count} lot", other: "{count} lots" } },
   "project.next.noLot": { en: "no lot yet", fr: "pas encore de lot" },
   "project.next.waitsFor": { en: "no lot yet, waits for: {text}", fr: "pas encore de lot, attend : {text}" },
-  "project.next.seeLots": { en: "See the lots", fr: "Voir les lots" },
   "project.next.ask": { en: "Ask for the split", fr: "Demander le découpage" },
   "project.next.askDraft": {
     en: "Split the roadmap phase “{name}” into lots and cards.",
