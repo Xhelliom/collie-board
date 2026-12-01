@@ -4,3 +4,9 @@
 {"v":1,"hlc":"1796142594387.0005.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"5ee8ce2b-6275-4f8b-aa8a-04f9ca7a1bc2"}}
 {"v":1,"hlc":"1796142598104.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"depends_on":"3e9b8d53-f7ba-4dce-997f-b195f30096b5"}}
 {"v":1,"hlc":"1796143539461.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796143543991.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/rangee-qui-travaille-sur-quoi-en-tete-de-projet"}}
+{"v":1,"hlc":"1796143543991.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796143543991.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796143542430}}
+{"v":1,"hlc":"1796143556043.0003.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796143556043.0004.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796143547491}}
+{"v":1,"hlc":"1796143556043.0006.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":2608},"ts":1796143547780}}
