@@ -24,6 +24,7 @@ describe("mechanicalHalt (ADR 0055)", () => {
     "PR: remote: Internal Server Error\nTo github.com:x/y.git\n ! [remote rejected] board/a -> board/a (Internal Server Error)",
     "PR: To github.com:x/y.git\n ! [remote rejected] board/a -> board/a (failed)",
     "merge direct: remote: 503 Service Unavailable",
+    "PR not merged: merge refused: GraphQL: Base branch was modified. Review and try the merge again. (mergePullRequest)",
   ])("lifts %s", (reason) => expect(mechanicalHalt({ reason })).toBe(true));
 
   it("lifts the lead's « blocked outside » verdict", () =>

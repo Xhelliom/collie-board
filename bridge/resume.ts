@@ -18,6 +18,7 @@ const MECHANICAL = [
   /^(PR|merge direct|lot merge): .*(pre-push|failed to push|hook declined)/is, // a red pre-push hook
   // GitHub's own server failing (5xx, `[remote rejected] … (failed)`): passing. A refusal that is a decision (protected branch, review) names its rule instead.
   /^(PR|merge direct|lot merge): .*(HTTP 5\d\d|\b5\d\d (Bad Gateway|Service Unavailable|Gateway Time-?out)|Internal Server Error|\[remote rejected\][^\n]*\(failed\))/is,
+  /^(PR not merged|PR|merge direct|lot merge): .*Base branch was modified/is, // two PRs of a lot merged at the same instant: a race
   /uncommitted work/, // the checkout had work not committed
   /^start failed: /, // the start failed
   /^no agent ever came up in this pane/, // cards.ts NO_AGENT_REASON: a start that never got its agent

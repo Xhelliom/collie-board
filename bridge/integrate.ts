@@ -452,6 +452,9 @@ export async function landPr(
  *     closed, GitHub unreadable {@link MAX_UNREADABLE} times in a row, the merge refused. The caller
  *     decides; nothing here files a card.
  */
+/** How long the board waits before asking GitHub again after « Base branch was modified ». */
+export const RACE_RETRY_MS = 3_000;
+
 export async function mergeWhenReady(
   db: BoardDb,
   cardId: string,
@@ -501,7 +504,11 @@ export async function mergeWhenReady(
   if (!noCi && checks.state === "none" && now() - lastPushOf(db, cardId, pr) < CHECKS_GRACE_MS) {
     return wait("GitHub has registered no check on this PR yet — waiting");
   }
-  const r = await enableAutoMerge(repoPath, branch, gh, []);
+  let r = await enableAutoMerge(repoPath, branch, gh, []);
+  if (!r.ok && classifyMergeRefusal(r.error) === "race") {
+    await new Promise((done) => setTimeout(done, RACE_RETRY_MS));
+    r = await enableAutoMerge(repoPath, branch, gh, []);
+  }
   const refusal = r.ok ? null : classifyMergeRefusal(r.error);
   if (refusal === "conflict") return skip(`merge refused: ${(r as { error: string }).error}`, { conflict: true });
   if (refusal === "behind") {
