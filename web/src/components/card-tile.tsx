@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { AgentIcon } from "@/components/agent-icon";
 import { useStateSaid } from "@/components/agent-line";
 import { StatusAge } from "@/components/status-age";
+import { CardPeopleTokens } from "@/components/card-people";
 import { cardSignal } from "@/components/status-signal";
 import { agentIdentity, stateOf } from "@/lib/agent-identity";
 import type { AgentView } from "@/lib/types";
@@ -16,8 +17,9 @@ import { TILE_TONE as TONE, tileState } from "@/lib/tile-state";
 import { AGE_TONE_CLASS, ageTone } from "@/lib/status-age";
 
 // One card in a board column, in three lines: its title, its phase, and ONE readable state computed
-// from what the card already knows (lib/tile-state.ts). Everything else — origin, branch, criteria,
-// people, milestones — lives on the card's own page: a tile answers "where is this", not "what is it".
+// from what the card already knows (lib/tile-state.ts), and on a shared repo whose card it is (two
+// round tokens). Everything else — origin, branch, criteria,
+// milestones — lives on the card's own page: a tile answers "where is this", not "what is it".
 // Red means blocked and nothing else; a card waiting on you is loud in weight, not in colour.
 
 /** « travaille depuis 7 min » — the same words and icon as the Agents page (agent-identity). */
@@ -164,6 +166,8 @@ export function CardTile({
               {card.status !== "done" && card.status !== "archived" && <StatusAge since={card.statusSince} signal={cardSignal(card.status)} className="ml-auto" />}
             </>
           )}
+          {/* Shared repo only: who filed it, and who it is for (or where it runs). */}
+          <CardPeopleTokens card={card} className={cn("self-center", (state.agent ? card.status !== "review" : card.status === "done" || card.status === "archived") && "ml-auto")} />
         </div>
       </Card>
     </button>
