@@ -450,7 +450,7 @@ describe("mcp: the catalog is the buttons' catalog (ADR 0042)", () => {
     const list = (await mcp.handle({ jsonrpc: "2.0", id: 1, method: "tools/list" })) as { result: { tools: { name: string; inputSchema: { properties: unknown } }[] } };
     const catalog = createTools(async () => ({}));
     // Plus the ones only this server has: the two that read bytes, and the read-only doc reader (mcp.ts only).
-    expect(list.result.tools.map((t) => t.name)).toEqual([...catalog.map((t) => t.name), "publish_file", "comment_card", "read_thread", "read_project_docs", "read_deliverable"]);
+    expect(list.result.tools.map((t) => t.name)).toEqual([...catalog.map((t) => t.name), "publish_file", "comment_card", "read_thread", "comment_project", "read_project_thread", "read_project_docs", "read_deliverable"]);
     for (const t of catalog) expect(list.result.tools.find((x) => x.name === t.name)!.inputSchema.properties).toEqual(t.props);
     // Typing into another agent's pane is never a button.
     expect(catalog.filter((t) => t.button === false).map((t) => t.name)).toEqual(["reply_to_agent", "notify"]);
