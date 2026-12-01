@@ -9,6 +9,23 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.368.1] - 2026-12-01
+
+### Added
+
+- MCP : `comment_card` et `read_thread`, le fil d'une carte pour les agents et l'orchestrateur (99eb2aa)
+
+### Fixed
+
+- Mentions : `@prénom` accentué reconnu en entier (99eb2aa)
+
+## [0.368.0] - 2026-12-01
+
+### Added
+
+- Fil de commentaires par carte (page de la carte, saisie en bas), synchronisé par le journal partagé. (b078cfa)
+- `GET|POST /api/cards/<id>/comments` : auteur dérivé (identité git, marque agent/orchestrateur via `x-collie-pane`). (b078cfa)
+
 ## [0.367.0] - 2026-12-01
 
 ### Added

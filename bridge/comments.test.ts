@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { handleCommentRoute, mentionsOf, type Comment } from "./comments.ts";
 import { BoardDb } from "./db.ts";
 import { Hlc } from "./journal.ts";
+import { createMcp } from "./mcp.ts";
 import { orchestratorLabel } from "./orchestrator.ts";
 
 const REPO = "/r/shared";
@@ -93,5 +94,24 @@ describe("card comments", () => {
 
   test("mentions: handles and emails, once each, not a mid-word @", () => {
     expect(mentionsOf("@alice ping (@bob@corp.io) and @alice again, mail x@y.z")).toEqual(["alice", "bob@corp.io"]);
+    expect(mentionsOf("@Stéphane et @agent, voyez")).toEqual(["Stéphane", "agent"]);
+  });
+
+  test("over MCP: an orchestrator comments and mentions, its pane relayed; read_thread gives the thread back", async () => {
+    const db = board();
+    db.setPeerIdentity(REPO, "me@corp.io");
+    const card = db.createCard({ title: "c", repoPath: REPO });
+    const bridge = (async (url: string, init?: RequestInit) => {
+      const req = new Request(url, init);
+      return (await handleCommentRoute(new URL(url).pathname, req, ctx(db), req.headers.get("x-collie-pane"))) ?? new Response("no route", { status: 404 });
+    }) as unknown as typeof fetch;
+    const call = async (name: string, args: Record<string, unknown>) =>
+      ((await createMcp({ HERDR_PANE_ID: "p-orch" }, bridge).handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })) as {
+        result: { content: { text: string }[]; isError?: boolean };
+      }).result;
+    expect((await call("comment_card", { cardId: card.id, text: "@Stéphane relis, @agent attends" })).content[0]!.text).toBe("Commentaire publié (mentionne @Stéphane, @agent).");
+    expect((await thread(db, card.id)).map((c) => [c.as, c.mentions])).toEqual([["orchestrator", ["Stéphane", "agent"]]]);
+    expect((await call("read_thread", { cardId: card.id })).content[0]!.text).toMatch(/me@corp\.io \(orchestrator\) : @Stéphane relis, @agent attends$/);
+    expect((await call("comment_card", { cardId: card.id, text: " " })).isError).toBe(true);
   });
 });
