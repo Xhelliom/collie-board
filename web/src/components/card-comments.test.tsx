@@ -5,7 +5,9 @@ import { http, HttpResponse } from "msw";
 
 import { server } from "@/test/setup";
 import { publishIdentities } from "@/lib/identities";
-import { CardComments, mentionChoices } from "./card-comments";
+import { MemoryRouter } from "react-router";
+import { CardComments, citations, mentionChoices } from "./card-comments";
+import { ProjectThreadButton } from "./project-thread";
 
 const c = (id: number, text: string, as = "person") => ({ id, ts: id, by: null, as, text, mentions: [] });
 
@@ -19,7 +21,7 @@ describe("CardComments", () => {
         return HttpResponse.json({ comment: c(3, "thanks") }, { status: 201 });
       }),
     );
-    render(<CardComments cardId="c1" repoPath={null} version={0} />);
+    render(<CardComments thread="/api/cards/c1/comments" repoPath={null} version={0} />);
     await screen.findByText("on it");
     const items = screen.getAllByRole("listitem");
     expect(items.map((li) => li.querySelector("p")?.textContent)).toEqual(["first", "on it"]);
@@ -41,7 +43,7 @@ describe("CardComments", () => {
       "eve@corp.io": { name: "Ève Durand", initials: "ED", email: "eve@corp.io" },
     };
     publishIdentities({ "/r": { me: "me@corp.io", people: Object.keys(names), names } });
-    render(<CardComments cardId="c1" repoPath="/r" version={0} />);
+    render(<CardComments thread="/api/cards/c1/comments" repoPath="/r" version={0} />);
     const box = screen.getByRole("textbox") as HTMLTextAreaElement;
     await userEvent.type(box, "salut @ev");
     await userEvent.click(screen.getByRole("button", { name: "@Ève Durand" }));
@@ -53,5 +55,42 @@ describe("CardComments", () => {
       "Ève",
     ]);
     publishIdentities({});
+  });
+
+  it("a project's thread: a cited card, by its title or its /card/ link, is a link to it", async () => {
+    const url = "/api/project/comments?repo=%2Fr";
+    server.use(http.get("/api/project/comments", () => HttpResponse.json({ comments: [c(1, "voir Refonte du fil et https://b.ts.net/card/k2 svp")] })));
+    const cards = [
+      { id: "k1", title: "Refonte du fil" },
+      { id: "k2", title: "Bulle projet" },
+    ];
+    render(
+      <MemoryRouter>
+        <CardComments thread={url} repoPath="/r" cards={cards} />
+      </MemoryRouter>,
+    );
+    expect((await screen.findByRole("link", { name: "Refonte du fil" })).getAttribute("href")).toBe("/card/k1");
+    expect(screen.getByRole("link", { name: "Bulle projet" }).getAttribute("href")).toBe("/card/k2");
+  });
+
+  it("citations: an unknown /card/ id still links, a short title does not", () => {
+    expect(citations("cf /card/zz et le fil", [{ id: "a", title: "fil" }])).toEqual(["cf ", { id: "zz", label: "/card/zz" }, " et le fil"]);
+  });
+
+  it("the header's bubble opens the project's thread over the view", async () => {
+    server.use(
+      http.get("/api/project/comments", ({ request }) =>
+        HttpResponse.json({ comments: new URL(request.url).searchParams.get("repo") === "/r" ? [c(1, "hello team")] : [] }),
+      ),
+      http.get("/api/cards", () => HttpResponse.json({ cards: [], counts: {} })),
+    );
+    render(
+      <MemoryRouter>
+        <ProjectThreadButton repo="/r" />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText("hello team")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Project thread" }));
+    await screen.findByText("hello team");
   });
 });

@@ -39,7 +39,7 @@ describe("BoardTabs and RepoTitle", () => {
   it("shows every tab in priority order, each labelled, and no « More » when they all fit", () => {
     render(<RouterProvider router={createMemoryRouter([{ path: "*", element: <BoardTabs /> }], { initialEntries: ["/board/project"] })} />);
     const nav = screen.getByRole("navigation");
-    expect([...nav.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Project", "Cards", "Testing", "Roadmap", "Open PRs", "Documents", "Settings"]);
+    expect([...nav.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Project", "Cards", "Thread", "Testing", "Roadmap", "Open PRs", "Documents", "Settings"]);
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
   });
 

@@ -5,6 +5,7 @@ export const board = defineMessages({
   "tabs.board": { en: "Cards", fr: "Cartes" },
   "tabs.more": { en: "More", fr: "Plus" },
   "tabs.project": { en: "Project", fr: "Projet" },
+  "tabs.thread": { en: "Thread", fr: "Fil" },
   "tabs.prs": { en: "Open PRs", fr: "PR ouvertes" },
   "tabs.roadmap": { en: "Roadmap", fr: "Roadmap" },
   "tabs.recette":{ en: "Testing", fr: "Recette" },

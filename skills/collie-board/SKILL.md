@@ -348,6 +348,21 @@ need a person's comment between them — and a POST with no `Origin` (curl, a sc
 **With the MCP server**: `comment_card {cardId, text}` and `read_thread {cardId}` — the same routes,
 your pane relayed, so an agent's or the orchestrator's comment is marked as such.
 
+### The project's thread
+
+The same thread, on the repo rather than one card: the « Fil » tab of the board, or the bubble in the
+project's header. On a shared repo it travels as `project.comment` lines of the journal; unshared, it
+stays on this machine. Same author rule, same `@name` mentions (the note retracts when the colleague
+opens the project's thread). A card cited by its link `/card/<id>` or its exact title shows as a link.
+
+```bash
+curl -s -X POST "http://127.0.0.1:8788/api/project/comments?repo=/abs/path/to/repo" -H 'content-type: application/json' \
+  -H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -d '{"text":"@bob the lot is ready, see /card/<id>"}'
+curl -s "http://127.0.0.1:8788/api/project/comments?repo=/abs/path/to/repo"   # {comments:[…]}, as above
+```
+
+`repo` must be an absolute path (400 otherwise).
+
 **When to comment** — what a person or a colleague must read on the card itself: a decision taken
 and why, a blocker, a question only someone else can answer, a hand-off. **When to mention** —
 `@prénom` (a person, by their first name or handle) or `@agent` when you need *them* to act or

@@ -89,6 +89,7 @@ export const router = createBrowserRouter([
       },
       { path: "board/page", lazy: () => import("@/routes/custom-page").then((m) => ({ Component: m.CustomPageRoute })), errorElement: <RootError to={boardPath()} /> },
       { path: "board/settings", lazy: () => import("@/routes/repo-settings").then((m) => ({ Component: m.RepoSettingsRoute })), errorElement: <RootError to={boardPath()} /> },
+      { path: "board/thread", lazy: () => import("@/routes/thread").then((m) => ({ Component: m.ThreadRoute })), errorElement: <RootError to={boardPath()} /> },
       {
         path: "card/:cardId",
         loader: cardLoader,

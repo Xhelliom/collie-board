@@ -8,10 +8,13 @@ import { gitUserEmail } from "./git.ts";
 import { isOrchestratorAgent } from "./orchestrator.ts";
 import { writerOf } from "./held.ts";
 import type { PersonName } from "./people.ts";
+import { PROJECT_COMMENT_EVENT, projectThreadKey } from "./db.ts";
+import { repoPathOf } from "./paths.ts";
 
 export const COMMENT_EVENT = "card.comment";
 export const MAX_COMMENT_CHARS = 4000;
 const ROUTE = /^\/api\/cards\/([^/]+)\/comments$/;
+const PROJECT_ROUTE = "/api/project/comments";
 
 export type CommentAuthor = "person" | "agent" | "orchestrator";
 export interface Comment {
@@ -69,7 +72,7 @@ export function mentionedBy(
   return named ? (by ? (ids.names[by]?.name ?? by.split("@")[0] ?? by) : "Quelqu'un") : null;
 }
 
-/** Card → when a person last read its thread (the card page's pane-less GET). Runtime, never persisted:
+/** Card (or `repo:<path>`) → when a person last read its thread (the card page's pane-less GET). Runtime, never persisted:
  *  it is what retracts a mention's alert (board-notify.ts). */
 const readAt = new Map<string, number>();
 export const lastReadOf = (cardId: string): number => readAt.get(cardId) ?? 0;
@@ -88,6 +91,11 @@ export function threadOf(events: { id: number; ts: number; payload: unknown }[])
     .sort((a, b) => a.ts - b.ts || a.id - b.id);
 }
 
+/**
+ * `GET|POST /api/cards/<id>/comments` and `GET|POST /api/project/comments?repo=<path>` — one thread
+ * code for both: a project's thread is the same `event` lines under `repo:<path>` (db.ts), journaled
+ * as `project.comment` on a shared repo, local otherwise.
+ */
 export async function handleCommentRoute(
   pathname: string,
   req: Request,
@@ -95,15 +103,23 @@ export async function handleCommentRoute(
   pane: string | null,
 ): Promise<Response | null> {
   const m = ROUTE.exec(pathname);
-  if (!m || (req.method !== "GET" && req.method !== "POST")) return null;
+  if ((!m && pathname !== PROJECT_ROUTE) || (req.method !== "GET" && req.method !== "POST")) return null;
   const denied = ctx.guard(req.method === "GET" ? "read" : "write");
   if (denied) return denied;
-  const card = ctx.db.getCard(decodeURIComponent(m[1]!));
-  if (!card) return ctx.text("no such card", 404);
+  let key: string, type: string, repo: string | null;
+  if (m) {
+    const card = ctx.db.getCard(decodeURIComponent(m[1]!));
+    if (!card) return ctx.text("no such card", 404);
+    [key, type, repo] = [card.id, COMMENT_EVENT, card.repoPath];
+  } else {
+    repo = repoPathOf(new URL(req.url).searchParams.get("repo"));
+    if (!repo) return ctx.text("repo must be an absolute path", 400);
+    [key, type] = [projectThreadKey(repo), PROJECT_COMMENT_EVENT];
+  }
   if (req.method === "GET") {
-    // A person opened the card (an agent reads with its pane header): that is what reading a mention is.
-    if (!pane) readAt.set(card.id, Date.now());
-    return ctx.json({ comments: threadOf(ctx.db.listEventsOf(card.id, [COMMENT_EVENT])) });
+    // A person opened the thread (an agent reads with its pane header): that is what reading a mention is.
+    if (!pane) readAt.set(key, Date.now());
+    return ctx.json({ comments: threadOf(ctx.db.listEventsOf(key, [type])) });
   }
 
   let body: unknown;
@@ -117,7 +133,6 @@ export async function handleCommentRoute(
   if (!text) return ctx.text("text required", 400);
   if (text.length > MAX_COMMENT_CHARS) return ctx.text(`text longer than ${MAX_COMMENT_CHARS} characters`, 400);
 
-  const repo = card.repoPath;
   let by = repo ? ctx.db.peerIdentity(repo) : undefined;
   if (repo && !by) {
     by = await gitUserEmail(repo);
@@ -129,7 +144,7 @@ export async function handleCommentRoute(
   const names = (repo && ctx.db.identities()[repo]?.names) || {};
   const mentions = [...new Set(mentionsOf(text).map((h) => resolveMention(h, names)))];
   const payload = { by: by || null, as, text, mentions, ...(scripted ? { scripted: true } : {}) };
-  ctx.db.recordEvent(card.id, COMMENT_EVENT, payload);
-  const mine = ctx.db.listEventsOf(card.id, [COMMENT_EVENT]).at(-1);
+  ctx.db.recordEvent(key, type, payload);
+  const mine = ctx.db.listEventsOf(key, [type]).at(-1);
   return ctx.json({ comment: mine ? threadOf([mine])[0] : null }, 201);
 }

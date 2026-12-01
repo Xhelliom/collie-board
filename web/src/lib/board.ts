@@ -800,10 +800,12 @@ export interface CardComment {
   text: string;
   mentions: string[];
 }
-export const fetchComments = (cardId: string, signal?: AbortSignal): Promise<{ comments: CardComment[] }> =>
-  apiRequest(`/api/cards/${encodeURIComponent(cardId)}/comments`, { signal });
-export const postComment = (cardId: string, text: string): Promise<{ comment: CardComment | null }> =>
-  apiRequest(`/api/cards/${encodeURIComponent(cardId)}/comments`, { method: "POST", body: JSON.stringify({ text }) });
+/** A thread's route: a card's, or a project's (`GET|POST /api/project/comments?repo=`). */
+export const cardThread = (cardId: string): string => `/api/cards/${encodeURIComponent(cardId)}/comments`;
+export const projectThread = (repo: string): string => `/api/project/comments?repo=${encodeURIComponent(repo)}`;
+export const fetchComments = (thread: string, signal?: AbortSignal): Promise<{ comments: CardComment[] }> => apiRequest(thread, { signal });
+export const postComment = (thread: string, text: string): Promise<{ comment: CardComment | null }> =>
+  apiRequest(thread, { method: "POST", body: JSON.stringify({ text }) });
 
 /** How a deliverable opens, by extension — the bridge's own rule (bridge/deliverables.ts `servedAs`). Pure. */
 export function deliverableKind(name: string): "image" | "markdown" | "html" | "pdf" | "file" {

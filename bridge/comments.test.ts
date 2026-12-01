@@ -175,3 +175,50 @@ describe("card comments", () => {
     expect(alertsB.armed.size).toBe(0);
   });
 });
+
+describe("project comments", () => {
+  const url = (repo: string) => `http://x/api/project/comments?repo=${encodeURIComponent(repo)}`;
+  const postP = async (db: BoardDb, repo: string, text: string, pane: string | null = null) =>
+    (await handleCommentRoute("/api/project/comments", new Request(url(repo), { method: "POST", body: JSON.stringify({ text }) }), ctx(db), pane))!;
+  const threadP = async (db: BoardDb, repo: string, pane: string | null = null): Promise<Comment[]> =>
+    ((await (await handleCommentRoute("/api/project/comments", new Request(url(repo)), ctx(db), pane))!.json()) as { comments: Comment[] }).comments;
+
+  test("an unshared repo keeps a local thread; a bad repo is refused", async () => {
+    const db = board();
+    db.setPeerIdentity("/r/local", "me@corp.io");
+    expect((await postP(db, "/r/local", "note locale")).status).toBe(201);
+    expect((await threadP(db, "/r/local")).map((c) => c.text)).toEqual(["note locale"]);
+    expect(db.journalUnsent("/r/local")).toBe(0);
+    expect((await handleCommentRoute("/api/project/comments", new Request("http://x/api/project/comments?repo=rel"), ctx(db), null))!.status).toBe(400);
+  });
+
+  test("on a shared repo it travels as project.comment, rings @bob there, and retracts when Bob reads the thread", async () => {
+    const roster = [
+      { email: "alice@corp.io", name: "Alice Durand", aliases: [] },
+      { email: "bob@corp.io", name: "Bob Martin", aliases: [] },
+    ];
+    const a = board();
+    const b = board();
+    for (const [db, me] of [[a, "alice@corp.io"], [b, "bob@corp.io"]] as const) {
+      db.setRepoShare(REPO, "origin");
+      db.setPeerIdentity(REPO, me);
+      db.setRepoPeople(REPO, roster);
+    }
+    const armed = new Map<string, Alert>();
+    const notifierB = new BoardNotifier(b, new NotifyLog(() => 0), { arm: (k, al) => armed.set(k, al), retract: (k) => armed.delete(k) });
+    await postP(a, REPO, "@bob regarde le lot");
+    const out = a.journalOutbox(REPO, new Hlc("aaaaaaaaaaaa"), "alice@corp.io");
+    expect(out.map((e) => [e.entity, e.event.type])).toEqual([["project", "project.comment"]]);
+    b.applyJournal(REPO, out, new Hlc("bbbbbbbbbbbb"));
+    b.applyJournal(REPO, out, new Hlc("bbbbbbbbbbbb")); // idempotent
+    expect((await threadP(b, REPO)).map((c) => [c.by, c.text, c.mentions])).toEqual([["alice@corp.io", "@bob regarde le lot", ["bob@corp.io"]]]);
+    expect(b.journalUnsent(REPO)).toBe(0); // an applied line is not journaled back
+    await Bun.sleep(2); // the read above came before the line: it does not retract it
+    notifierB.update();
+    expect(armed.get(`mention:repo:${REPO}`)?.subtitle).toBe("Alice Durand t'a mentionné dans le fil du projet shared");
+    await Bun.sleep(2);
+    await threadP(b, REPO);
+    notifierB.update();
+    expect(armed.size).toBe(0);
+  });
+});
