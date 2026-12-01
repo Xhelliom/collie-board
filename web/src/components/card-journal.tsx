@@ -431,6 +431,8 @@ export function describeEvent(event: BoardEvent): string {
       return t("journal.runFinished");
     case "deliverable.published":
       return t("journal.deliverablePublished", { name: String(p.name ?? "") });
+    case "card.comment":
+      return t("journal.comment", { text: String(p.text ?? "") });
     case "deliverable.deleted":
       return t("journal.deliverableDeleted", { name: String(p.name ?? "") });
     case "copilot.split_kept":

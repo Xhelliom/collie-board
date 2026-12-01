@@ -791,6 +791,20 @@ export const fetchDeliverables = (cardId: string, signal?: AbortSignal): Promise
 export const deleteDeliverable = (cardId: string, name: string): Promise<{ ok: true }> =>
   apiRequest(deliverableUrl(cardId, name), { method: "DELETE" });
 
+/** One line of a card's thread — `GET /api/cards/<id>/comments`. `by` is a git identity, `as` who wrote it. */
+export interface CardComment {
+  id: number;
+  ts: number;
+  by: string | null;
+  as: "person" | "agent" | "orchestrator";
+  text: string;
+  mentions: string[];
+}
+export const fetchComments = (cardId: string, signal?: AbortSignal): Promise<{ comments: CardComment[] }> =>
+  apiRequest(`/api/cards/${encodeURIComponent(cardId)}/comments`, { signal });
+export const postComment = (cardId: string, text: string): Promise<{ comment: CardComment | null }> =>
+  apiRequest(`/api/cards/${encodeURIComponent(cardId)}/comments`, { method: "POST", body: JSON.stringify({ text }) });
+
 /** How a deliverable opens, by extension — the bridge's own rule (bridge/deliverables.ts `servedAs`). Pure. */
 export function deliverableKind(name: string): "image" | "markdown" | "html" | "pdf" | "file" {
   const ext = name.toLowerCase().split(".").pop() ?? "";
