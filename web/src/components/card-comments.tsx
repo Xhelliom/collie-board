@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 
 import { ActorToken } from "@/components/actor-token";
 import { Panel } from "@/components/card-panel";
@@ -6,7 +7,8 @@ import { personOf } from "@/components/card-people";
 import { ChatInput } from "@/components/ui/chat/chat-input";
 import { SendButton } from "@/components/ui/chat/send-button";
 import { useT } from "@/i18n";
-import { fetchComments, postComment, type CardComment } from "@/lib/board";
+import { cardPath, fetchComments, postComment, type CardComment } from "@/lib/board";
+import { addTickPull } from "@/lib/tick";
 import { useIdentities, type RepoIdentities } from "@/lib/identities";
 import { ago } from "@/lib/project-facts";
 import { setStatus } from "@/lib/status";
@@ -39,8 +41,35 @@ export function mentionChoices(query: string, ids: RepoIdentities | undefined): 
     });
 }
 
-/** Read when the card opens and again when its journal shows a newer comment (`version`). */
-export function CardComments({ cardId, repoPath, version }: { cardId: string; repoPath: string | null; version: number }) {
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * A comment's text cut into plain runs and the cards it cites — a `/card/<id>` link (bare or a full
+ * URL), or the exact title of one of `cards` (4 characters at least: a shorter one is a word, not a
+ * citation). Pure.
+ */
+export function citations(text: string, cards: { id: string; title: string }[] = []): (string | { id: string; label: string })[] {
+  const titles = cards.filter((c) => c.title.trim().length >= 4).sort((a, b) => b.title.length - a.title.length);
+  const re = new RegExp([String.raw`(?:https?://\S+?)?/card/([\w-]+)`, ...titles.map((c) => escape(c.title))].join("|"), "g");
+  const out: (string | { id: string; label: string })[] = [];
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    const card = m[1] ? cards.find((c) => c.id === m[1]) : titles.find((c) => c.title === m[0]);
+    const id = m[1] ?? card!.id;
+    if (m.index > at) out.push(text.slice(at, m.index));
+    out.push({ id, label: m[1] ? (card?.title ?? m[0]) : m[0] });
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) out.push(text.slice(at));
+  return out;
+}
+
+/**
+ * A thread — a card's or a project's, by its route (`cardThread`/`projectThread`): read when it opens
+ * and again when `version` moves (the card's journal shows a newer comment) or, given `poll`, on each
+ * poll tick (a project's, where a colleague's lands with the sync). `cards` lets a cited title link.
+ */
+export function CardComments({ thread, repoPath, version = 0, cards, poll = false }: { thread: string; repoPath: string | null; version?: number; cards?: { id: string; title: string }[]; poll?: boolean }) {
   const t = useT();
   const ids = useIdentities()[repoPath ?? ""];
   const [items, setItems] = useState<CardComment[]>([]);
@@ -58,19 +87,21 @@ export function CardComments({ cardId, repoPath, version }: { cardId: string; re
 
   useEffect(() => {
     const ctl = new AbortController();
-    fetchComments(cardId, ctl.signal).then(
+    fetchComments(thread, ctl.signal).then(
       (r) => setItems(r.comments),
       () => {}, // an older bridge: the thread stays empty
     );
     return () => ctl.abort();
-  }, [cardId, version]);
+  }, [thread, version]);
+  // Each poll tick re-reads it, inside the tick's commit (lib/tick.ts); a failed read keeps what shows.
+  useEffect(() => (poll ? addTickPull(() => fetchComments(thread).then((r) => () => setItems(r.comments), () => undefined)) : undefined), [thread, poll]);
 
   const send = async () => {
     const text = draft.trim();
     if (!text || busy) return;
     setBusy(true);
     try {
-      const { comment } = await postComment(cardId, text);
+      const { comment } = await postComment(thread, text);
       if (comment) setItems((prev) => [...prev, comment]);
       setDraft("");
     } catch (e) {
@@ -99,7 +130,17 @@ export function CardComments({ cardId, repoPath, version }: { cardId: string; re
               {token(c)}
               <span className="ml-auto">{ago(c.ts)}</span>
             </div>
-            <p className="whitespace-pre-wrap break-words text-sm">{c.text}</p>
+            <p className="whitespace-pre-wrap break-words text-sm">
+              {citations(c.text, cards).map((part, i) =>
+                typeof part === "string" ? (
+                  part
+                ) : (
+                  <Link key={i} to={cardPath(part.id)} className="font-medium text-primary underline underline-offset-2">
+                    {part.label}
+                  </Link>
+                ),
+              )}
+            </p>
           </li>
         ))}
       </ul>

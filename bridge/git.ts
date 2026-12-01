@@ -1583,8 +1583,8 @@ export const JOURNAL_REF = "refs/collie-board/journal";
 /** The remote branch as last fetched or pushed. */
 export const JOURNAL_REMOTE_REF = "refs/collie-board/remote";
 const JOURNAL_BRANCH = "refs/heads/collie-board";
-const JOURNAL_FILE_RE = /^((?:cards|phases|runs|profiles)\/[^/]+|roadmap)\/([0-9a-f]{12})\.jsonl$/;
-const ENTITY_RE = /^(?:(?:cards|phases|runs|profiles)\/[A-Za-z0-9_-]+|roadmap)$/;
+const JOURNAL_FILE_RE = /^((?:cards|phases|runs|profiles)\/[^/]+|roadmap|project)\/([0-9a-f]{12})\.jsonl$/;
+const ENTITY_RE = /^(?:(?:cards|phases|runs|profiles)\/[A-Za-z0-9_-]+|roadmap|project)$/;
 
 export type JournalFailure = {
   ok: false;

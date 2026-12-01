@@ -1559,6 +1559,8 @@ END;`;
   const cardRepo = "(SELECT repo_path FROM main.card WHERE id = NEW.card_id)";
   for (const on of ["INSERT", "UPDATE"])
     sql += out(`journal_review_${on.toLowerCase()}`, `AFTER ${on} ON main.review`, cardRepo, "'cards/' || NEW.card_id", "card.review", fieldsSql(REVIEW_COLUMNS, false, columns("review")));
+  // A project's thread (comments.ts): an `event` keyed `repo:<path>`, one `project` entity per repo, like the roadmap.
+  sql += out("journal_project_comment", "AFTER INSERT ON main.event", "substr(NEW.card_id, 6)", "'project'", PROJECT_COMMENT_EVENT, "json_object('payload', json(NEW.payload), 'ts', NEW.ts)", ` AND NEW.type = '${PROJECT_COMMENT_EVENT}' AND NEW.card_id LIKE 'repo:%'`);
   sql += out("journal_event_ins", "AFTER INSERT ON main.event", cardRepo, "'cards/' || NEW.card_id", "card.event", fieldsSql(EVENT_COLUMNS, false, columns("event")), ` AND NOT ${LOCAL_EVENT_SQL.replaceAll("type", "NEW.type")}`);
   return sql;
 }
@@ -1567,11 +1569,15 @@ END;`;
 function journalKeys(e: { type: string; hlc: string; fields: Record<string, unknown> }): string[] {
   if (e.type.endsWith(".deleted")) return [".deleted"];
   if (e.type.endsWith(".set")) return Object.keys(e.fields);
-  if (e.type === "card.event") return [`@${e.hlc}`];
+  if (e.type === "card.event" || e.type === PROJECT_COMMENT_EVENT) return [`@${e.hlc}`];
   if (e.type === "card.review" && typeof e.fields.id === "string") return [`review:${e.fields.id}`];
   if (e.type === "card.claimed") return ["claim"];
   return [];
 }
+
+/** A project's comment thread (comments.ts) lives in `event` under this key, not a card id. */
+export const PROJECT_COMMENT_EVENT = "project.comment";
+export const projectThreadKey = (repoPath: string): string => `repo:${repoPath}`;
 
 /** One event of a repo's journal and the entity folder its file is in (`cards/<id>`, `roadmap`…). */
 export interface JournalEntry {
@@ -3811,6 +3817,7 @@ export class BoardDb {
         this.db.query(`DELETE FROM event WHERE card_id = ? AND NOT ${LOCAL_EVENT_SQL}`).run(id);
         this.db.query("DELETE FROM review WHERE card_id = ?").run(id);
       }
+      if (all.some((e) => e.entity === "project")) this.db.query("DELETE FROM event WHERE card_id = ? AND type = ?").run(projectThreadKey(repoPath), PROJECT_COMMENT_EVENT);
       this.applyJournal(repoPath, all, clock);
     });
   }
@@ -3847,6 +3854,13 @@ export class BoardDb {
   }
 
   private applyOne(repoPath: string, entity: string, e: JournalEvent): void {
+    if (entity === "project") {
+      const { payload, ts } = e.fields;
+      if (e.type !== PROJECT_COMMENT_EVENT || typeof ts !== "number" || typeof payload !== "object" || payload === null) return;
+      if (this.db.query("SELECT 1 FROM journal_field WHERE repo_path = ? AND entity = 'project' AND field = ?").get(repoPath, `@${e.hlc}`)) return;
+      this.db.query("INSERT INTO event (card_id, type, payload, ts) VALUES (?, ?, ?, ?)").run(projectThreadKey(repoPath), PROJECT_COMMENT_EVENT, JSON.stringify(payload), ts);
+      return this.recordField(repoPath, entity, `@${e.hlc}`, e.hlc);
+    }
     const [folder, id = repoPath, extra] = entity.split("/");
     if (folder === PROFILE_FOLDER) {
       // Only a person's own line counts: its `email` is the git identity that signed it.

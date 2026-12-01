@@ -118,6 +118,7 @@ import {
   reviewCard,
   startCard,
   verdictChip,
+  cardThread,
   type CardInput,
   type BoardEvent,
   type CardLink,
@@ -1194,7 +1195,7 @@ export function CardRoute() {
 
   // Refetched when the journal shows a newer comment — a colleague's, once the sync brought it.
   const commentsPanel = (
-    <CardComments cardId={card.id} repoPath={card.repoPath} version={Math.max(0, ...detail.events.filter((e) => e.type === "card.comment").map((e) => e.id))} />
+    <CardComments thread={cardThread(card.id)} repoPath={card.repoPath} version={Math.max(0, ...detail.events.filter((e) => e.type === "card.comment").map((e) => e.id))} />
   );
 
   const historyPanel = (
