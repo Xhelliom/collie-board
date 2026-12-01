@@ -5443,7 +5443,7 @@ describe("GET /api/cards — identities per shared repo (ADR 0048 §5)", () => {
         me: "me@pair",
         pair: null,
         people: ["bob@pair", "me@pair"],
-        names: { "bob@pair": { name: "bob", initials: "BO" }, "me@pair": { name: "me", initials: "ME" } },
+        names: { "bob@pair": { name: "bob", initials: "BO", email: "bob@pair" }, "me@pair": { name: "me", initials: "ME", email: "me@pair" } },
       },
     });
   });
@@ -5471,7 +5471,7 @@ describe("identities — .collie/people.toml (ADR 0064)", () => {
     store.setRepoPeople("/r/shared", [{ email: "me@pair", name: "Stéphane Wetterwald", aliases: ["steph@home"] }]);
     const ids = store.identities()["/r/shared"]!;
     expect(ids.people).toEqual(["me@pair"]);
-    expect(ids.names["me@pair"]).toEqual({ name: "Stéphane Wetterwald", initials: "SW" });
-    expect(ids.names["Steph@Home"]).toEqual({ name: "Stéphane Wetterwald", initials: "SW" });
+    expect(ids.names["me@pair"]).toEqual({ name: "Stéphane Wetterwald", initials: "SW", email: "me@pair" });
+    expect(ids.names["Steph@Home"]).toEqual({ name: "Stéphane Wetterwald", initials: "SW", email: "me@pair" });
   });
 });

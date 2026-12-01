@@ -10,7 +10,7 @@ import { fetchCardRemote, fetchCards, normalizeTag, tagsOf, type CardEnvironment
 import { TagField } from "@/components/tag-field";
 import { AgentKindPicker } from "@/components/agent-kind-picker";
 import { EnvironmentPicker } from "@/components/card-environment";
-import { useRepoIdentities } from "@/lib/identities";
+import { mainEmail, useRepoIdentities } from "@/lib/identities";
 
 // Rework a card by hand.
 //
@@ -197,15 +197,16 @@ export function CardEditor({
           <label className="flex flex-col gap-1">
             <span className="text-xs font-medium text-muted-foreground">{t("people.assignee")}</span>
             <select
-              value={assignee ?? ""}
+              value={assignee ? mainEmail(assignee, ids) : ""}
               onChange={(e) => setAssignee(e.target.value || null)}
               className="h-11 rounded-lg border border-border bg-background px-3 text-base outline-none sm:text-sm focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <option value="">{t("people.nobody")}</option>
-              {/* Me first, then everyone the journal has seen — and the current one even if it has not. */}
-              {[...new Set([...(ids.me ? [ids.me] : []), ...ids.people, ...(assignee ? [assignee] : [])])].map((email) => (
+              {/* Me first, then everyone the journal has seen — and the current one even if it has not. One
+                  option per person: an alias (mine included) shows as its main email (ADR 0064). */}
+              {[...new Set([...(ids.me ? [ids.me] : []), ...ids.people, ...(assignee ? [assignee] : [])].map((e) => mainEmail(e, ids)))].map((email) => (
                 <option key={email} value={email}>
-                  {email === ids.me ? `${t("people.me")} (${email})` : email}
+                  {ids.me && email === mainEmail(ids.me, ids) ? `${t("people.me")} (${email})` : email}
                 </option>
               ))}
             </select>

@@ -25,6 +25,15 @@ describe("CardEditor — assignee", () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ assignee: "alice@x" }));
   });
 
+  it("lists me once when my email is an alias of a people.toml person (ADR 0064)", () => {
+    const names = { "me@home": { name: "Me", initials: "ME", email: "me@corp" }, "me@corp": { name: "Me", initials: "ME", email: "me@corp" } };
+    act(() => publishIdentities({ "/r/s": { me: "me@home", people: ["alice@x", "me@corp"], names } }));
+    render(<CardEditor card={{ ...card, assignee: "me@home" }} open onClose={() => {}} onSave={() => Promise.resolve()} />);
+    const select = screen.getByLabelText("Assignee") as HTMLSelectElement;
+    expect([...select.options].map((o) => o.value)).toEqual(["", "me@corp", "alice@x"]);
+    expect(select.value).toBe("me@corp");
+  });
+
   it("offers no picker on an unshared repo", () => {
     render(<CardEditor card={card} open onClose={() => {}} onSave={() => Promise.resolve()} />);
     expect(screen.queryByLabelText("Assignee")).toBeNull();

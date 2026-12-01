@@ -16,6 +16,8 @@ export interface Person {
 export interface PersonName {
   name: string;
   initials: string;
+  /** The person's main email — an alias's is not itself — so a screen tells one person from two. */
+  email: string;
 }
 
 /** `[[people]] email, name, initials?, aliases?` → the valid entries; anything malformed is skipped. Pure. */
@@ -64,7 +66,7 @@ export function resolvePeople(emails: Iterable<string>, roster: Person[]): { peo
     people.add(main);
     for (const k of [e, main]) {
       const name = p?.name ?? localPart(k);
-      names[k] = { name, initials: p?.initials ?? initialsOf(name) };
+      names[k] = { name, initials: p?.initials ?? initialsOf(name), email: main };
     }
   }
   return { people: [...people].sort(), names };

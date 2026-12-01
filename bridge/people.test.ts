@@ -38,12 +38,12 @@ describe("resolvePeople", () => {
   test("aliases fold into one person, whatever their case", () => {
     const r = resolvePeople(["ana@home", "ana@old", "ana@corp", "bo@corp"], roster);
     expect(r.people).toEqual(["ana@corp", "bo@corp"]);
-    expect(r.names["ana@home"]).toEqual({ name: "Ana Lima", initials: "AL" });
-    expect(r.names["bo@corp"]).toEqual({ name: "Bo", initials: "B" });
+    expect(r.names["ana@home"]).toEqual({ name: "Ana Lima", initials: "AL", email: "ana@corp" });
+    expect(r.names["bo@corp"]).toEqual({ name: "Bo", initials: "B", email: "bo@corp" });
   });
   test("an unlisted email keeps its local part, initials computed", () => {
-    expect(resolvePeople(["zoé.martin@x"], roster)).toEqual({ people: ["zoé.martin@x"], names: { "zoé.martin@x": { name: "zoé.martin", initials: "ZM" } } });
-    expect(resolvePeople(["a@x"], [])).toEqual({ people: ["a@x"], names: { "a@x": { name: "a", initials: "A" } } });
+    expect(resolvePeople(["zoé.martin@x"], roster)).toEqual({ people: ["zoé.martin@x"], names: { "zoé.martin@x": { name: "zoé.martin", initials: "ZM", email: "zoé.martin@x" } } });
+    expect(resolvePeople(["a@x"], [])).toEqual({ people: ["a@x"], names: { "a@x": { name: "a", initials: "A", email: "a@x" } } });
   });
   test("initialsOf", () => {
     expect(initialsOf("Stéphane Wetterwald")).toBe("SW");
