@@ -596,6 +596,11 @@ export const project = defineMessages({
   "project.count.waiting": { en: "waiting for you", fr: "t'attend" },
   "project.count.todo": { en: "to start", fr: "à démarrer" },
   "project.count.test": { en: "to test", fr: "à tester" },
+  "project.strip.aria": { en: "Project phases", fr: "Phases du projet" },
+  "project.strip.closed": {
+    en: { one: "{count} validated", other: "{count} validated" },
+    fr: { one: "{count} validée", other: "{count} validées" },
+  },
   "project.next.title": { en: "Next phases", fr: "Phases suivantes" },
   "project.next.roadmap": { en: "The whole roadmap", fr: "Toute la roadmap" },
   "project.next.more": { en: "More on the next phases", fr: "Plus sur les phases suivantes" },
