@@ -24,6 +24,7 @@ export interface Comment {
 
 /** `@alice` / `@Stéphane` / `@bob@corp.io` in a comment, once each, in order. */
 export function mentionsOf(text: string): string[] {
+  // Unicode letters: `@Stéphane` is a mention of Stéphane, not of « St ».
   const found = [...text.matchAll(/(?:^|[\s(])@([\p{L}\p{N}_.+-]*[\p{L}\p{N}_](?:@[\w-]+(?:\.[\w-]+)+)?)/gu)].map((m) => m[1]!);
   return [...new Set(found)];
 }
