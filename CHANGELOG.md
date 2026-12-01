@@ -9,6 +9,12 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.376.0] - 2026-12-01
+
+### Added
+
+- Vue Projet : une frise des phases au-dessus des blocs (validées en un nombre, en cours en bleu, à valider en violet, à venir) ; un appui mène à la phase (4c22b29)
+
 ## [0.375.0] - 2026-12-01
 
 ### Changed
