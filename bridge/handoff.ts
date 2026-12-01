@@ -16,6 +16,7 @@
 // The threshold nudges; the tap decides. The NOTE may be asked for on its own — auto-handoff.ts does,
 // just before an idle session's prompt cache expires — but replacing the agent is still a tap.
 
+import { whileLaunching } from "./mention-wake.ts";
 import { leanArgs } from "./lean-launch.ts";
 import { join } from "node:path";
 
@@ -242,7 +243,12 @@ export async function readHandoffNote(card: Card, since = 0): Promise<string | n
  * shared with the resume an automatic note offers (auto-handoff.ts). Throws; the caller decides what
  * a failure means. Returns the new session.
  */
-export async function swapToFreshSession(
+/** {@link swapToFreshSessionNow}, with the mention waker kept out until the continuation prompt is typed (mention-wake.ts). */
+export function swapToFreshSession(...args: Parameters<typeof swapToFreshSessionNow>): ReturnType<typeof swapToFreshSessionNow> {
+  return whileLaunching(args[3].id, () => swapToFreshSessionNow(...args));
+}
+
+async function swapToFreshSessionNow(
   db: BoardDb,
   herdr: Mux,
   cfg: Config,

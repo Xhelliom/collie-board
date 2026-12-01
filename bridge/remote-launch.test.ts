@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import { BoardDb, type BoardEvent } from "./db.ts";
+import { COMMENT_EVENT } from "./comments.ts";
+import { mentionOwed } from "./mention-wake.ts";
 import { normalizeRemote } from "./git.ts";
 import type { OutboundPeer } from "./pairing.ts";
 import {
@@ -178,6 +180,14 @@ describe("startOnPeer / endOnPeer", () => {
     const again = await startOnPeer(d, db.getCard(card.id)!);
     expect(again).toMatchObject({ ok: false, kind: "board" });
     expect(calls.map((c) => c.url.split("/api/node/")[1])).toEqual(["launch", "snapshot"]);
+  });
+
+  it("an @agent owed rides the launch prompt — no local pane for the waker — and is marked told", async () => {
+    const { db, d, card, calls } = setup(() => Response.json({ ok: true, paneId: "w9:p1", branch: "b" }));
+    db.recordEvent(card.id, COMMENT_EVENT, { by: "bob", as: "person", text: "@agent", mentions: ["agent"] });
+    await startOnPeer(d, card);
+    expect((calls[0]!.body as { prompt: string }).prompt).toContain("[fil] bob t'a mentionné");
+    expect(mentionOwed(db, card.id)).toBeNull();
   });
 
   it("relaunches in the same branch when the peer handed the pane to another agent (Dell, 310da804)", async () => {

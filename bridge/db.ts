@@ -1509,8 +1509,8 @@ type SharedKind = keyof typeof SHARED;
 const REVIEW_COLUMNS = { id: false, verdict: false, notes: false, todos: true, created_at: false } as const;
 const EVENT_COLUMNS = { type: false, payload: true, ts: false } as const;
 
-/** A card's journal lines that stay on this machine: sessions, handoffs, wrapups, pane notes, worktree paths. */
-const LOCAL_EVENT_SQL = "(type LIKE 'session.%' OR type LIKE 'handoff.%' OR type LIKE 'wrapup.%' OR type IN ('agent.notify', 'card.worktree'))";
+/** A card's journal lines that stay on this machine: sessions, handoffs, wrapups, pane notes, worktree paths, and the `@agent` marker (its `upTo` is a local event id). */
+const LOCAL_EVENT_SQL = "(type LIKE 'session.%' OR type LIKE 'handoff.%' OR type LIKE 'wrapup.%' OR type IN ('agent.notify', 'card.worktree', 'card.mention_told'))";
 
 /** A JSON object of `cols` read from `row` (NEW, or a table alias) — only the changed ones when `changed`, NULL when none. */
 function fieldsSql(cols: Record<string, boolean>, changed: boolean, has: Set<string>, row = "NEW"): string {

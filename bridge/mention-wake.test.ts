@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test";
 import type { Comment } from "./comments.ts";
 import { COMMENT_EVENT } from "./comments.ts";
 import { BoardDb } from "./db.ts";
-import { MentionWaker, isLaunching, mentionDelivery, mentionDue, mentionNotice, mentionOwed, whileLaunching } from "./mention-wake.ts";
+import type { Config } from "./config.ts";
+import { swapToFreshSession } from "./handoff.ts";
+import { Hlc } from "./journal.ts";
+import { MENTION_TOLD_EVENT, MentionWaker, isLaunching, mentionDelivery, mentionDue, mentionNotice, mentionOwed, recordMentionTold, whileLaunching } from "./mention-wake.ts";
 
 const c = (id: number, as: Comment["as"], text: string, by: string | null = "alice@x.io"): Comment => ({
   id,
@@ -103,4 +106,47 @@ describe("MentionWaker", () => {
     waker.update(snap("idle"));
     expect(sent).toEqual([]);
   });
+});
+
+describe("the @agent marker stays on its machine", () => {
+  test("a pair's marker never travels, so it cannot mask a mention on the other pair", () => {
+    const REPO = "/r/shared";
+    let t = 1_000;
+    const a = new BoardDb(":memory:", () => t++);
+    const b = new BoardDb(":memory:", () => t++);
+    for (const db of [a, b]) db.setRepoShare(REPO, "origin");
+    // a's ids run far ahead of b's: its marker's `upTo` would cover b's later comments.
+    const local = a.createCard({ title: "local" });
+    for (let i = 0; i < 50; i++) a.recordEvent(local.id, "card.note", {});
+    const card = a.createCard({ title: "shared", repoPath: REPO });
+    a.recordEvent(card.id, COMMENT_EVENT, { by: "alice", as: "person", text: "@agent", mentions: ["agent"] });
+    recordMentionTold(a, card.id, mentionOwed(a, card.id)!);
+    const outbox = a.journalOutbox(REPO, new Hlc("aaaaaaaaaaaa"), "alice");
+    expect(JSON.stringify(outbox)).not.toContain(MENTION_TOLD_EVENT);
+    b.applyJournal(REPO, outbox, new Hlc("bbbbbbbbbbbb"));
+    expect(mentionOwed(a, card.id)).toBeNull();
+    // b runs the card: alice's @agent is still owed there, and so is bob's new one.
+    expect(mentionOwed(b, card.id)?.from).toBe("alice");
+    b.recordEvent(card.id, COMMENT_EVENT, { by: "bob", as: "person", text: "@agent", mentions: ["agent"] });
+    expect(mentionOwed(b, card.id)?.from).toBe("bob");
+  });
+});
+
+test("a handoff keeps the waker out until its continuation prompt is typed", async () => {
+  let t = 1_000;
+  const db = new BoardDb(":memory:", () => t++);
+  const card = db.createCard({ title: "x", status: "working" });
+  db.patchCard(card.id, { workspaceId: "wZ" });
+  const session = db.openSession({ cardId: card.id, paneId: "w1:p1" });
+  const seen: boolean[] = [];
+  const herdr = {
+    createTab: async () => ({ paneId: "w1:p2", workspaceId: "wZ", tabId: "wZ:t2" }),
+    closePane: async () => {},
+    startAgent: async () => {},
+    getAgent: async () => ({ interactive_ready: true, agent_status: "working" }),
+    promptAgent: async () => (seen.push(isLaunching(card.id)), true),
+  };
+  await swapToFreshSession(db, herdr as never, { boardAgentKind: "claude" } as Config, db.getCard(card.id)!, session, "note");
+  expect(seen).toEqual([true]);
+  expect(isLaunching(card.id)).toBe(false);
 });
