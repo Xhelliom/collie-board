@@ -3613,9 +3613,11 @@ export class BoardDb {
         )
         .all(path)
         .map((r) => r.v);
-      const seen = new Set([...(me ? [me] : []), ...(this.journalAuthors.get(path) ?? []), ...cols]);
+      const roster = this.repoPeople.get(path) ?? [];
+      // The roster's members count too: one who never wrote a line is still someone to @mention.
+      const seen = new Set([...(me ? [me] : []), ...(this.journalAuthors.get(path) ?? []), ...cols, ...roster.map((p) => p.email)]);
       // `people`: one entry per person — a roster's aliases fold into its main email (ADR 0064).
-      const { people, names } = resolvePeople(seen, this.repoPeople.get(path) ?? []);
+      const { people, names } = resolvePeople(seen, roster);
       // `pair`: what a card's claim is compared with — the same person on two machines is two pairs.
       out[path] = { me, pair: this.localPair, people, names };
     }

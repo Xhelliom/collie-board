@@ -455,6 +455,7 @@ export const card = defineMessages({  // the card's journal (components/card-jou
   "comments.empty": { en: "No comment yet.", fr: "Aucun commentaire pour l'instant." },
   "comments.placeholder": { en: "Comment… (@name to mention)", fr: "Commenter… (@nom pour mentionner)" },
   "comments.send": { en: "Send the comment", fr: "Envoyer le commentaire" },
+  "comments.mentionList": { en: "Mention a member", fr: "Mentionner un membre" },
   "journal.deliverableDeleted": { en: "Deliverable {name} deleted", fr: "Livrable supprimé : {name}" },
   // the card's page, in panels (routes/card.tsx)
   "fiche.actions": { en: "Actions", fr: "Actions" },
