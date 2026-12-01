@@ -9,6 +9,14 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.372.0] - 2026-12-01
+
+### Added
+
+- Réglages → « Mon profil » : nom, initiales et photo, partagés aux collègues par le journal du board (626e7ee)
+- La pastille d'une personne affiche sa photo, sinon ses initiales (626e7ee)
+- MCP : `comment_project` et `read_project_thread` écrivent et lisent le fil du projet (pane relayé) (1e51a88)
+
 ## [0.371.0] - 2026-12-01
 
 ### Added
