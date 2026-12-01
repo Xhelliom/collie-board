@@ -2,3 +2,4 @@
 {"v":1,"hlc":"1796155966132.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"phase_id":"acfdf136-f5fc-4edd-bcb5-d681b0b84a92"}}
 {"v":1,"hlc":"1796155966132.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"En-tête : l’orchestrateur en icône à côté du fil, sur tous les onglets","status":"backlog"},"ts":1796155959622}}
 {"v":1,"hlc":"1796155966134.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"3a72d9a1-5f1f-4411-8142-e466c99d89a8"}}
+{"v":1,"hlc":"1796156813786.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
