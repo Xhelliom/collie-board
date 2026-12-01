@@ -33,6 +33,8 @@
 // screen as an agent going blocked. What the coordinator had to give up for that is the assumption
 // that an alert is a pane: it keys on an opaque string, and this module keys `card:<id>` (§6.4).
 
+import { basename } from "node:path";
+
 import { DERIVED_REASON, paneReason } from "./cards.ts";
 import type { BoardEvent } from "./db.ts";
 import type { NotifyLog, NotifyLogEntry } from "./notify-log.ts";
@@ -40,6 +42,7 @@ import type { Alert, NotifiableStatus } from "./notifications.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 import { RESUMED_EVENT } from "./resume-lost.ts";
 import { COMMENT_EVENT, lastReadOf, mentionedBy } from "./comments.ts";
+import { PROJECT_COMMENT_EVENT } from "./db.ts";
 import type { PersonName } from "./people.ts";
 
 /** How long an agent's note stays on the phone at most. ponytail: one fixed value — the bell keeps
@@ -339,6 +342,10 @@ export class BoardNotifier {
         if (this.alerts && e.cardId) this.mention(e.cardId, e.payload);
         continue;
       }
+      if (e.type === PROJECT_COMMENT_EVENT) {
+        if (this.alerts && e.cardId?.startsWith("repo:")) this.projectMention(e.cardId, e.payload);
+        continue;
+      }
       if (e.type === "card.held_reminder") {
         if (this.alerts && e.cardId) this.heldReminder(e.cardId, e.payload);
         continue;
@@ -539,6 +546,16 @@ export class BoardNotifier {
       cardStatus: card.status,
       subtitle: oneLine(`${who} t'a mentionné sur « ${card.title} »`),
     });
+  }
+
+  /** {@link mention}, on a project's thread (`repo:<path>`): it retracts when a person opens that thread. */
+  private projectMention(key: string, payload: unknown): void {
+    const repo = key.slice("repo:".length);
+    const who = mentionedBy(payload, this.db.identities?.()[repo]);
+    if (!who) return;
+    const since = Date.now();
+    this.armed.set(`mention:${key}`, { mark: "unread", read: () => (lastReadOf(key) < since ? "unread" : null) });
+    this.alerts!.arm(`mention:${key}`, { cwd: repo, status: "note", subtitle: oneLine(`${who} t'a mentionné dans le fil du projet ${basename(repo)}`) });
   }
 
   /** Whether a launched lot still running will start this card itself — then B4 has nobody to tell. */

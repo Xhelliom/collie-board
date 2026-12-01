@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { BookOpen, ChevronDown, FileCode, ClipboardCheck, Columns3, GitPullRequest, Map as MapIcon, Milestone, MoreHorizontal, Settings } from "lucide-react";
+import { BookOpen, ChevronDown, MessageCircle, FileCode, ClipboardCheck, Columns3, GitPullRequest, Map as MapIcon, Milestone, MoreHorizontal, Settings } from "lucide-react";
 
 import { useT, type MessageKey } from "@/i18n";
 import { AddProjectSheet } from "@/components/add-project-sheet";
+import { ProjectThreadButton } from "@/components/project-thread";
 import { RepoMenu, type PickItem } from "@/components/repo-picker";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import { loadRepoScope, repoName, saveRepoScope, withListedRepos } from "@/lib/board";
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { key: "project", label: "tabs.project", path: "/board/project", icon: MapIcon },
   { key: "board", label: "tabs.board", path: "/board", icon: Columns3 },
+  { key: "thread", label: "tabs.thread", path: "/board/thread", icon: MessageCircle },
   { key: "recette", label: "tabs.recette", path: "/board/recette", icon: ClipboardCheck },
   { key: "roadmap", label: "tabs.roadmap", path: "/board/roadmap", icon: Milestone },
   { key: "prs", label: "tabs.prs", path: "/board/prs", icon: GitPullRequest },
@@ -246,6 +248,7 @@ export function RepoTitle({ repos = [], subtitle }: { repos?: RepoOption[]; subt
 
   return (
     <RepoMenu open={open} onClose={close} items={items} current={repo ?? ""} onPick={pick} title={t("repo.label")}>
+      <span className="flex min-w-0 max-w-full items-center gap-1">
       <button
         type="button"
         aria-haspopup="listbox"
@@ -257,6 +260,9 @@ export function RepoTitle({ repos = [], subtitle }: { repos?: RepoOption[]; subt
         <span className="truncate text-[17px] font-semibold tracking-[-0.01em]">{name}</span>
         <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && desktop && "rotate-180")} aria-hidden="true" />
       </button>
+      {/* Every board view's header: the project's thread, without leaving the view. */}
+      {repo && <ProjectThreadButton repo={repo} />}
+      </span>
       {subtitle && <div className="truncate text-sm text-muted-foreground">{subtitle}</div>}
       <AddProjectSheet open={adding} onClose={() => setAdding(false)} exclude={all.map((r) => r.path)} />
     </RepoMenu>

@@ -41,7 +41,7 @@ describe("custom pages", () => {
     listing([]);
     at("/board/project?repo=%2Fr%2Fapp", <BoardTabs />);
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.getAllByRole("link")).toHaveLength(7);
+    expect(screen.getAllByRole("link")).toHaveLength(8);
   });
 
   it("frames the page sandboxed with no allowance, and full screen leaves on its button or Escape", async () => {
