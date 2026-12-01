@@ -630,3 +630,13 @@ Voir qui fait quoi sur un board partagé et se parler sur les cartes : pastilles
   - [x] ouvrir sa discussion efface sa pastille
   - [x] l’interface dit Discussion partout, plus Fil
   - [x] aucun nouveau poll
+
+### Lot — Discussion · sans bilans de lot (launched)
+
+- **Discussion : l’orchestrateur ne poste plus ses bilans de fin de lot** — done
+
+  Décision opérateur (01/12) : les bilans de fin de lot dans la discussion du projet ne sont pas utiles. Retirer la phrase « Poste aussi ce bilan dans le fil du projet : POST /api/project/comments… » du message de fin de lot (bridge/orchestrator-nudge.ts ~l.34) et ses tests ; retirer dans skills/collie-board/SKILL.md toute consigne de poster le bilan de fin de lot dans la discussion (la discussion reste pour répondre à une mention et écrire quand c’est utile). Rien d’autre ne change (@orchestrateur, outils MCP). Mettre à jour le manualCheck « Laisser un lot se terminer… son bilan apparaît dans la discussion » de la carte e2475dfa-dd93-4265-a46c-caca8581a5ce (le retirer). Fragment bump patch.
+
+  - [x] le message de fin de lot ne demande plus de poster dans la discussion
+  - [x] SKILL.md ne le demande plus
+  - [x] tests à jour

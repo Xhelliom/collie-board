@@ -9,6 +9,16 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.374.1] - 2026-12-01
+
+### Added
+
+- Pastille de messages non lus par projet : sélecteur de projet, lignes de l'accueil, bouton discussion de l'en-tête. (7e4cc45)
+
+### Changed
+
+- « Fil » s'appelle « Discussion » partout dans l'interface (fr et en), notification de mention comprise. (7e4cc45)
+
 ## [0.374.0] - 2026-12-01
 
 ### Added
