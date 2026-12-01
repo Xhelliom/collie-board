@@ -228,7 +228,10 @@ export function ProjectRoute() {
   const live = new Set(running.map((l) => l.lot.id));
   const currents = currentPhases(sections, live);
   const current = currents[0] ?? null;
-  const following = sections.filter((p) => !currents.includes(p));
+  // The phases to validate wait in « what waits for you »; the next ones keep the rest, Ready before To split.
+  const following = sections
+    .filter((p) => !currents.includes(p) && !toValidate(p))
+    .sort((a, b) => Number(b.steps.length + b.lots.length > 0) - Number(a.steps.length + a.lots.length > 0));
   const deliverables = useMemo(() => recentDeliverables(cards, data.facts), [cards, data.facts]);
 
   // ── What waits for you: halted lots in one sentence, the lot ready to go, cards to read, phases to validate.
@@ -409,9 +412,7 @@ export function ProjectRoute() {
     </div>
   );
   const nextTag = (p: ProjectPhase) =>
-    toValidate(p) ? (
-      <span className={cn(TAG, "bg-status-done/15 text-status-done")}>{t("project.next.tag.validate")}</span>
-    ) : p.steps.length + p.lots.length > 0 ? (
+    p.steps.length + p.lots.length > 0 ? (
       <span className={cn(TAG, "bg-status-done/15 text-status-done")}>{t("project.next.tag.ready")}</span>
     ) : (
       <span className={cn(TAG, "bg-muted text-muted-foreground")}>{t("project.next.tag.cut")}</span>
@@ -589,9 +590,14 @@ export function ProjectRoute() {
                     ))}
                     {ripe.map((p) => (
                       <li key={p.key} className={LINE}>
-                        <p className={TEXT}>
+                        <button type="button" onClick={() => setValidating(p)} className={cn(TEXT, "min-h-11 text-left")}>
                           <span className="font-medium">{p.title}</span> <span className="text-muted-foreground">{t("project.phases.toValidate")}</span>
-                        </p>
+                          <span className="block text-[13px] text-muted-foreground">
+                            {[`${t("project.next.lots", { count: p.lots.length })}, ${t("lot.cards", { count: p.steps.length })}`, ripe.length === 1 && recette > 0 ? `${recette} ${t("project.count.test")}` : null]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </button>
                         <Button variant="success" className={ACT} onClick={() => setValidating(p)}>
                           {t("project.validate")}
                         </Button>
