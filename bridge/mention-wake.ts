@@ -9,6 +9,7 @@ import type { BoardDb } from "./db.ts";
 import type { Mux } from "./mux/mux.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 import { COMMENT_EVENT, threadOf, type Comment } from "./comments.ts";
+import type { PersonName } from "./people.ts";
 import { promptAndConfirm } from "./cards.ts";
 import { PROJECT_COMMENT_EVENT, projectThreadKey } from "./db.ts";
 import { findOrchestrator } from "./orchestrator.ts";
@@ -51,19 +52,28 @@ export interface MentionDue extends MentionTold {
 /** A person, for the loop guard: written from the app. A POST with no `Origin` (curl, a script, an agent that forgot `x-collie-pane`) is not. */
 const byPerson = (c: Comment) => c.as === "person" && !c.scripted;
 
+/** Who wrote it, as the notice says: a person by profile name, else the orchestrator or the card's agent. */
+export function authorLabel(c: Comment, names: Record<string, PersonName> = {}): string {
+  if (c.as === "orchestrator") return "l'orchestrateur";
+  if (c.as === "agent") return c.agentTitle ? `l'agent de « ${c.agentTitle} »` : "un agent";
+  return c.by ? (names[c.by]?.name ?? c.by) : "quelqu'un";
+}
+
 /**
  * The notice owed, or null. Anti-loop: an agent wakes an agent only by an explicit `@agent`, and two
  * agent-only notices in a row on one card need a person's comment between them — so two agents
- * mentioning each other stop after one round trip. Pure.
+ * mentioning each other stop after one round trip. Its own author is never woken: the orchestrator
+ * by its `@orchestrateur`, the card's agent (`self`) by its `@agent`. Pure.
  */
-export function mentionDue(comments: Comment[], told: MentionTold | null, handle = "agent"): MentionDue | null {
+export function mentionDue(comments: Comment[], told: MentionTold | null, handle = "agent", names: Record<string, PersonName> = {}, self?: string): MentionDue | null {
   const fresh = comments.filter((c) => c.id > (told?.upTo ?? 0));
-  const calls = fresh.filter((c) => c.mentions.some((m) => m.toLowerCase() === handle));
+  const ownAuthor = (c: Comment) => (handle === "orchestrateur" ? c.as === "orchestrator" : !!self && c.as === "agent" && c.agentCard === self);
+  const calls = fresh.filter((c) => !ownAuthor(c) && c.mentions.some((m) => m.toLowerCase() === handle));
   if (!calls.length) return null;
   const agentOnly = calls.every((c) => !byPerson(c));
   if (agentOnly && told?.agentOnly && !fresh.some(byPerson)) return null;
   const last = calls.reduce((a, b) => (b.id > a.id ? b : a));
-  return { upTo: Math.max(...fresh.map((c) => c.id)), agentOnly, from: last.by ?? (last.as === "person" ? "quelqu'un" : last.as) };
+  return { upTo: Math.max(...fresh.map((c) => c.id)), agentOnly, from: authorLabel(last, names) };
 }
 
 /**
@@ -81,13 +91,14 @@ export function mentionNotice(cardId: string, from: string): string {
   return `[fil] ${from} t'a mentionné — lis le fil : GET /api/cards/${cardId}/comments · réponds-y : POST /api/cards/${cardId}/comments -H "x-collie-pane: \${HERDR_PANE_ID:-\$HC_TERMINAL_ID}" {"text":"…"}`;
 }
 
-type Db = Pick<BoardDb, "listEventsOf" | "recordEvent">;
+type Db = Pick<BoardDb, "listEventsOf" | "recordEvent" | "getCard" | "identities">;
+const namesOf = (db: Db, repo: string | null | undefined) => (repo && db.identities()[repo]?.names) || {};
 
 /** The card's thread and its last notice, out of the journal. */
 export function mentionOwed(db: Db, cardId: string): MentionDue | null {
   const events = db.listEventsOf(cardId, [COMMENT_EVENT, MENTION_TOLD_EVENT]);
   const told = events.filter((e) => e.type === MENTION_TOLD_EVENT).at(-1)?.payload as MentionTold | undefined;
-  return mentionDue(threadOf(events.filter((e) => e.type === COMMENT_EVENT)), told ?? null);
+  return mentionDue(threadOf(events.filter((e) => e.type === COMMENT_EVENT)), told ?? null, "agent", namesOf(db, db.getCard(cardId)?.repoPath), cardId);
 }
 
 export function recordMentionTold(db: Db, cardId: string, due: MentionDue): void {
@@ -104,7 +115,7 @@ export function projectMentionOwed(db: Db, repoPath: string): MentionDue | null 
   const key = projectThreadKey(repoPath);
   const events = db.listEventsOf(key, [PROJECT_COMMENT_EVENT, PROJECT_MENTION_TOLD_EVENT]);
   const told = events.filter((e) => e.type === PROJECT_MENTION_TOLD_EVENT).at(-1)?.payload as MentionTold | undefined;
-  return mentionDue(threadOf(events.filter((e) => e.type === PROJECT_COMMENT_EVENT)), told ?? null, "orchestrateur");
+  return mentionDue(threadOf(events.filter((e) => e.type === PROJECT_COMMENT_EVENT)), told ?? null, "orchestrateur", namesOf(db, repoPath));
 }
 
 export function recordProjectMentionTold(db: Db, repoPath: string, due: MentionDue): void {

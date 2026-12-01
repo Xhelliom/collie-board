@@ -557,3 +557,14 @@ Voir qui fait quoi sur un board partagé et se parler sur les cartes : pastilles
   - [x] mechanicalHalt reconnaît « Base branch was modified »
   - [x] la fusion réessaie une fois sur ce message avant d arrêter le lot
   - [x] tests bun
+
+### Lot — Correctif · auto-mention (launched)
+
+- **Correctif · l’orchestrateur ne se réveille pas lui-même par @orchestrateur** — done
+
+  Constaté le 01/12 : l’orchestrateur a posté son bilan dans le fil du projet ; le texte contenait « @orchestrateur » (il citait la fonctionnalité), et le board lui a renvoyé la notice « [fil projet] … t’a mentionné » — il s’est réveillé lui-même. De plus la notice nomme l’auteur par l’email de la paire (stephane…), comme si l’opérateur avait écrit, alors que as=orchestrator. Corriger dans le code de la mention @orchestrateur (fil du projet) et, par symétrie, @agent (fil de carte) : un commentaire dont l’auteur est ce même orchestrateur (as=orchestrator du même dépôt) ou ce même agent (x-collie-pane = le pane de la carte) ne réveille pas son propre auteur. La notice nomme l’auteur par son nom de profil et dit « l’orchestrateur » / « l’agent de <carte> » quand as≠person. Test pur. Fragment bump patch.
+
+  - [x] un message de l orchestrateur contenant @orchestrateur ne le réveille pas
+  - [x] un commentaire d un agent contenant @agent sur sa propre carte ne le réveille pas
+  - [x] la notice dit qui a écrit (nom de profil, ou l orchestrateur / l agent)
+  - [x] test bun

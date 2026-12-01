@@ -26,6 +26,9 @@ export interface Comment {
   mentions: string[];
   /** A `person` comment with no `Origin`: curl or a script, maybe an agent without its header — not a person for the `@agent` loop guard (mention-wake.ts). */
   scripted?: true;
+  /** An `agent` comment: the card whose agent wrote it, by id and title — a card's own `@agent` never wakes itself (mention-wake.ts). */
+  agentCard?: string;
+  agentTitle?: string;
 }
 
 /** `@alice` / `@Stéphane` / `@bob@corp.io` in a comment, once each, in order. */
@@ -109,7 +112,17 @@ export function threadOf(events: { id: number; ts: number; payload: unknown }[])
       if (typeof p.text !== "string") return null;
       const as: CommentAuthor = p.as === "agent" || p.as === "orchestrator" ? p.as : "person";
       const mentions = Array.isArray(p.mentions) ? p.mentions.filter((m): m is string => typeof m === "string") : [];
-      return { id: e.id, ts: e.ts, by: typeof p.by === "string" ? p.by : null, as, text: p.text, mentions, ...(p.scripted === true ? { scripted: true as const } : {}) };
+      return {
+        id: e.id,
+        ts: e.ts,
+        by: typeof p.by === "string" ? p.by : null,
+        as,
+        text: p.text,
+        mentions,
+        ...(p.scripted === true ? { scripted: true as const } : {}),
+        ...(typeof p.agentCard === "string" ? { agentCard: p.agentCard } : {}),
+        ...(typeof p.agentTitle === "string" ? { agentTitle: p.agentTitle } : {}),
+      };
     })
     .filter((c): c is Comment => c !== null)
     .sort((a, b) => a.ts - b.ts || a.id - b.id);
@@ -170,7 +183,9 @@ export async function handleCommentRoute(
   const scripted = as === "person" && writerOf(req.headers) === "agent";
   const names = (repo && ctx.db.identities()[repo]?.names) || {};
   const mentions = [...new Set(mentionsOf(text).map((h) => resolveMention(h, names)))];
-  const payload = { by: by || null, as, text, mentions, ...(scripted ? { scripted: true } : {}) };
+  const own = as === "agent" ? ctx.db.openSessionByPane(pane!)?.cardId : undefined;
+  const ownCard = own ? ctx.db.getCard(own) : null;
+  const payload = { by: by || null, as, text, mentions, ...(scripted ? { scripted: true } : {}), ...(ownCard ? { agentCard: ownCard.id, agentTitle: ownCard.title } : {}) };
   ctx.db.recordEvent(key, type, payload);
   const mine = ctx.db.listEventsOf(key, [type]).at(-1);
   return ctx.json({ comment: mine ? threadOf([mine])[0] : null }, 201);
