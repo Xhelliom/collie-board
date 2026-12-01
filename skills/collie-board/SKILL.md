@@ -339,6 +339,15 @@ curl -s http://127.0.0.1:8788/api/cards/<id>/comments   # {comments:[{id, ts, by
 
 `as` is `person`, `agent` or `orchestrator`. 4000 characters max; an empty text is a 400.
 
+**With the MCP server**: `comment_card {cardId, text}` and `read_thread {cardId}` — the same routes,
+your pane relayed, so an agent's or the orchestrator's comment is marked as such.
+
+**When to comment** — what a person or a colleague must read on the card itself: a decision taken
+and why, a blocker, a question only someone else can answer, a hand-off. **When to mention** —
+`@prénom` (a person, by their first name or handle) or `@agent` when you need *them* to act or
+answer; never to inform. **Don't chatter**: no step-by-step progress, no « done » (finishing says
+it), nothing the journal or the bilan already records. One comment per fact; read the thread first.
+
 ## Notify the user's phone
 
 From any herdr agent pane — started from a card or by hand — you can send a

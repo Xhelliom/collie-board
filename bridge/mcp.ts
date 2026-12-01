@@ -86,6 +86,25 @@ export function createMcp(env: McpEnv, fetchFn: typeof fetch = fetch) {
         },
       },
       {
+        name: "comment_card", readOnly: false, destructive: false, button: false,
+        description: "Commente une carte dans son fil (visible sur sa page, partagé avec le dépôt). `@prénom` ou `@agent` dans le texte mentionne quelqu'un. Seulement ce qu'un humain ou un collègue doit lire : une décision, un blocage, une question — pas un compte rendu de chaque étape. 4000 caractères max.",
+        props: { cardId: { type: "string" }, text: { type: "string" } }, required: ["cardId", "text"],
+        run: async (a) => {
+          const { comment } = await api("POST", `/api/cards/${encodeURIComponent(String(a.cardId))}/comments`, { text: a.text });
+          return `Commentaire publié${comment?.mentions?.length ? ` (mentionne ${comment.mentions.map((m: string) => `@${m}`).join(", ")})` : ""}.`;
+        },
+      },
+      {
+        name: "read_thread", readOnly: true, button: false,
+        description: "Lit le fil de commentaires d'une carte, du plus ancien au plus récent : qui (personne, agent, orchestrateur), quand, quoi.",
+        props: { cardId: { type: "string" } }, required: ["cardId"],
+        run: async (a) => {
+          const { comments = [] } = await api("GET", `/api/cards/${encodeURIComponent(String(a.cardId))}/comments`);
+          if (!comments.length) return "Aucun commentaire sur cette carte.";
+          return comments.map((c: Json) => `[${new Date(c.ts).toISOString()}] ${c.by ?? "?"} (${c.as}) : ${c.text}`).join("\n");
+        },
+      },
+      {
         name: "read_project_docs", readOnly: true, button: false,
         description: "Lit la doc d'un projet connu du board (voir list_projects), telle qu'elle est sur sa branche par défaut, en lecture seule. Sans path : la liste des documents par rubrique, puis les décisions. Avec path : le texte de ce fichier. Un dépôt inconnu du board est refusé.",
         props: {
