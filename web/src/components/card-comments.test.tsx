@@ -6,7 +6,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/setup";
 import { publishIdentities } from "@/lib/identities";
 import { MemoryRouter } from "react-router";
-import { CardComments, citations, mentionChoices } from "./card-comments";
+import { CardComments, citations, mentionChoices, mentionedEmail, messageParts } from "./card-comments";
 import { ProjectThreadButton } from "./project-thread";
 
 const c = (id: number, text: string, as = "person") => ({ id, ts: id, by: null, as, text, mentions: [] });
@@ -24,7 +24,10 @@ describe("CardComments", () => {
     render(<CardComments thread="/api/cards/c1/comments" repoPath={null} version={0} />);
     await screen.findByText("on it");
     const items = screen.getAllByRole("listitem");
-    expect(items.map((li) => li.querySelector("p")?.textContent)).toEqual(["first", "on it"]);
+    expect(items.map((li) => li.querySelector("p")?.firstChild?.textContent)).toEqual(["first", "on it"]);
+    // Mine on the right; the agent's on the left, named, never taken for a colleague.
+    expect(items[0]!.dataset.mine).toBe("true");
+    expect(items[1]!.dataset.mine).toBeUndefined();
     expect(items[1]!.textContent).toContain("Agent");
 
     await userEvent.type(screen.getByRole("textbox"), "thanks");
@@ -48,10 +51,10 @@ describe("CardComments", () => {
     await userEvent.type(box, "salut @ev");
     await userEvent.click(screen.getByRole("button", { name: "@Ève Durand" }));
     expect(box.value).toBe("salut @Ève ");
-    // Two Bobs: the email, not a first name that names both; me is never proposed.
+    // Two Bobs: the whole name, not a first name that names both — never an email; me is never proposed.
     expect(mentionChoices("", { me: "me@corp.io", people: Object.keys(names), names }).map((m) => m.handle)).toEqual([
-      "bob@corp.io",
-      "bobby@corp.io",
+      "BobMartin",
+      "BobLee",
       "Ève",
     ]);
     publishIdentities({});
@@ -71,6 +74,27 @@ describe("CardComments", () => {
     );
     expect((await screen.findByRole("link", { name: "Refonte du fil" })).getAttribute("href")).toBe("/card/k1");
     expect(screen.getByRole("link", { name: "Bulle projet" }).getAttribute("href")).toBe("/card/k2");
+  });
+
+  it("a mention reads as the member's name, an old @email local part included", async () => {
+    const names = {
+      "me@corp.io": { name: "Stéphane W", initials: "SW", email: "me@corp.io" },
+      "281423231+Pipo-fmry@users.noreply.github.com": { name: "Pipo Fm", initials: "PF", email: "281423231+Pipo-fmry@users.noreply.github.com" },
+    };
+    const ids = { me: "me@corp.io", people: Object.keys(names), names };
+    expect(mentionedEmail("281423231+Pipo-fmry", ids)).toBe("281423231+Pipo-fmry@users.noreply.github.com");
+    expect(mentionedEmail("nobody", ids)).toBeNull();
+    expect(messageParts("vu @Pipo, (@agent) a@b")).toEqual(["vu ", { mention: "Pipo" }, ", (", { mention: "agent" }, ") a@b"]);
+    publishIdentities({ "/r": ids });
+    server.use(
+      http.get("/api/cards/c1/comments", () =>
+        HttpResponse.json({ comments: [{ id: 1, ts: 1, by: "me@corp.io", as: "person", text: "salut @281423231+Pipo-fmry", mentions: [] }] }),
+      ),
+    );
+    render(<CardComments thread="/api/cards/c1/comments" repoPath="/r" />);
+    expect(await screen.findByText("@Pipo Fm")).toBeTruthy();
+    expect(screen.queryByText(/281423231/)).toBeNull();
+    publishIdentities({});
   });
 
   it("citations: an unknown /card/ id still links, a short title does not", () => {

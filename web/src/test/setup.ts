@@ -12,6 +12,9 @@ import { __setPins } from "@/lib/pins";
 // route that renders late reads as "element not found". Headroom only; a missing element still fails.
 configure({ asyncUtilTimeout: 20_000 });
 
+// jsdom has no scrollTo; every ChatMessageList (the card's thread among them) pins itself with it.
+if (typeof Element !== "undefined" && !Element.prototype.scrollTo) Element.prototype.scrollTo = () => {};
+
 // One MSW server for all tests; tests add per-case overrides with `server.use(...)`.
 export const server = setupServer(...handlers);
 

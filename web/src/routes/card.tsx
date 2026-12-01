@@ -1195,7 +1195,9 @@ export function CardRoute() {
 
   // Refetched when the journal shows a newer comment — a colleague's, once the sync brought it.
   const commentsPanel = (
-    <CardComments thread={cardThread(card.id)} repoPath={card.repoPath} version={Math.max(0, ...detail.events.filter((e) => e.type === "card.comment").map((e) => e.id))} />
+    <Panel title={t("comments.title")}>
+      <CardComments compact thread={cardThread(card.id)} repoPath={card.repoPath} version={Math.max(0, ...detail.events.filter((e) => e.type === "card.comment").map((e) => e.id))} />
+    </Panel>
   );
 
   const historyPanel = (
