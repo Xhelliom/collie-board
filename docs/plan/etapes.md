@@ -435,3 +435,69 @@ Donner le bon outil au bon agent malgré le lancement réduit, alléger la recet
 
   - [x] Une note compare avant/après par poste, avec les chiffres
   - [x] Elle conclut sur les freins 1 et 3
+
+## Phase 61 — Travailler à plusieurs
+
+Voir qui fait quoi sur un board partagé et se parler sur les cartes : pastilles, fil de carte, mentions — pour les humains, les agents et l'orchestrateur.
+
+### Lot — Collab · qui est qui (launched)
+
+- **Rangée « qui travaille sur quoi » en tête de projet** — done
+  - after: Membres : un nom par identité git (.collie/people.toml)
+
+  En tête de la vue projet d'un dépôt partagé : une pastille par personne avec le nombre de cartes en cours chez elle (working/review, d'après assignee / createdBy / l'environnement où tourne la carte), un appui filtre le board sur elle (filtre « Qui » existant). Lu depuis le snapshot/cartes, aucun nouveau poll. Recette. Fragment bump minor.
+
+  - [x] la rangée liste chaque membre actif avec son nombre de cartes en cours
+  - [x] un appui filtre le board sur cette personne
+  - [x] absente sur un dépôt non partagé
+- **Pastilles d'avatar sur la tuile et la carte** — done
+  - after: Membres : un nom par identité git (.collie/people.toml)
+
+  Une pastille ronde par personne : initiales (de identities, carte Membres) sur une couleur stable dérivée d'un hash de l'email, lisible en clair et sombre. Composant web/src/components/actor-token.tsx à étendre plutôt qu'en créer un autre. Sur la tuile : pastille du créateur, et celle de l'assigné ou de « en cours chez ». Sur la page de la carte : les mêmes avec le nom au survol/appui. Aucune image externe (CSP). Recette : 1 à 3 étapes. Fragment bump minor.
+
+  - [x] la tuile d une carte partagée montre la pastille du créateur et de l assigné
+  - [x] même personne = même couleur partout
+  - [x] rien d affiché sur un dépôt non partagé
+- **Membres : un nom par identité git (.collie/people.toml)** — done
+
+  Aujourd'hui les membres d'un dépôt partagé sont déduits des emails git vus (bridge/db.ts identities(), ADR 0048 §5) : pas de nom, un email par personne. Ajouter un fichier versionné .collie/people.toml lu sur la branche par défaut (comme les docs : depuis l'arbre git, jamais la copie de travail) : [[people]] email, name, initials optionnel, aliases (autres emails de la même personne). identities() renvoie en plus pour chaque email {name, initials} (repli : partie locale de l'email, initiales calculées). Fusionner les alias en une seule personne. Pur et testé (bun). Documenter le format dans skills/collie-board/SKILL.md et une ADR courte (pourquoi pas les collaborateurs GitHub : lien email↔compte, dépendance gh, dépôts hors GitHub). Fragment changes/ bump minor.
+
+  - [x] people.toml absent : rien ne change
+  - [x] un email listé renvoie son nom et ses initiales dans identities
+  - [x] deux emails alias comptent pour une seule personne
+  - [x] test bun de la lecture et de la fusion
+
+### Lot — Collab · le fil de la carte (planned)
+
+- **Fil et mentions pour les agents et l'orchestrateur (MCP + skill)** — backlog
+  - after: Fil de commentaires sur la carte
+
+  Les gestes du fil doivent être ceux des agents aussi : dans bridge/mcp.ts ajouter comment_card(cardId, text) et read_thread(cardId), simples traducteurs des routes commentaires (ADR 0039, x-collie-pane relayé). Mentions @prénom et @agent utilisables par un agent/orchestrateur avec le même garde-fou. Documenter dans skills/collie-board/SKILL.md : quand commenter, quand mentionner, ne pas bavarder. Fragment bump patch.
+
+  - [ ] un orchestrateur commente et mentionne un collègue via l API et via MCP
+  - [ ] read_thread renvoie le fil
+  - [ ] skill.test.ts passe
+- **@agent : avertir l'agent de la carte** — backlog
+  - after: Fil de commentaires sur la carte
+
+  Un commentaire contenant @agent : le board de la machine où tourne la carte envoie à son agent une courte notice (pas le texte) « [fil] X t'a mentionné — lis le fil : GET /api/cards/<id>/comments » via promptAndConfirm (jamais agent.prompt direct). Ne prend PAS la main (held). Si la carte est en main, la notice attend la rendue ; si aucun agent ne tourne, elle est remise au prochain démarrage (dans le brief). Garde-fou anti-boucle : au plus une notice par carte et par tour d'agent ; un agent ne réveille un autre agent que par @agent explicite. La réponse de l'agent revient dans le fil (route commentaires). Test pur de la règle de remise. Fragment bump minor.
+
+  - [ ] @agent sur une carte en cours avertit son agent sans prendre la main
+  - [ ] carte en main : la notice attend la rendue
+  - [ ] pas d agent : notice remise au démarrage
+  - [ ] deux agents ne peuvent pas se relancer en boucle
+- **Mentions @prénom : notifier le collègue** — backlog
+  - after: Fil de commentaires sur la carte
+
+  Dans un commentaire, @prénom (résolu sur les noms/initiales de .collie/people.toml, autocomplétion dans la saisie) est enregistré dans mentions[]. Le board de la personne mentionnée (me == email mentionné), à l'application de la ligne de journal, envoie une notif push « X t'a mentionné sur <carte> » ; elle se retire à la lecture de la carte (ADR 0011 : dire comment elle se rétracte). Pas de notif pour sa propre mention. Recette. Fragment bump minor.
+
+  - [ ] mentionner un collègue lui envoie une notif sur son board
+  - [ ] la notif disparaît quand il ouvre la carte
+  - [ ] l autocomplétion propose les membres
+- **Fil de commentaires sur la carte** — backlog
+
+  Un fil par carte : événement journalisé card.comment {by, text, mentions[]} qui voyage par le journal partagé (ADR 0048) comme les autres. Route POST /api/cards/<id>/comments {text} et GET (lecture du fil). Auteur dérivé, jamais du corps : identité git de la paire pour l'appli, marque agent/orchestrateur d'après x-collie-pane (ADR 0010). Affiché sur la page de la carte (pastilles), saisie en bas. Documenter dans skills/collie-board/SKILL.md (skill.test.ts l'exige). Recette. Fragment bump minor.
+
+  - [ ] un commentaire posté depuis l appli apparaît chez le collègue après synchro
+  - [ ] un commentaire d agent porte la marque agent ou orchestrateur
+  - [ ] GET renvoie le fil dans l ordre
