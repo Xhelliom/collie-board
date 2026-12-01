@@ -358,7 +358,7 @@ your pane relayed, so an agent's or the orchestrator's comment is marked as such
 
 ### The project's thread
 
-The same thread, on the repo rather than one card: the « Fil » tab of the board, or the bubble in the
+The same thread, on the repo rather than one card: the « Discussion » tab of the board, or the bubble in the
 project's header. On a shared repo it travels as `project.comment` lines of the journal; unshared, it
 stays on this machine. Same author rule, same `@name` mentions (the note retracts when the colleague
 opens the project's thread). A card cited by its link `/card/<id>` or its exact title shows as a link.

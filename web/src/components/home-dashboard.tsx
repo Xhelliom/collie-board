@@ -16,6 +16,8 @@ import { fetchRecette } from "@/lib/recette";
 import { engineName, type MachineEngine, type PeerHerdView } from "@/lib/peers";
 import type { AgentView, BridgeStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { projectThreadKey, useUnread } from "@/lib/unread";
+import { UnreadBadge } from "@/components/unread-badge";
 
 // The home: one sentence and the herd's ring, the cards waiting as a line of links, the agents at work,
 // the projects in progress, the machines and the quota. Every figure is derived from the snapshot or the
@@ -264,6 +266,7 @@ function Activity({ repo, toTest, brief }: { repo: RepoTile; toTest: number; bri
 /** One project, one line of aligned columns on a wide screen; a small stacked card on a phone. */
 function ProjectRow({ repo, lot, toTest = 0, goal }: { repo: RepoTile; lot?: TileLot | null; toTest?: number; goal?: HomeGoal }) {
   const t = useT();
+  const unread = useUnread()[projectThreadKey(repo.path)];
   const running = lot?.finishedAt === null ? lot : null;
   // A card waiting for the operator outranks the work: its orange beacon, never the blue bar.
   const signal = repo.waiting > 0 ? "blocked" : running || repo.active > 0 ? "working" : null;
@@ -276,6 +279,7 @@ function ProjectRow({ repo, lot, toTest = 0, goal }: { repo: RepoTile; lot?: Til
         <span className="flex items-center gap-2">
           {signal && <StatusSignal status={signal} />}
           <span className="min-w-0 flex-1 truncate font-semibold">{repo.name}</span>
+          <UnreadBadge count={unread} />
           <span className="shrink-0 text-sm sm:hidden">
             <Activity repo={repo} toTest={toTest} brief />
           </span>

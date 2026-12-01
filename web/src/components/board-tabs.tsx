@@ -67,7 +67,7 @@ interface TabItem {
   icon: typeof Settings;
   current: boolean;
   count?: number;
-  /** Unread comments: the « Fil » tab's pill. */
+  /** Unread comments: the « Discussion » tab's pill. */
   unread?: number;
 }
 
@@ -240,13 +240,14 @@ export function RepoTitle({
   const [open, setOpen] = useState(false);
   const desktop = useIsDesktop();
   const listed = useListedRepos();
+  const unread = useUnread();
   // The repos with cards, then the ones the operator added by hand — never every repo the bridge knows.
   const all = withListedRepos(repos, listed);
   // The scope stays selectable even when nothing in the current list uses it any more.
   const options = repo && !all.some((r) => r.path === repo) ? [{ path: repo, name: repoName(repo) }, ...all] : all;
   const items: PickItem[] = [
     { value: "", label: t("repo.all") },
-    ...options.map((r) => ({ value: r.path, label: r.name })),
+    ...options.map((r) => ({ value: r.path, label: r.name, unread: unread[projectThreadKey(r.path)] })),
     { value: ADD, label: `${t("project.add")}…`, action: true },
     ...(repo && listed.includes(repo) ? [{ value: UNLIST, label: t("project.unlist"), action: true }] : []),
   ];

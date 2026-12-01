@@ -5,6 +5,7 @@ import { useT } from "@/i18n";
 import { BottomSheet } from "@/components/ui/sheet";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
+import { UnreadBadge } from "@/components/unread-badge";
 
 /** Case- and accent-insensitive search key: « Écran » matches « ecr ». Pure, exported for the test. */
 export function fold(s: string): string {
@@ -16,6 +17,8 @@ export interface PickItem {
   label: string;
   /** An action, not a project: never filtered out, so « Add a project » stays at hand when nothing matches. */
   action?: boolean;
+  /** Unread messages in this project's discussion. */
+  unread?: number;
 }
 
 /** Where the picker opens: a panel anchored under `children` (the trigger) on a wide screen, the full
@@ -167,6 +170,7 @@ export function RepoPicker({
             )}
           >
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            <UnreadBadge count={item.unread} />
             {!item.action && item.value === current && <Check className="size-4 shrink-0" aria-hidden="true" />}
           </li>
         ))}

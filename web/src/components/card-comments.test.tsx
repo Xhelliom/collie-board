@@ -136,7 +136,7 @@ describe("CardComments", () => {
       </MemoryRouter>,
     );
     expect(screen.queryByText("hello team")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Project thread" }));
+    await userEvent.click(screen.getByRole("button", { name: "Project discussion" }));
     await screen.findByText("hello team");
   });
 });
