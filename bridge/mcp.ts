@@ -106,7 +106,7 @@ export function createMcp(env: McpEnv, fetchFn: typeof fetch = fetch) {
       },
       {
         name: "comment_project", readOnly: false, destructive: false, button: false,
-        description: "Écrit dans la discussion du projet (onglet « Discussion » du board, partagé avec le dépôt). `@prénom` mentionne quelqu'un ; une carte citée par /card/<id> devient un lien. Pour ce qui concerne le projet et pas une seule carte : le bilan d'un lot fini, une décision transverse, un blocage, une question. Pas de compte rendu d'étape. 4000 caractères max.",
+        description: "Écrit dans la discussion du projet (onglet « Discussion » du board, partagé avec le dépôt). `@prénom` mentionne quelqu'un ; une carte citée par /card/<id> devient un lien. Pour ce qui concerne le projet et pas une seule carte : une décision transverse, un blocage, une question. Pas de compte rendu d'étape. 4000 caractères max.",
         props: { repoPath: { type: "string", description: "Chemin absolu du dépôt (voir list_projects)" }, text: { type: "string" } }, required: ["repoPath", "text"],
         run: async (a) => {
           const { comment } = await api("POST", `/api/project/comments?repo=${encodeURIComponent(String(a.repoPath))}`, { text: a.text });

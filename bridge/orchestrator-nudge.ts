@@ -31,7 +31,7 @@ export function lotMessage(name: string | null, cards: Card[], blocked: Set<stri
     ...(consumed ? [consumed] : []),
     ...(ok.length ? ["Mergées :", ...ok.map(line)] : []),
     ...(ko.length ? ["Bloquées ou non mergées :", ...ko.map(line)] : []),
-    `Fais à l'opérateur un bilan COURT : ce qui est mergé, ce qui est bloqué et POURQUOI (une raison par carte non mergée, lue dans /api/project/facts?repo=${repoPath ?? "<repo>"} — verdict du lead, gate, review — et dans le journal de la carte), puis la suite que tu proposes. Poste aussi ce bilan dans le fil du projet : POST /api/project/comments?repo=${encodeURIComponent(repoPath ?? "<repo>")} {"text":"…"}, avec ton x-collie-pane.`,
+    `Fais à l'opérateur un bilan COURT : ce qui est mergé, ce qui est bloqué et POURQUOI (une raison par carte non mergée, lue dans /api/project/facts?repo=${repoPath ?? "<repo>"} — verdict du lead, gate, review — et dans le journal de la carte), puis la suite que tu proposes.`,
     ...(ok.length
       ? [
           `Avant ce bilan, tiens la recette : relis les tests manuels (manualChecks) des cartes mergées — concrets (où cliquer, quoi attendre), regroupés quand ils se font ensemble, rien sur une carte purement interne — et cite « N à tester » (GET /api/recette?repo=${repoPath ?? "<repo>"}).`,
