@@ -619,3 +619,24 @@ Voir qui fait quoi sur un board partagé et se parler sur les cartes : pastilles
   - [x] sur Projet grand écran, elle masque ou affiche le panneau latéral, choix retenu
   - [x] plus de bouton texte Orchestrateur
   - [x] aucun nouveau poll
+
+### Lot — Discussion · non lus par projet (launched)
+
+- **Discussion : dire quel projet a des messages non lus, et renommer « Fil » en « Discussion »** — done
+
+  Retour opérateur (01/12) : la pastille non lu sur l’entrée « Projets » de la navigation ne dit pas QUEL projet a des messages. 1) Porter le compte de non lus par projet partout où un projet est listé : le sélecteur de projet de l’en-tête (RepoMenu dans web/src/components/board-tabs.tsx), la liste des projets de la navigation / barre latérale (et l’accueil s’il les liste). La pastille globale reste. Même source que la pastille non lu existante, aucun nouveau poll. 2) Renommer « Fil » en « Discussion » dans l’interface (fr ; en : « Discussion » aussi) : onglet, titre de feuille, libellés aria, recette et textes d’aide — dans web/src/i18n/messages/*. Pas de changement de route ni d’API (les routes /comments restent). Mettre à jour les manualChecks existants qui disent « Fil » si l’API le permet, sinon le signaler. Recette. Fragment bump patch.
+
+  - [x] chaque projet listé (sélecteur, navigation) montre son nombre de messages non lus
+  - [x] ouvrir sa discussion efface sa pastille
+  - [x] l’interface dit Discussion partout, plus Fil
+  - [x] aucun nouveau poll
+
+### Lot — Discussion · sans bilans de lot (launched)
+
+- **Discussion : l’orchestrateur ne poste plus ses bilans de fin de lot** — done
+
+  Décision opérateur (01/12) : les bilans de fin de lot dans la discussion du projet ne sont pas utiles. Retirer la phrase « Poste aussi ce bilan dans le fil du projet : POST /api/project/comments… » du message de fin de lot (bridge/orchestrator-nudge.ts ~l.34) et ses tests ; retirer dans skills/collie-board/SKILL.md toute consigne de poster le bilan de fin de lot dans la discussion (la discussion reste pour répondre à une mention et écrire quand c’est utile). Rien d’autre ne change (@orchestrateur, outils MCP). Mettre à jour le manualCheck « Laisser un lot se terminer… son bilan apparaît dans la discussion » de la carte e2475dfa-dd93-4265-a46c-caca8581a5ce (le retirer). Fragment bump patch.
+
+  - [x] le message de fin de lot ne demande plus de poster dans la discussion
+  - [x] SKILL.md ne le demande plus
+  - [x] tests à jour
