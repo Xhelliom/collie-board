@@ -12,3 +12,4 @@
 {"v":1,"hlc":"1796145431495.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":2635},"ts":1796145423872}}
 {"v":1,"hlc":"1796145494025.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"review"}}
 {"v":1,"hlc":"1796145494025.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"working","to":"review","reason":"agent done"},"ts":1796145493951}}
+{"v":1,"hlc":"1796145624082.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"run.gate","payload":{"runId":"948fe547-80d9-4cbf-9c4f-3656acb7cc27","command":"bun run check","ok":true,"note":"check: typecheck and tests green — run here, the pre-push had not validated 3d5761379"},"ts":1796145621009}}
