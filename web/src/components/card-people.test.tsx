@@ -17,8 +17,8 @@ describe("person tokens", () => {
           people: ["alice@x", "bob@x"],
           names: {
             "alice@x": { name: "Alice Martin", initials: "AM", email: "alice@x" },
-            "bob@x": { name: "Bob", initials: "BO", email: "bob@x" },
-            "bob@work": { name: "Bob", initials: "BO", email: "bob@x" },
+            "bob@x": { name: "Bob", initials: "BO", email: "bob@x", photo: "/api/people/photo?email=bob%40x&v=1" },
+            "bob@work": { name: "Bob", initials: "BO", email: "bob@x", photo: "/api/people/photo?email=bob%40x&v=1" },
           },
         },
       }),
@@ -26,10 +26,13 @@ describe("person tokens", () => {
   );
   afterEach(() => act(() => publishIdentities({})));
 
-  it("a shared card's tile shows its creator and its assignee", () => {
+  it("a shared card's tile shows its creator and its assignee: the photo when set, else the initials", () => {
     render(<CardPeopleTokens card={card()} />);
     expect(screen.getByRole("img", { name: "Alice Martin" })).toHaveTextContent("AM");
-    expect(screen.getByRole("img", { name: "Bob" })).toHaveTextContent("BO");
+    const bob = screen.getByRole("img", { name: "Bob" });
+    expect(bob).toHaveTextContent("");
+    // Same origin only: the bridge serves it (CSP img-src 'self').
+    expect(bob.querySelector("img")?.getAttribute("src")).toBe("/api/people/photo?email=bob%40x&v=1");
   });
 
   it("the same person is the same colour everywhere, alias included", () => {

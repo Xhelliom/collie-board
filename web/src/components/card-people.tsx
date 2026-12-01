@@ -15,6 +15,7 @@ export function personOf(email: string, ids: RepoIdentities, meLabel: string): P
     email: main,
     name: ids.me && main === mainEmail(ids.me, ids) ? meLabel : (known?.name ?? personName(email, ids.me, meLabel)),
     initials: known?.initials || local.slice(0, 2).toUpperCase(),
+    ...(known?.photo ? { photo: known.photo } : {}),
   };
 }
 

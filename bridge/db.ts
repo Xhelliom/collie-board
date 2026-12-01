@@ -17,6 +17,7 @@ import { BUILTIN_FLOWS } from "./flows.ts";
 import { BUILTIN_TEMPLATES, type RepoModel } from "./templates.ts";
 import { parseHlc, type Hlc, type JournalEvent } from "./journal.ts";
 import { resolvePeople, type Person, type PersonName } from "./people.ts";
+import { parseProfile, PHOTO_ROUTE, PROFILE_EVENT, PROFILE_FOLDER, type Profile } from "./profile.ts";
 import { chmodSync } from "node:fs";
 
 import { Database } from "bun:sqlite";
@@ -1449,6 +1450,16 @@ CREATE TABLE IF NOT EXISTS journal_outbox (
 
 -- ADR 0048 §2: the winning hlc of each field of each shared entity — and of each \`card.event\` (\`@<hlc>\`),
 -- review (\`review:<id>\`) and tombstone (\`.deleted\`), so applying an event is O(fields) and idempotent.
+-- « Mon profil » (profile.ts): one row per email — this person's own, and every one a journal brought.
+-- \`hlc\` orders them: the newest line wins, whichever repo's journal carried it.
+CREATE TABLE IF NOT EXISTS profile (
+  email    TEXT PRIMARY KEY COLLATE NOCASE,
+  name     TEXT,
+  initials TEXT,
+  photo    TEXT,
+  hlc      TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS journal_field (
   repo_path TEXT NOT NULL,
   entity    TEXT NOT NULL,
@@ -3568,6 +3579,11 @@ export class BoardDb {
     return this.peerIdentities.get(repo);
   }
 
+  /** Each shared repo's git identity, as the journal sync read it. */
+  peerEmails(): string[] {
+    return [...this.peerIdentities.values()];
+  }
+
   setPeerIdentity(repo: string, email: string): void {
     if (email) this.peerIdentities.set(repo, email);
   }
@@ -3577,6 +3593,46 @@ export class BoardDb {
 
   setRepoPeople(repo: string, people: Person[]): void {
     this.repoPeople.set(repo, people);
+  }
+
+  /** An email's own profile (profile.ts), or null. */
+  profileOf(email: string): (Profile & { hlc: string }) | null {
+    return this.db.query<Profile & { hlc: string }, [string]>("SELECT email, name, initials, photo, hlc FROM profile WHERE email = ?").get(email) ?? null;
+  }
+
+  /** Where an email's photo is served; `v` changes with the profile, so the browser may keep each one. */
+  photoUrl(email: string): string {
+    return `${PHOTO_ROUTE}?email=${encodeURIComponent(email)}&v=${this.profileOf(email)?.hlc ?? ""}`;
+  }
+
+  /**
+   * « Mon profil » saved: kept under each of this person's emails, and queued as a `profile.set` line on
+   * every shared repo whose git identity is one of them — that line's `by` is then its `email`.
+   */
+  setOwnProfile(emails: string[], p: Profile): void {
+    // Sorts like an hlc (13-digit ms first), so a later line from any journal still wins over it.
+    const hlc = `${String(this.now()).padStart(13, "0")}.0000.${this.localPair ?? "000000000000"}`;
+    this.db.transaction(() => {
+      for (const email of emails) this.upsertProfile({ ...p, email }, hlc);
+      if (!this.localPair) return;
+      for (const { path } of this.sharedRepos()) {
+        const me = this.peerIdentities.get(path);
+        if (!me || !emails.some((e) => e.toLowerCase() === me.toLowerCase())) continue;
+        this.db
+          .query("INSERT INTO journal_outbox (repo_path, entity, type, fields) VALUES (?, ?, ?, ?)")
+          .run(path, `${PROFILE_FOLDER}/${this.localPair}`, PROFILE_EVENT, JSON.stringify({ email: me, name: p.name, initials: p.initials, photo: p.photo }));
+      }
+    })();
+  }
+
+  private upsertProfile(p: Profile, hlc: string): void {
+    this.db
+      .query(
+        `INSERT INTO profile (email, name, initials, photo, hlc) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(email) DO UPDATE SET name = excluded.name, initials = excluded.initials, photo = excluded.photo, hlc = excluded.hlc
+         WHERE excluded.hlc > profile.hlc`,
+      )
+      .run(p.email, p.name, p.initials, p.photo, hlc);
   }
 
   /** This installation's pair id, set by the journal sync. Runtime: it lives in its own state file. */
@@ -3617,7 +3673,11 @@ export class BoardDb {
       // The roster's members count too: one who never wrote a line is still someone to @mention.
       const seen = new Set([...(me ? [me] : []), ...(this.journalAuthors.get(path) ?? []), ...cols, ...roster.map((p) => p.email)]);
       // `people`: one entry per person — a roster's aliases fold into its main email (ADR 0064).
-      const { people, names } = resolvePeople(seen, roster);
+      const own = (email: string) => {
+        const p = this.profileOf(email);
+        return p ? { name: p.name ?? undefined, initials: p.initials ?? undefined, photo: p.photo ? this.photoUrl(p.email) : undefined } : undefined;
+      };
+      const { people, names } = resolvePeople(seen, roster, own);
       // `pair`: what a card's claim is compared with — the same person on two machines is two pairs.
       out[path] = { me, pair: this.localPair, people, names };
     }
@@ -3779,6 +3839,14 @@ export class BoardDb {
 
   private applyOne(repoPath: string, entity: string, e: JournalEvent): void {
     const [folder, id = repoPath, extra] = entity.split("/");
+    if (folder === PROFILE_FOLDER) {
+      // Only a person's own line counts: its `email` is the git identity that signed it.
+      const email = e.fields.email;
+      if (e.type !== PROFILE_EVENT || typeof email !== "string" || email.toLowerCase() !== e.by.toLowerCase()) return;
+      const r = parseProfile(email, e.fields);
+      if (r.ok) this.upsertProfile(r.profile, e.hlc);
+      return;
+    }
     const kind = (Object.keys(SHARED) as SharedKind[]).find((k) => SHARED[k].folder === folder);
     if (!kind || extra !== undefined || (kind === "roadmap") !== (entity === "roadmap")) return;
     const s = SHARED[kind];
