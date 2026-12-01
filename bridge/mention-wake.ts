@@ -14,6 +14,26 @@ import { promptAndConfirm } from "./cards.ts";
 export const MENTION_TOLD_EVENT = "card.mention_told";
 const SCAN_MS = 5_000;
 
+/**
+ * Cards whose start (or pipeline step) has not typed its first prompt yet: the session is open before
+ * the agent is, so an `idle` there must not get the notice as its first prompt. In memory — a bridge
+ * restart ends an in-flight start too. Cleared whatever the outcome: a failed prompt leaves the notice owed.
+ */
+const launching = new Set<string>();
+
+export async function whileLaunching<T>(cardId: string, run: () => Promise<T>): Promise<T> {
+  launching.add(cardId);
+  try {
+    return await run();
+  } finally {
+    launching.delete(cardId);
+  }
+}
+
+export function isLaunching(cardId: string): boolean {
+  return launching.has(cardId);
+}
+
 export interface MentionTold {
   /** The newest comment id the notice covered. */
   upTo: number;
@@ -24,6 +44,9 @@ export interface MentionDue extends MentionTold {
   from: string;
 }
 
+/** A person, for the loop guard: written from the app. A POST with no `Origin` (curl, a script, an agent that forgot `x-collie-pane`) is not. */
+const byPerson = (c: Comment) => c.as === "person" && !c.scripted;
+
 /**
  * The notice owed, or null. Anti-loop: an agent wakes an agent only by an explicit `@agent`, and two
  * agent-only notices in a row on one card need a person's comment between them — so two agents
@@ -33,8 +56,8 @@ export function mentionDue(comments: Comment[], told: MentionTold | null): Menti
   const fresh = comments.filter((c) => c.id > (told?.upTo ?? 0));
   const calls = fresh.filter((c) => c.mentions.some((m) => m.toLowerCase() === "agent"));
   if (!calls.length) return null;
-  const agentOnly = calls.every((c) => c.as !== "person");
-  if (agentOnly && told?.agentOnly && !fresh.some((c) => c.as === "person")) return null;
+  const agentOnly = calls.every((c) => !byPerson(c));
+  if (agentOnly && told?.agentOnly && !fresh.some(byPerson)) return null;
   const last = calls.reduce((a, b) => (b.id > a.id ? b : a));
   return { upTo: Math.max(...fresh.map((c) => c.id)), agentOnly, from: last.by ?? (last.as === "person" ? "quelqu'un" : last.as) };
 }
@@ -50,7 +73,8 @@ export function mentionDelivery(where: { open: boolean; held: boolean; status?: 
 }
 
 export function mentionNotice(cardId: string, from: string): string {
-  return `[fil] ${from} t'a mentionné — lis le fil : GET /api/cards/${cardId}/comments · réponds-y : POST /api/cards/${cardId}/comments {"text":"…"}`;
+  // The header is what marks the answer `agent` — without it the loop guard would read a person.
+  return `[fil] ${from} t'a mentionné — lis le fil : GET /api/cards/${cardId}/comments · réponds-y : POST /api/cards/${cardId}/comments -H "x-collie-pane: \${HERDR_PANE_ID:-\$HC_TERMINAL_ID}" {"text":"…"}`;
 }
 
 type Db = Pick<BoardDb, "listEventsOf" | "recordEvent">;
@@ -85,7 +109,7 @@ export class MentionWaker {
     this.lastScan = now;
     for (const session of this.db.listOpenSessions()) {
       const { cardId, paneId } = session;
-      if (!paneId || this.inFlight.has(cardId)) continue;
+      if (!paneId || this.inFlight.has(cardId) || launching.has(cardId)) continue;
       const due = mentionOwed(this.db, cardId);
       if (!due) continue;
       const status = snap.agents.find((a) => a.paneId === paneId)?.status;

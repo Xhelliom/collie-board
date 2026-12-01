@@ -343,7 +343,7 @@ curl -s http://127.0.0.1:8788/api/cards/<id>/comments   # {comments:[{id, ts, by
 (`[fil] X t'a mentionné — lis le fil : GET …/comments`) once the agent is at rest and the card is not
 in hand; with no agent running, the notice rides the next start's prompt. Read the thread and answer
 in it (POST above, with `x-collie-pane`). Loop guard: two `@agent` from agents in a row on one card
-need a person's comment between them.
+need a person's comment between them — and a POST with no `Origin` (curl, a script) is not a person there.
 
 ## Notify the user's phone
 

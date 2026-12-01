@@ -1,4 +1,6 @@
 import { describe, expect, it, spyOn } from "bun:test";
+import { COMMENT_EVENT } from "./comments.ts";
+import { isLaunching, mentionOwed } from "./mention-wake.ts";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -800,6 +802,36 @@ function fakeHerdr(fail: Set<string> = new Set(), readyAfter?: number) {
 }
 
 const startCfg = { boardAgentKind: "claude", boardMaxAgents: 2, boardBranchPrefix: "board/" } as Config;
+
+describe("startCard: an @agent left while no agent ran", () => {
+  const owed = async (fail: Set<string>) => {
+    const store = db();
+    const card = store.createCard({ title: "ship it", repoPath: "/repo", baseRef: "main", status: "ready" });
+    store.recordEvent(card.id, COMMENT_EVENT, { by: "bob@x.io", as: "person", text: "@agent regarde", mentions: ["agent"] });
+    const { client } = fakeHerdr(fail);
+    let text = "";
+    let launchingAtPrompt = false;
+    const promptAgent = client.promptAgent;
+    (client as { promptAgent: (o: { text: string }) => Promise<void> }).promptAgent = async (o) => ((text = o.text), (launchingAtPrompt = isLaunching(card.id)), promptAgent());
+    await startCard(store, client as never, startCfg, card.id, { sleep: async () => {} });
+    return { text, launchingAtPrompt, stillLaunching: isLaunching(card.id), owed: mentionOwed(store, card.id) };
+  };
+
+  it("rides the brief and is journaled once the prompt landed; the waker is kept out meanwhile", async () => {
+    const got = await owed(new Set());
+    expect(got.text).toContain("[fil] bob@x.io t'a mentionné");
+    expect(got.launchingAtPrompt).toBe(true);
+    expect(got.stillLaunching).toBe(false);
+    expect(got.owed).toBeNull();
+  });
+
+  it("stays owed when the prompt did not take — the waker tells it later", async () => {
+    const got = await owed(new Set(["promptSwallowed"]));
+    expect(got.text).toContain("[fil]");
+    expect(got.stillLaunching).toBe(false);
+    expect(got.owed?.from).toBe("bob@x.io");
+  });
+});
 
 describe("startCard", () => {
   it("creates the worktree, launches the agent, sends the spec, and opens a session", async () => {

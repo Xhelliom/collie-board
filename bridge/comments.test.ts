@@ -26,8 +26,8 @@ function ctx(db: BoardDb) {
   } as never;
 }
 
-async function post(db: BoardDb, id: string, text: unknown, pane: string | null = null): Promise<Response> {
-  const req = new Request(`http://x/api/cards/${id}/comments`, { method: "POST", body: JSON.stringify({ text, by: "forged@x", as: "person" }) });
+async function post(db: BoardDb, id: string, text: unknown, pane: string | null = null, headers: Record<string, string> = {}): Promise<Response> {
+  const req = new Request(`http://x/api/cards/${id}/comments`, { method: "POST", headers, body: JSON.stringify({ text, by: "forged@x", as: "person" }) });
   return (await handleCommentRoute(`/api/cards/${id}/comments`, req, ctx(db), pane))!;
 }
 
@@ -53,6 +53,16 @@ describe("card comments", () => {
       ["unknown pane", "me@corp.io", "agent"],
     ]);
     expect(got[0]!.mentions).toEqual(["bob"]);
+  });
+
+  test("a person comment with no Origin is marked scripted — not a person for the @agent loop guard", async () => {
+    const db = board();
+    db.setPeerIdentity(REPO, "me@corp.io");
+    const card = db.createCard({ title: "c", repoPath: REPO });
+    await post(db, card.id, "from the app", null, { origin: "http://x" });
+    await post(db, card.id, "from curl");
+    await post(db, card.id, "from an agent", "p-agent");
+    expect((await thread(db, card.id)).map((c) => c.scripted)).toEqual([undefined, true, undefined]);
   });
 
   test("an empty or non-string text is refused, an unknown card is a 404", async () => {

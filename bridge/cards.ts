@@ -14,7 +14,7 @@
 // Nothing here writes runtime state INTO the database beyond those three facts: a card's live
 // status, cwd and agent all still come from the snapshot on every read.
 
-import { mentionNotice, mentionOwed, recordMentionTold } from "./mention-wake.ts";
+import { mentionNotice, mentionOwed, recordMentionTold, whileLaunching } from "./mention-wake.ts";
 import { leanArgs } from "./lean-launch.ts";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -816,7 +816,12 @@ export async function promptAndConfirm(
   return false;
 }
 
-export async function startCard(
+/** The card's start, with the mention waker kept out until it has typed its first prompt (mention-wake.ts). */
+export function startCard(...args: Parameters<typeof startCardNow>): ReturnType<typeof startCardNow> {
+  return whileLaunching(args[3], () => startCardNow(...args));
+}
+
+async function startCardNow(
   db: BoardDb,
   herdr: Mux,
   cfg: Config,
@@ -1057,9 +1062,10 @@ export async function startCard(
   const text = mention ? `${briefText}\n\n${mentionNotice(cardId, mention.from)}` : briefText;
   try {
     // First prompt after a launch: the draft may sit unsubmitted (the trust dialog is pre-empted above).
-    await promptAndConfirm(herdr, worktree.paneId, text, opts.sleep ?? sleep, { firstAfterLaunch: true });
+    const landed = await promptAndConfirm(herdr, worktree.paneId, text, opts.sleep ?? sleep, { firstAfterLaunch: true });
     db.recordEvent(cardId, "card.prompted", { chars: text.length });
-    if (mention) recordMentionTold(db, cardId, mention);
+    // Not landed: the waker tells it once the agent is at rest.
+    if (mention && landed) recordMentionTold(db, cardId, mention);
   } catch (err) {
     // The agent IS up; only the prompt failed. That's recoverable by hand (or by POST …/prompt), so
     // don't tear anything down — say so and keep the session.

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { Comment } from "./comments.ts";
-import { mentionDelivery, mentionDue, mentionNotice } from "./mention-wake.ts";
+import { COMMENT_EVENT } from "./comments.ts";
+import { BoardDb } from "./db.ts";
+import { MentionWaker, isLaunching, mentionDelivery, mentionDue, mentionNotice, mentionOwed, whileLaunching } from "./mention-wake.ts";
 
 const c = (id: number, as: Comment["as"], text: string, by: string | null = "alice@x.io"): Comment => ({
   id,
@@ -35,6 +37,11 @@ describe("mentionDue", () => {
   });
 });
 
+test("an agent that answered without its header (scripted) does not rearm the guard", () => {
+  const thread = [c(1, "agent", "@agent", null), { ...c(2, "person", "@agent à toi"), scripted: true as const }];
+  expect(mentionDue(thread, { upTo: 1, agentOnly: true })).toBeNull();
+});
+
 describe("mentionDelivery", () => {
   test("an agent at rest is told now", () => {
     expect(mentionDelivery({ open: true, held: false, status: "idle" })).toBe("send");
@@ -52,6 +59,48 @@ describe("mentionDelivery", () => {
   });
 });
 
-test("the notice points at the thread, never quotes it", () => {
-  expect(mentionNotice("abc", "bob")).toContain("GET /api/cards/abc/comments");
+test("the notice points at the thread, never quotes it, and gives the header that marks the answer agent", () => {
+  const notice = mentionNotice("abc", "bob");
+  expect(notice).toContain("GET /api/cards/abc/comments");
+  expect(notice).toContain('-H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}"');
+});
+
+describe("MentionWaker", () => {
+  const setup = () => {
+    let t = 1_000;
+    const db = new BoardDb(":memory:", () => t++);
+    const card = db.createCard({ title: "c" });
+    db.openSession({ cardId: card.id, paneId: "p1" });
+    db.recordEvent(card.id, COMMENT_EVENT, { by: "bob", as: "person", text: "@agent", mentions: ["agent"] });
+    const sent: string[] = [];
+    let now = 0;
+    const waker = new MentionWaker(db, {} as never, () => (now += 10_000), async (_h, pane, text) => (sent.push(`${pane}:${text}`), true));
+    const snap = (status: string) => ({ bridge: "connected", agents: [{ paneId: "p1", status }] }) as never;
+    return { db, card, sent, waker, snap };
+  };
+
+  test("keeps out of a card whose start has not typed its first prompt, then tells it once", async () => {
+    const { db, card, sent, waker, snap } = setup();
+    let release!: () => void;
+    const start = whileLaunching(card.id, () => new Promise<void>((r) => (release = r)));
+    waker.update(snap("idle"));
+    expect(sent).toEqual([]);
+    release();
+    await start;
+    expect(isLaunching(card.id)).toBe(false);
+    waker.update(snap("idle"));
+    await Bun.sleep(0);
+    expect(sent).toHaveLength(1);
+    expect(mentionOwed(db, card.id)).toBeNull();
+    waker.update(snap("idle"));
+    expect(sent).toHaveLength(1);
+  });
+
+  test("does not write to a working agent or a card in hand", () => {
+    const { db, card, sent, waker, snap } = setup();
+    waker.update(snap("working"));
+    db.setHeld(card.id, { by: "operator", at: 0, lastTouch: 0 });
+    waker.update(snap("idle"));
+    expect(sent).toEqual([]);
+  });
 });
