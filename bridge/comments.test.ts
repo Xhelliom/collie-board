@@ -183,6 +183,24 @@ describe("project comments", () => {
   const threadP = async (db: BoardDb, repo: string, pane: string | null = null): Promise<Comment[]> =>
     ((await (await handleCommentRoute("/api/project/comments", new Request(url(repo)), ctx(db), pane))!.json()) as { comments: Comment[] }).comments;
 
+  test("over MCP: an orchestrator writes and reads the project's thread, its pane relayed", async () => {
+    const db = board();
+    db.setPeerIdentity(REPO, "me@corp.io");
+    const bridge = (async (u: string, init?: RequestInit) => {
+      const req = new Request(u, init);
+      return (await handleCommentRoute(new URL(u).pathname, req, ctx(db), req.headers.get("x-collie-pane"))) ?? new Response("no route", { status: 404 });
+    }) as unknown as typeof fetch;
+    const call = async (name: string, args: Record<string, unknown>) =>
+      ((await createMcp({ HERDR_PANE_ID: "p-orch" }, bridge).handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })) as {
+        result: { content: { text: string }[]; isError?: boolean };
+      }).result;
+    expect((await call("read_project_thread", { repoPath: REPO })).content[0]!.text).toBe("Aucun message dans le fil de ce projet.");
+    expect((await call("comment_project", { repoPath: REPO, text: "Lot fini, @Stéphane relis" })).content[0]!.text).toBe("Message publié dans le fil du projet (mentionne @Stéphane).");
+    expect((await threadP(db, REPO)).map((c) => c.as)).toEqual(["orchestrator"]);
+    expect((await call("read_project_thread", { repoPath: REPO })).content[0]!.text).toMatch(/me@corp\.io \(orchestrator\) : Lot fini, @Stéphane relis$/);
+    expect((await call("comment_project", { repoPath: "rel", text: "x" })).isError).toBe(true);
+  });
+
   test("an unshared repo keeps a local thread; a bad repo is refused", async () => {
     const db = board();
     db.setPeerIdentity("/r/local", "me@corp.io");

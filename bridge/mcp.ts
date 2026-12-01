@@ -33,6 +33,7 @@ const TEXT_EXT = new Set([".md", ".markdown", ".txt", ".csv", ".tsv", ".json", "
 const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp"]);
 /** Past this an image comes back as metadata: a client refuses a picture this big anyway. */
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const threadText = (comments: Json[]) => comments.map((c) => `[${new Date(c.ts).toISOString()}] ${c.by ?? "?"} (${c.as}) : ${c.text}`).join("\n");
 
 export function createMcp(env: McpEnv, fetchFn: typeof fetch = fetch) {
   const base = (env.COLLIE_BOARD_URL || `http://127.0.0.1:${env.COLLIE_BOARD_PORT || 8788}`).replace(/\/+$/, "");
@@ -100,8 +101,25 @@ export function createMcp(env: McpEnv, fetchFn: typeof fetch = fetch) {
         props: { cardId: { type: "string" } }, required: ["cardId"],
         run: async (a) => {
           const { comments = [] } = await api("GET", `/api/cards/${encodeURIComponent(String(a.cardId))}/comments`);
-          if (!comments.length) return "Aucun commentaire sur cette carte.";
-          return comments.map((c: Json) => `[${new Date(c.ts).toISOString()}] ${c.by ?? "?"} (${c.as}) : ${c.text}`).join("\n");
+          return comments.length ? threadText(comments) : "Aucun commentaire sur cette carte.";
+        },
+      },
+      {
+        name: "comment_project", readOnly: false, destructive: false, button: false,
+        description: "Écrit dans le fil du projet (onglet « Fil » du board, partagé avec le dépôt). `@prénom` mentionne quelqu'un ; une carte citée par /card/<id> devient un lien. Pour ce qui concerne le projet et pas une seule carte : le bilan d'un lot fini, une décision transverse, un blocage, une question. Pas de compte rendu d'étape. 4000 caractères max.",
+        props: { repoPath: { type: "string", description: "Chemin absolu du dépôt (voir list_projects)" }, text: { type: "string" } }, required: ["repoPath", "text"],
+        run: async (a) => {
+          const { comment } = await api("POST", `/api/project/comments?repo=${encodeURIComponent(String(a.repoPath))}`, { text: a.text });
+          return `Message publié dans le fil du projet${comment?.mentions?.length ? ` (mentionne ${comment.mentions.map((m: string) => `@${m}`).join(", ")})` : ""}.`;
+        },
+      },
+      {
+        name: "read_project_thread", readOnly: true, button: false,
+        description: "Lit le fil du projet, du plus ancien au plus récent : qui (personne, agent, orchestrateur), quand, quoi.",
+        props: { repoPath: { type: "string", description: "Chemin absolu du dépôt (voir list_projects)" } }, required: ["repoPath"],
+        run: async (a) => {
+          const { comments = [] } = await api("GET", `/api/project/comments?repo=${encodeURIComponent(String(a.repoPath))}`);
+          return comments.length ? threadText(comments) : "Aucun message dans le fil de ce projet.";
         },
       },
       {

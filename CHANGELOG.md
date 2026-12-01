@@ -9,6 +9,14 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.371.0] - 2026-12-01
+
+### Added
+
+- Fil du projet : onglet « Fil » et bulle dans l'en-tête du projet (panneau / feuille), même fil que la carte (4ccc657)
+- `GET|POST /api/project/comments?repo=` : journalisé `project.comment` sur un dépôt partagé, local sinon (4ccc657)
+- `@prénom` dans le fil du projet notifie le collègue ; une carte citée (titre ou `/card/<id>`) est un lien (4ccc657)
+
 ## [0.370.0] - 2026-12-01
 
 ### Added
