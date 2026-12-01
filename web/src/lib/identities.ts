@@ -11,7 +11,10 @@ export interface RepoIdentities {
   me: string | null;
   /** This installation's pair id — what a card's claim is compared with (ADR 0048 §7). Optional: older bridges omit it. */
   pair?: string | null;
+  /** One email per person — `.collie/people.toml` aliases folded in (ADR 0064). */
   people: string[];
+  /** Every email seen → its name and initials; optional: older bridges omit it. */
+  names?: Record<string, { name: string; initials: string }>;
 }
 
 let current: Record<string, RepoIdentities> = {};

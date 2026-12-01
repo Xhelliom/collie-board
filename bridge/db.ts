@@ -16,6 +16,7 @@
 import { BUILTIN_FLOWS } from "./flows.ts";
 import { BUILTIN_TEMPLATES, type RepoModel } from "./templates.ts";
 import { parseHlc, type Hlc, type JournalEvent } from "./journal.ts";
+import { resolvePeople, type Person, type PersonName } from "./people.ts";
 import { chmodSync } from "node:fs";
 
 import { Database } from "bun:sqlite";
@@ -3571,6 +3572,13 @@ export class BoardDb {
     if (email) this.peerIdentities.set(repo, email);
   }
 
+  /** repo → its `.collie/people.toml` roster, read by journal-sync on each fetch. Runtime: the file is the truth. */
+  private readonly repoPeople = new Map<string, Person[]>();
+
+  setRepoPeople(repo: string, people: Person[]): void {
+    this.repoPeople.set(repo, people);
+  }
+
   /** This installation's pair id, set by the journal sync. Runtime: it lives in its own state file. */
   private localPair: string | null = null;
 
@@ -3595,8 +3603,8 @@ export class BoardDb {
    * Who is who on each shared repo, for the screens (ADR 0048 §5): this pair's identity, and every
    * identity the repo knows — journal authors, creators, assignees. Unshared repos are absent.
    */
-  identities(): Record<string, { me: string | null; pair: string | null; people: string[] }> {
-    const out: Record<string, { me: string | null; pair: string | null; people: string[] }> = {};
+  identities(): Record<string, { me: string | null; pair: string | null; people: string[]; names: Record<string, PersonName> }> {
+    const out: Record<string, { me: string | null; pair: string | null; people: string[]; names: Record<string, PersonName> }> = {};
     for (const { path } of this.sharedRepos()) {
       const me = this.peerIdentities.get(path) ?? null;
       const cols = this.db
@@ -3605,9 +3613,11 @@ export class BoardDb {
         )
         .all(path)
         .map((r) => r.v);
-      const people = new Set([...(me ? [me] : []), ...(this.journalAuthors.get(path) ?? []), ...cols]);
+      const seen = new Set([...(me ? [me] : []), ...(this.journalAuthors.get(path) ?? []), ...cols]);
+      // `people`: one entry per person — a roster's aliases fold into its main email (ADR 0064).
+      const { people, names } = resolvePeople(seen, this.repoPeople.get(path) ?? []);
       // `pair`: what a card's claim is compared with — the same person on two machines is two pairs.
-      out[path] = { me, pair: this.localPair, people: [...people].sort() };
+      out[path] = { me, pair: this.localPair, people, names };
     }
     return out;
   }

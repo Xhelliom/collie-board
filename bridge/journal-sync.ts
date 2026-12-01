@@ -22,6 +22,7 @@ import {
   type JournalFailure,
 } from "./git.ts";
 import type { Hlc } from "./journal.ts";
+import { peopleOnDefaultBranch, type Person } from "./people.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 
 export const FETCH_EVERY_MS = 60_000;
@@ -71,6 +72,8 @@ export interface JournalGit {
   forget(repo: string): Promise<void>;
   /** Every line this pair wrote, read back from its own journal ref. */
   own(repo: string, pairId: string): Promise<JournalEntry[]>;
+  /** The repo's `.collie/people.toml` on its default branch (ADR 0064), empty when absent. */
+  people(repo: string): Promise<Person[]>;
 }
 
 const realGit: JournalGit = {
@@ -80,6 +83,7 @@ const realGit: JournalGit = {
   remotes: (repo) => gitRemotes(repo),
   forget: (repo) => forgetJournal(repo),
   own: (repo, pairId) => ownJournal(repo, pairId),
+  people: (repo) => peopleOnDefaultBranch(repo),
 };
 
 /** repo → its sync state. Module-level so the routes read it without wiring through server.ts. */
@@ -173,6 +177,7 @@ export class JournalSync {
       }
       if (r.rewritten) return { ok: false, error: "the remote's collie-board branch was rewritten — resend this pair's journal (project settings) before launching" };
       if (r.entries.length > 0) this.db.applyJournal(repo, r.entries, this.clock);
+      this.db.setRepoPeople(repo, await this.git.people(repo));
     }
     return { ok: false, error: "the shared board kept moving — the claim could not be pushed, try again" };
   }

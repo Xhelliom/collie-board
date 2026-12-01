@@ -149,7 +149,19 @@ Fields, all optional except `title`:
 
 Any other key is refused, on `POST` and `PATCH` alike: `400 unknown field "description" — did you mean "spec"?` — nothing is written, fix the key and resend. A create with neither `spec` nor `rawInput` succeeds but answers `warnings: ["card has no spec: …"]`: the agent would start with only its title and acceptance.
 
-Read-only, on a shared board (ADR 0048 §5): `createdBy` is the git `user.email` of the pair that created the card — derived by the bridge, never taken from a body (an agent's card too: `origin: agent`, `createdBy` = the machine's owner). `null` on an unshared repo and on cards older than the field. Both travel through the shared journal. `GET /api/cards` and `GET /api/cards/:id` also return `identities`: per shared repo, `{ me, people }` — this pair's `user.email` and every identity the repo knows (journal authors, creators, assignees); an unshared repo is absent.
+Read-only, on a shared board (ADR 0048 §5): `createdBy` is the git `user.email` of the pair that created the card — derived by the bridge, never taken from a body (an agent's card too: `origin: agent`, `createdBy` = the machine's owner). `null` on an unshared repo and on cards older than the field. Both travel through the shared journal. `GET /api/cards` and `GET /api/cards/:id` also return `identities`: per shared repo, `{ me, people }` — this pair's `user.email` and every identity the repo knows (journal authors, creators, assignees); an unshared repo is absent. Each also carries `names`: `{ "<email>": { name, initials } }` for every email seen, and `people` lists one email per person.
+
+Naming the members — a versioned `.collie/people.toml` at the repo root, read from the **default branch's tree** (commit it; a working-copy edit is not read), refreshed on each journal fetch (~1 min):
+
+```toml
+[[people]]
+email = "ana@corp.com"          # the main email: the one `people` lists
+name = "Ana Lima"
+initials = "AL"                 # optional — else computed from the name
+aliases = ["ana@home.net"]      # other git emails of the same person: merged into her
+```
+
+Absent file: nothing changes — every email is named by its local part (`ana@corp.com` → `ana`, `AN`). An entry without `email` is skipped; unparsable TOML counts as absent.
 
 ### `spec`, never `rawInput`
 

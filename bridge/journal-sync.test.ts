@@ -87,6 +87,7 @@ describe("JournalSync — the consumer", () => {
       remotes: async () => ["origin"],
       forget: async () => {},
       own: async () => [],
+      people: async () => [],
     };
     return { calls, git, release };
   };
