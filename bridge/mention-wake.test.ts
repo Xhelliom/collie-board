@@ -45,6 +45,25 @@ test("an agent that answered without its header (scripted) does not rearm the gu
   expect(mentionDue(thread, { upTo: 1, agentOnly: true })).toBeNull();
 });
 
+describe("its own author is never woken", () => {
+  const orch = (id: number, text: string) => ({ ...c(id, "orchestrator", text), mentions: ["orchestrateur"] });
+  test("the orchestrator quoting @orchestrateur in its own bilan", () => {
+    expect(mentionDue([orch(1, "bilan : la fonctionnalité @orchestrateur")], null, "orchestrateur")).toBeNull();
+    const fromPerson = { ...c(2, "person", "@orchestrateur ?"), mentions: ["orchestrateur"] };
+    expect(mentionDue([orch(1, "@orchestrateur"), fromPerson], null, "orchestrateur")?.upTo).toBe(2);
+  });
+  test("a card's agent writing @agent on its own card; another card's agent still wakes it", () => {
+    const own = { ...c(1, "agent", "@agent noté", null), agentCard: "k1", agentTitle: "K1" };
+    expect(mentionDue([own], null, "agent", {}, "k1")).toBeNull();
+    expect(mentionDue([{ ...own, agentCard: "k2", agentTitle: "K2" }], null, "agent", {}, "k1")?.from).toBe("l'agent de « K2 »");
+  });
+  test("the notice names the author: profile name, the orchestrator, the agent", () => {
+    const names = { "alice@x.io": { name: "Alice Martin", initials: "AM", email: "alice@x.io" } };
+    expect(mentionDue([c(1, "person", "@agent")], null, "agent", names)?.from).toBe("Alice Martin");
+    expect(mentionDue([c(1, "orchestrator", "@agent")], null)?.from).toBe("l'orchestrateur");
+  });
+});
+
 describe("mentionDelivery", () => {
   test("an agent at rest is told now", () => {
     expect(mentionDelivery({ open: true, held: false, status: "idle" })).toBe("send");
