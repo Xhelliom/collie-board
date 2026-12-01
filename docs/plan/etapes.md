@@ -568,3 +568,54 @@ Voir qui fait quoi sur un board partagé et se parler sur les cartes : pastilles
   - [x] un commentaire d un agent contenant @agent sur sa propre carte ne le réveille pas
   - [x] la notice dit qui a écrit (nom de profil, ou l orchestrateur / l agent)
   - [x] test bun
+
+### Lot — Fil · façon messagerie (launched)
+
+- **Fil : un vrai chat (bulles façon messagerie, style Collie Board)** — done
+
+  Retour opérateur (01/12, capture « fil-avant.png » publiée sur la carte) : le fil fait « carte dans carte » — dans la feuille « Fil » il y a encore un cadre Card avec son titre « Fil 1 », puis des messages en liste. Il doit se lire comme une messagerie (WhatsApp / iMessage), aux couleurs et composants de Collie Board. Le même composant sert au fil de carte et au fil du projet (onglet et feuille). Réutiliser les composants de chat existants web/src/components/ui/chat/ (ChatMessageList, ChatInput, SendButton) au lieu d’en écrire d’autres.
+  - Pas de cadre ni de titre interne dans la feuille / l’onglet : le fil occupe toute la place, la saisie est collée en bas (au-dessus du clavier sur téléphone).
+  - Bulles : les miennes à droite, couleur d’accent du thème ; celles des autres à gauche, fond neutre, avec pastille (photo/initiales) et nom au premier message d’une série. Messages consécutifs d’une même personne regroupés (pas de pastille ni de nom répétés). Heure discrète dans la bulle. Séparateurs de jour (« Aujourd’hui », « Hier », date).
+  - Agent et orchestrateur : bulles à gauche avec leur marque (icône et libellé « Agent » / « Orchestrateur ») pour qu’on ne les confonde pas avec un collègue.
+  - Défilement : ouvert en bas sur le dernier message, reste en bas quand un message arrive si on y était.
+  - Mentions : un @ est rendu comme une puce avec le nom du membre (profil / people.toml), jamais la partie brute d’un email — la capture montre « @281423231+Pipo-fmry » (email noreply GitHub) : l’autocomplétion doit insérer le nom, et l’affichage résoudre un ancien @email en nom.
+  - Clair et sombre, largeur téléphone sans défilement horizontal.
+  Recette avec captures (téléphone, sombre). Fragment bump patch.
+
+  - [x] plus de cadre ni de titre interne dans la feuille Fil
+  - [x] mes messages à droite en couleur d accent, ceux des autres à gauche avec pastille et nom au premier d une série
+  - [x] agent et orchestrateur reconnaissables
+  - [x] les mentions s affichent avec le nom du membre, jamais un email brut
+  - [x] même composant pour le fil de carte et le fil du projet, composants ui/chat réutilisés
+
+### Lot — Fil · icône orchestrateur et synchro visible (planned)
+
+- **Fil : montrer que le partage passe par git (états et dernière synchro)** — backlog
+  - after: Fil : un vrai chat (bulles façon messagerie, style Collie Board)
+
+  Décision opérateur (01/12) : les fils restent sur le journal git partagé (ADR 0048), pas de canal direct (l’appairage est entre les machines de l’opérateur, pas avec des collègues) ni de serveur. Il faut le rendre visible. Sur un dépôt partagé seulement :
+  - Sous chacun de MES messages, un état discret : « envoyé » tant que la ligne n’est pas poussée sur la branche collie-board, puis « partagé » une fois poussée (lire l’outbox / le dernier push du journal — voir le code du journal partagé, bridge/). Échec de push : « pas encore partagé, nouvel essai » sans alarmer.
+  - En tête du fil (onglet et feuille) une ligne discrète : « Synchro il y a 40 s · les collègues le voient sous ~1 min », lue des horodatages de dernier fetch/push que le bridge connaît déjà (les exposer en lecture si besoin, via le snapshot ou la route du fil — aucun nouveau poll).
+  - Rien sur un dépôt non partagé.
+  Noter dans skills/collie-board/SKILL.md la latence (~1 min) pour les agents. Recette. Fragment bump patch.
+
+  - [ ] mes messages montrent envoyé puis partagé
+  - [ ] en-tête du fil : dernière synchro et délai attendu
+  - [ ] rien de tout cela sur un dépôt non partagé
+  - [ ] aucun nouveau poll
+- **En-tête : l’orchestrateur en icône à côté du fil, sur tous les onglets** — backlog
+  - after: Fil : un vrai chat (bulles façon messagerie, style Collie Board)
+
+  Décision opérateur (01/12). Aujourd’hui : la bulle du fil (ProjectThreadButton, web/src/components/project-thread.tsx) est dans RepoTitle (web/src/components/board-tabs.tsx) donc sur toutes les vues ; l’orchestrateur n’existe que dans l’onglet Projet (web/src/routes/project.tsx : bouton texte « Orchestrateur » + StatusSignal dans rightTrail, lg:hidden, qui ouvre un BottomSheet ; et sur grand écran un <aside> redimensionnable toujours ouvert) et ses données ne viennent que du loader de Projet.
+  À faire :
+  1) Une icône orchestrateur dans RepoTitle à côté de la bulle, sur toutes les vues du projet : animée quand il travaille (le signal actuel), grisée s’il est arrêté. Supprimer le bouton texte « Orchestrateur » de l’en-tête de Projet.
+  2) Hors onglet Projet, et sur téléphone partout : un appui ouvre la conversation dans une feuille (BottomSheet/SideSheet existants), chargée à l’ouverture (GET /api/orchestrator?repo=… et ses entrées, comme le fait le loader de Projet). L’état travaille/arrêté de l’icône se lit sur le tick existant (addTickPull, web/src/lib/tick.ts) — aucun nouveau poll (règle du dépôt). Arrêté : la feuille propose « Démarrer l’orchestrateur ».
+  3) Onglet Projet sur grand écran : l’aside reste docké ; l’icône le masque / l’affiche, choix retenu par machine (localStorage avec try/catch).
+  4) Un seul composant (OrchestratorPanel) pour l’aside et la feuille.
+  Recette avec captures téléphone et PC. Fragment bump minor.
+
+  - [ ] icône orchestrateur à côté de la bulle sur toutes les vues du projet, animée quand il travaille
+  - [ ] hors Projet et sur téléphone, elle ouvre la conversation en feuille sans quitter la vue
+  - [ ] sur Projet grand écran, elle masque ou affiche le panneau latéral, choix retenu
+  - [ ] plus de bouton texte Orchestrateur
+  - [ ] aucun nouveau poll
