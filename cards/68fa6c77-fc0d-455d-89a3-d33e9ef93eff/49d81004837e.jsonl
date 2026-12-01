@@ -3,3 +3,6 @@
 {"v":1,"hlc":"1796149756185.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Photo de membre dans .collie/people.toml","status":"backlog"},"ts":1796149749773}}
 {"v":1,"hlc":"1796149756187.0003.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"45d2fa9c-2d18-4cab-adcd-0a58c7f4dd80"}}
 {"v":1,"hlc":"1796149759393.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796149762828.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/photo-de-membre-dans-collie-people-toml"}}
+{"v":1,"hlc":"1796149762828.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796149762828.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796149762242}}

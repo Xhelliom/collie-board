@@ -3,3 +3,6 @@
 {"v":1,"hlc":"1796149756180.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Fil du projet : un onglet « Fil » dans la vue Projet","status":"backlog"},"ts":1796149749695}}
 {"v":1,"hlc":"1796149756187.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"45d2fa9c-2d18-4cab-adcd-0a58c7f4dd80"}}
 {"v":1,"hlc":"1796149756169.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796149760954.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/fil-du-projet-un-onglet-fil-dans-la-vue-projet"}}
+{"v":1,"hlc":"1796149760955.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796149760955.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796149760383}}
