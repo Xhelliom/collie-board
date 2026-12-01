@@ -9,6 +9,17 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.369.0] - 2026-12-01
+
+### Added
+
+- `@prénom` dans un commentaire notifie le collègue sur son board ; la notif se retire à l'ouverture de la carte. (9f960da)
+- Autocomplétion des membres de `.collie/people.toml` après `@` dans le fil. (9f960da)
+
+### Changed
+
+- Les membres du roster comptent parmi les identités du dépôt, même sans activité. (9f960da)
+
 ## [0.368.1] - 2026-12-01
 
 ### Added
