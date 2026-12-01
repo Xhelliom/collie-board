@@ -2,3 +2,4 @@
 {"v":1,"hlc":"1796142594387.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"phase_id":"acfdf136-f5fc-4edd-bcb5-d681b0b84a92"}}
 {"v":1,"hlc":"1796142594387.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Fil et mentions pour les agents et l'orchestrateur (MCP + skill)","status":"backlog"},"ts":1796142587361}}
 {"v":1,"hlc":"1796142594388.0003.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"948fe547-80d9-4cbf-9c4f-3656acb7cc27"}}
+{"v":1,"hlc":"1796142598104.0004.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"depends_on":"fdf571d6-6377-4919-842b-502067344e82"}}
