@@ -9,6 +9,17 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.373.3] - 2026-12-01
+
+### Changed
+
+- Le fil (carte, onglet et feuille du projet) se lit comme une messagerie : bulles, les miennes à droite, séries regroupées, heure, séparateurs de jour, saisie collée en bas. (d05b384)
+- Plus de cadre ni de titre « Fil » dans la feuille et l'onglet du fil du projet. (d05b384)
+
+### Fixed
+
+- Une mention s'affiche avec le nom du membre, jamais un email ; l'autocomplétion insère un nom (nom complet accolé si le prénom est partagé). (d05b384)
+
 ## [0.373.2] - 2026-12-01
 
 ### Fixed
