@@ -46,9 +46,11 @@ export interface RepoSync {
    */
   rewritten: boolean;
   error: string | null;
+  /** When a fetch or a push last got through — « Synchro il y a 40 s ». */
+  syncedAt: number | null;
 }
 
-const fresh = (): RepoSync => ({ busy: false, lastFetch: -Infinity, lastSend: -Infinity, refetch: false, offline: false, readOnly: null, rewritten: false, error: null });
+const fresh = (): RepoSync => ({ busy: false, lastFetch: -Infinity, lastSend: -Infinity, refetch: false, offline: false, readOnly: null, rewritten: false, error: null, syncedAt: null });
 
 /**
  * What a repo's tick does: nothing, a send, or a fetch then a send. Pure, so the throttle is tested
@@ -97,6 +99,17 @@ export function journalStatus(
   if (!db.repoShare(path)) return null;
   const s = states.get(path) ?? fresh();
   return { unsent: db.journalUnsent(path), readOnly: s.readOnly, offline: s.offline, rewritten: s.rewritten, error: s.error };
+}
+
+/**
+ * A thread's share state, or null when the repo is not shared (the thread shows nothing then):
+ * `pending` the `ts` of its lines still in the outbox (« envoyé », the rest is « partagé »),
+ * `retrying` when the last git operation failed and the next tick tries again.
+ */
+export function threadSync(db: BoardDb, repo: string, entity: string): { syncedAt: number | null; retrying: boolean; pending: number[] } | null {
+  if (!db.repoShare(repo)) return null;
+  const s = states.get(repo);
+  return { syncedAt: s?.syncedAt ?? null, retrying: !!s?.error, pending: db.journalPendingTs(repo, entity) };
 }
 
 /** The running consumer, so the share route reaches its clock and its throttle without wiring through server.ts. */
@@ -274,6 +287,7 @@ export class JournalSync {
       const r = await this.git.receive(repo, remote);
       if (!r.ok) return this.fail(s, r);
       s.offline = false;
+      s.syncedAt = this.now();
       if (r.rewritten) s.rewritten = true;
       // Unshared while the fetch was out: what it brought is no longer this repo's to apply.
       if (this.db.repoShare(repo) !== remote) return;
@@ -308,6 +322,7 @@ export class JournalSync {
       return false;
     }
     if (outbox.length > 0) this.db.dropJournalOutbox(repo, outbox.at(-1)!.seq);
+    s.syncedAt = this.now();
     s.offline = false;
     s.readOnly = null;
     if (own) s.rewritten = false;

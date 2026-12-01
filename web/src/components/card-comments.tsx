@@ -7,7 +7,7 @@ import { ChatInput } from "@/components/ui/chat/chat-input";
 import { ChatMessageList } from "@/components/ui/chat/chat-message-list";
 import { SendButton } from "@/components/ui/chat/send-button";
 import { useT } from "@/i18n";
-import { cardPath, fetchComments, postComment, type CardComment } from "@/lib/board";
+import { cardPath, fetchComments, postComment, type CardComment, type ThreadSync } from "@/lib/board";
 import { useThreadOnScreen } from "@/lib/unread";
 import { addTickPull } from "@/lib/tick";
 import { mainEmail, useIdentities, type RepoIdentities } from "@/lib/identities";
@@ -108,6 +108,12 @@ export function messageParts(
   });
 }
 
+/** How long ago, in the unit a reader takes in at a glance: « 40 s », « 3 min », « 2 h ». Pure. */
+export function agoShort(ts: number, now: number): string {
+  const s = Math.max(0, Math.round((now - ts) / 1000));
+  return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h`;
+}
+
 const dayKey = (ts: number) => new Date(ts).toDateString();
 const SERIES_MS = 10 * 60_000;
 
@@ -121,6 +127,11 @@ export function CardComments({ thread, repoPath, version = 0, cards, poll = fals
   const t = useT();
   const ids = useIdentities()[repoPath ?? ""];
   const [items, setItems] = useState<CardComment[]>([]);
+  const [sync, setSync] = useState<ThreadSync | undefined>();
+  const load = (r: { comments: CardComment[]; sync?: ThreadSync }) => {
+    setItems(r.comments);
+    setSync(r.sync);
+  };
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [caret, setCaret] = useState(0);
@@ -137,21 +148,24 @@ export function CardComments({ thread, repoPath, version = 0, cards, poll = fals
   useEffect(() => {
     const ctl = new AbortController();
     fetchComments(thread, ctl.signal).then(
-      (r) => setItems(r.comments),
+      load,
       () => {}, // an older bridge: the thread stays empty
     );
     return () => ctl.abort();
   }, [thread, version]);
   // Each poll tick re-reads it, inside the tick's commit (lib/tick.ts); a failed read keeps what shows.
-  useEffect(() => (poll ? addTickPull(() => fetchComments(thread).then((r) => () => setItems(r.comments), () => undefined)) : undefined), [thread, poll]);
+  // A shared repo's thread rides the tick too, so « envoyé » turns « partagé » and the sync age moves.
+  const pull = poll || !!sync;
+  useEffect(() => (pull ? addTickPull(() => fetchComments(thread).then((r) => () => load(r), () => undefined)) : undefined), [thread, pull]);
 
   const send = async () => {
     const text = draft.trim();
     if (!text || busy) return;
     setBusy(true);
     try {
-      const { comment } = await postComment(thread, text);
+      const { comment, sync: after } = await postComment(thread, text);
       if (comment) setItems((prev) => [...prev, comment]);
+      setSync(after);
       setDraft("");
     } catch (e) {
       setStatus((e as Error).message, "error", null);
@@ -185,8 +199,16 @@ export function CardComments({ thread, repoPath, version = 0, cards, poll = fals
     return email && ids ? personOf(email, ids, t("people.me")).name : handle.split("@")[0]!;
   };
 
+  const pending = new Set(sync?.pending);
+  const state = (c: CardComment) => (!pending.has(c.ts) ? t("comments.shared") : sync!.retrying ? t("comments.retrying") : t("comments.sent"));
+
   return (
     <div className={cn("flex min-h-0 w-full flex-col", !compact && "h-full")}>
+      {sync && (
+        <p className="shrink-0 px-1 pt-1 text-center text-xs text-muted-foreground" data-testid="thread-sync">
+          {sync.syncedAt === null ? t("comments.syncPending") : t("comments.syncedAgo", { ago: agoShort(sync.syncedAt, Date.now()) })}
+        </p>
+      )}
       <div className="min-h-0 flex-1">
         <ChatMessageList dep={items.length} className={cn("px-1 py-2", compact && "max-h-[60dvh]")} data-vaul-no-drag>
           {items.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">{t("comments.empty")}</p>}
@@ -244,6 +266,7 @@ export function CardComments({ thread, repoPath, version = 0, cards, poll = fals
                           </time>
                         </p>
                       </div>
+                      {me && sync && <span className="mt-0.5 px-1 text-[11px] text-muted-foreground">{state(c)}</span>}
                     </div>
                   </li>
                 </Fragment>

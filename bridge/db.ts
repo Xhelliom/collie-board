@@ -3721,6 +3721,14 @@ export class BoardDb {
     return this.db.query<{ n: number }, [string]>("SELECT COUNT(*) AS n FROM journal_outbox WHERE repo_path = ?").get(repoPath)!.n;
   }
 
+  /** The `ts` of an entity's comments still waiting to be pushed — a thread's « envoyé », not yet « partagé ». */
+  journalPendingTs(repoPath: string, entity: string): number[] {
+    return this.db
+      .query<{ ts: number }, [string, string]>(`SELECT json_extract(fields, '$.ts') AS ts FROM journal_outbox WHERE repo_path = ? AND entity = ? AND (type = '${PROJECT_COMMENT_EVENT}' OR json_extract(fields, '$.type') = 'card.comment')`)
+      .all(repoPath, entity)
+      .map((r) => r.ts);
+  }
+
   /** Drop the outbox rows a push carried; a write made during the push has a later seq and stays. */
   dropJournalOutbox(repoPath: string, upToSeq: number): void {
     this.db.query("DELETE FROM journal_outbox WHERE repo_path = ? AND seq <= ?").run(repoPath, upToSeq);

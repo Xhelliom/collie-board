@@ -10,6 +10,7 @@ import { writerOf } from "./held.ts";
 import type { PersonName } from "./people.ts";
 import { PROJECT_COMMENT_EVENT, projectThreadKey } from "./db.ts";
 import { repoPathOf } from "./paths.ts";
+import { threadSync } from "./journal-sync.ts";
 
 export const COMMENT_EVENT = "card.comment";
 export const MAX_COMMENT_CHARS = 4000;
@@ -144,6 +145,11 @@ export async function handleCommentRoute(
   const denied = ctx.guard(req.method === "GET" ? "read" : "write");
   if (denied) return denied;
   let key: string, type: string, repo: string | null;
+  // Only on a shared repo: where its lines stand on the way to the remote (ADR 0048).
+  const shared = () => {
+    const sync = repo && threadSync(ctx.db, repo, m ? `cards/${key}` : "project");
+    return sync ? { sync } : {};
+  };
   if (m) {
     const card = ctx.db.getCard(decodeURIComponent(m[1]!));
     if (!card) return ctx.text("no such card", 404);
@@ -159,7 +165,7 @@ export async function handleCommentRoute(
       readAt.set(key, Date.now());
       ctx.db.markThreadRead(key);
     }
-    return ctx.json({ comments: threadOf(ctx.db.listEventsOf(key, [type])) });
+    return ctx.json({ comments: threadOf(ctx.db.listEventsOf(key, [type])), ...shared() });
   }
 
   let body: unknown;
@@ -188,5 +194,5 @@ export async function handleCommentRoute(
   const payload = { by: by || null, as, text, mentions, ...(scripted ? { scripted: true } : {}), ...(ownCard ? { agentCard: ownCard.id, agentTitle: ownCard.title } : {}) };
   ctx.db.recordEvent(key, type, payload);
   const mine = ctx.db.listEventsOf(key, [type]).at(-1);
-  return ctx.json({ comment: mine ? threadOf([mine])[0] : null }, 201);
+  return ctx.json({ comment: mine ? threadOf([mine])[0] : null, ...shared() }, 201);
 }

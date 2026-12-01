@@ -456,6 +456,11 @@ export const card = defineMessages({  // the card's journal (components/card-jou
   "comments.placeholder": { en: "Comment… (@name to mention)", fr: "Commenter… (@nom pour mentionner)" },
   "comments.send": { en: "Send the comment", fr: "Envoyer le commentaire" },
   "comments.mentionList": { en: "Mention a member", fr: "Mentionner un membre" },
+  "comments.sent": { en: "sent", fr: "envoyé" },
+  "comments.shared": { en: "shared", fr: "partagé" },
+  "comments.retrying": { en: "not shared yet, trying again", fr: "pas encore partagé, nouvel essai" },
+  "comments.syncedAgo": { en: "Synced {ago} ago · colleagues see it within ~1 min", fr: "Synchro il y a {ago} · les collègues le voient sous ~1 min" },
+  "comments.syncPending": { en: "Not synced yet · colleagues see it within ~1 min", fr: "Pas encore synchronisé · les collègues le voient sous ~1 min" },
   "journal.deliverableDeleted": { en: "Deliverable {name} deleted", fr: "Livrable supprimé : {name}" },
   // the card's page, in panels (routes/card.tsx)
   "fiche.actions": { en: "Actions", fr: "Actions" },
