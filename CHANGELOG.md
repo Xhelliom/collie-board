@@ -9,6 +9,12 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.374.3] - 2026-12-01
+
+### Fixed
+
+- Un push refusé « remote rejected (failed) » sans règle nommée est réessayé une fois après 5 s (carte, fusion, export du plan) (88dfbd0)
+
 ## [0.374.2] - 2026-12-01
 
 ### Changed
