@@ -3,3 +3,7 @@
 {"v":1,"hlc":"1796149756183.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Fil du projet pour les agents et l'orchestrateur (MCP + skill)","status":"backlog"},"ts":1796149749746}}
 {"v":1,"hlc":"1796149756187.0002.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"45d2fa9c-2d18-4cab-adcd-0a58c7f4dd80"}}
 {"v":1,"hlc":"1796151364448.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796151368626.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/fil-du-projet-pour-les-agents-et-l-orchestrateur"}}
+{"v":1,"hlc":"1796151368626.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796151368626.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796151367335}}
+{"v":1,"hlc":"1796151370490.0006.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":2507},"ts":1796151370339}}
