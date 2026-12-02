@@ -57,9 +57,10 @@ async function download(name: string): Promise<void> {
     if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
     state.total = Number(res.headers.get("content-length")) || 0;
     const sink = Bun.file(part).writer();
-    for await (const chunk of res.body) {
-      sink.write(chunk);
-      state.got += chunk.length;
+    const reader = res.body.getReader();
+    for (let r = await reader.read(); !r.done; r = await reader.read()) {
+      sink.write(r.value);
+      state.got += r.value.length;
     }
     await sink.end();
     await rename(part, join(OWN_DIR, `ggml-${name}.bin`));
