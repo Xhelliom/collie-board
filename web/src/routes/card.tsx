@@ -7,7 +7,6 @@ import {
   ArrowDown,
   ArrowUp,
   Bug,
-  ChevronDown,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -32,7 +31,9 @@ import {
   Trash2,
   Unlink,
   Zap,
+  CircleHelp,
 } from "lucide-react";
+import { useHelp } from "@/components/help-control";
 
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api";
@@ -175,6 +176,7 @@ export function CardRoute() {
   const [finishing, setFinishing] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const help = useHelp();
   const [confirmRework, setConfirmRework] = useState(false);
   /** Is the copilot correction box open — see the Rework section. */
   const [refining, setRefining] = useState(false);
@@ -1311,12 +1313,12 @@ export function CardRoute() {
           <>
             {card.session && <HeldControl cardId={card.id} held={!!card.held} className="max-sm:hidden" />}
             <PinToggle target={{ cardId: card.id }} name={card.title} className="size-9" />
-            <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={() => setMenuOpen(true)} aria-label={t("fiche.actions")}>
-              <EllipsisVertical className="size-4 sm:hidden" />
-              <span className="hidden sm:inline">{t("fiche.actions")}</span>
-              <ChevronDown className="hidden size-3.5 sm:block" />
-            </Button>
           </>
+        }
+        more={
+          <Button variant="outline" size="sm" className="h-9" onClick={() => setMenuOpen(true)} aria-label={t("fiche.actions")}>
+            <EllipsisVertical className="size-4" />
+          </Button>
         }
       >
         <nav aria-label={t("fiche.crumbCards")} className="flex min-w-0 flex-1 items-center gap-1.5 text-sm text-muted-foreground">
@@ -1417,10 +1419,19 @@ export function CardRoute() {
               <Section label={t("fiche.move")}>{moveButtons}</Section>
             </div>
           )}
+          <ActionRow
+            icon={<CircleHelp className="size-4 shrink-0 text-muted-foreground" />}
+            label={help.label}
+            onClick={() => {
+              setMenuOpen(false);
+              help.open();
+            }}
+          />
         </div>
         <DangerZone cardId={card.id} onDelete={remove} />
       </BottomSheet>
 
+      {help.sheet}
       <CardEditor card={card} open={editing} onClose={() => setEditing(false)} onSave={save} />
     </div>
   );

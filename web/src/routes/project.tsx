@@ -512,27 +512,25 @@ export function ProjectRoute() {
             }
           />
         }
-        rightTrail={
-          <>
-            {repo && (
-              <ProjectOpen
-                repo={repo}
-                actions={
-                  <>
-                    <MigrateAllHc repo={repo} />
-                    {/* On a phone the pin and the machine join the menu: the header keeps the project, the
-                        orchestrator and the bell. */}
-                    <PinMenuItem target={{ repoPath: repo }} name={repoName(repo)} className="sm:hidden" />
-                    <span className="flex flex-col sm:hidden">
-                      <MachineSwitcher variant="menu" />
-                    </span>
-                  </>
-                }
-              />
-            )}
-            {repo && <PinToggle target={{ repoPath: repo }} name={repoName(repo)} className="size-9 max-sm:hidden" />}
-          </>
+        more={
+          repo ? (
+            <ProjectOpen
+              repo={repo}
+              actions={
+                <>
+                  <MigrateAllHc repo={repo} />
+                  {/* On a phone the pin and the machine join the menu: the header keeps the project, the
+                      orchestrator and the bell. */}
+                  <PinMenuItem target={{ repoPath: repo }} name={repoName(repo)} className="sm:hidden" />
+                  <span className="flex flex-col sm:hidden">
+                    <MachineSwitcher variant="menu" />
+                  </span>
+                </>
+              }
+            />
+          ) : undefined
         }
+        rightTrail={repo && <PinToggle target={{ repoPath: repo }} name={repoName(repo)} className="size-9 max-sm:hidden" />}
       />
       <BoardTabs counts={{ recette }} />
       <h1 className="sr-only">{t("project.title")}</h1>

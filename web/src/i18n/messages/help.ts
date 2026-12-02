@@ -3,7 +3,7 @@ import { defineMessages } from "../define";
 // The « Aide » agent (ADR 0066): a conversation that answers usage questions from the guide.
 export const help = defineMessages({
   "aide.menu": { en: "Help", fr: "Aide" },
-  "aide.more": { en: "Help menu", fr: "Menu d'aide" },
+  "aide.more": { en: "More actions", fr: "Plus d'actions" },
   "aide.title": { en: "Help", fr: "Aide" },
   "aide.intro": {
     en: "A light agent that has read the usage guide answers your questions about the app, and tells you where to tap. It changes nothing. It stops by itself after 30 min of silence.",

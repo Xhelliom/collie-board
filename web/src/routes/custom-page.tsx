@@ -4,7 +4,7 @@ import { Maximize2, ShieldCheck, Star, X } from "lucide-react";
 
 import { AppHeader } from "@/components/app-header";
 import { BoardTabs, RepoTitle } from "@/components/board-tabs";
-import { MENU_ITEM, MoreActions } from "@/components/project-more";
+import { MENU_ITEM } from "@/components/project-more";
 import { useT } from "@/i18n";
 import { loadRepoScope, repoName } from "@/lib/board";
 import { pageKey, pageUrl, setShowcase, usePageTabs } from "@/lib/docs";
@@ -35,14 +35,13 @@ export function CustomPageRoute() {
     <div className="mx-auto flex min-h-0 w-full max-w-screen-sm flex-1 flex-col lg:max-w-none">
       <AppHeader
         children={<RepoTitle repos={repo ? [{ path: repo, name: repoName(repo) }] : []} subtitle={card ? name.replace(/\.html?$/i, "") : name} />}
-        rightTrail={
+        menuLabel={t("docs.pages.more")}
+        menu={
           listing?.tabs.includes(key) && (
-            <MoreActions label={t("docs.pages.more")}>
-              <button type="button" role="menuitem" onClick={() => void pin()} className={MENU_ITEM}>
-                <Star className={cn("size-4", pinned && "fill-primary text-primary")} aria-hidden="true" />
-                {t(pinned ? "docs.pages.showcaseUnset" : "docs.pages.showcaseSet")}
-              </button>
-            </MoreActions>
+            <button type="button" role="menuitem" onClick={() => void pin()} className={MENU_ITEM}>
+              <Star className={cn("size-4", pinned && "fill-primary text-primary")} aria-hidden="true" />
+              {t(pinned ? "docs.pages.showcaseUnset" : "docs.pages.showcaseSet")}
+            </button>
           )
         }
       />
