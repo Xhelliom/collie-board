@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Download, Loader2, Mic, Trash2 } from "lucide-react";
 
+import { Switch } from "@/components/ui/switch";
+
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useT } from "@/i18n";
@@ -18,6 +20,57 @@ interface Model {
   progress: number | null;
 }
 const POLL_MS = 1500;
+interface OpenAi {
+  enabled: boolean;
+  keyConfigured: boolean;
+}
+
+// The OpenAI streaming engine: off by default, the key is write-only (the bridge never sends it back).
+function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
+  const t = useT();
+  const [state, setState] = useState<OpenAi | null>(null);
+  const [key, setKey] = useState("");
+  const [error, setError] = useState(false);
+  useEffect(() => void apiRequest<OpenAi>("/api/transcribe/openai").then(setState, () => setError(true)), []);
+  const save = (body: { enabled?: boolean; key?: string | null }) =>
+    apiRequest<OpenAi>("/api/transcribe/openai", { method: "POST", body: JSON.stringify(body) }).then(
+      (r) => (setState(r), setKey(""), setError(false)),
+      () => setError(true),
+    );
+  if (!state) return null;
+  return (
+    <div className="space-y-2 border-t p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 text-sm">
+          <div className="font-medium">{t("settings.dictation.openai")}</div>
+          <p className="text-muted-foreground">{t("settings.dictation.openaiHint")}</p>
+        </div>
+        <Switch checked={state.enabled} disabled={readOnly} onCheckedChange={(enabled) => void save({ enabled })} aria-label={t("settings.dictation.openai")} />
+      </div>
+      <div className="flex items-center gap-2">
+        <input
+          type="password"
+          autoComplete="off"
+          value={key}
+          disabled={readOnly}
+          onChange={(e) => setKey(e.target.value)}
+          placeholder={state.keyConfigured ? t("settings.dictation.keyConfigured") : t("settings.dictation.keyLabel")}
+          aria-label={t("settings.dictation.keyLabel")}
+          className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
+        />
+        <Button size="sm" variant="outline" disabled={readOnly || !key.trim()} onClick={() => void save({ key })}>
+          {t("settings.dictation.keySave")}
+        </Button>
+        {state.keyConfigured && (
+          <Button size="sm" variant="outline" disabled={readOnly} onClick={() => void save({ key: null })}>
+            {t("settings.dictation.keyClear")}
+          </Button>
+        )}
+      </div>
+      {error && <p className="text-sm text-destructive">{t("settings.dictation.failed")}</p>}
+    </div>
+  );
+}
 
 export function DictationControl({ device }: { device: DeviceAuth | undefined }) {
   const t = useT();
@@ -82,6 +135,7 @@ export function DictationControl({ device }: { device: DeviceAuth | undefined })
           </li>
         ))}
       </ul>
+      <OpenAiBlock readOnly={readOnly} />
     </Card>
   );
 }
