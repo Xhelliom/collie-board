@@ -5,8 +5,9 @@ import { Switch } from "@/components/ui/switch";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useT } from "@/i18n";
+import { getLocale, useT } from "@/i18n";
 import { apiRequest } from "@/lib/api";
+import { PAUSE_CHOICES, setDictationPrefs, STOP_CHOICES, useDictationPrefs } from "@/lib/dictation-vad";
 import { setSpeechPrefs, useSpeechPrefs } from "@/lib/speak";
 import { isReadOnly, type DeviceAuth } from "@/lib/types";
 
@@ -110,6 +111,33 @@ function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
   );
 }
 
+// The two silence delays, per device.
+function DelaysBlock() {
+  const t = useT();
+  const prefs = useDictationPrefs();
+  return (
+    <div className="space-y-3 border-t p-4">
+      {(
+        [
+          ["pause", "settings.dictation.pause", PAUSE_CHOICES],
+          ["stop", "settings.dictation.stopAfter", STOP_CHOICES],
+        ] as const
+      ).map(([k, label, choices]) => (
+        <label key={k} className="flex items-center justify-between gap-3 text-sm">
+          <span>{t(label)}</span>
+          <select value={prefs[k]} onChange={(e) => setDictationPrefs({ [k]: Number(e.target.value) })} className="h-9 rounded-md border bg-background px-3 text-sm">
+            {choices.map((n) => (
+              <option key={n} value={n}>
+                {t("settings.dictation.seconds", { n: n.toLocaleString(getLocale()) })}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 export function DictationControl({ device }: { device: DeviceAuth | undefined }) {
   const t = useT();
   const [models, setModels] = useState<Model[] | null>(null);
@@ -173,6 +201,7 @@ export function DictationControl({ device }: { device: DeviceAuth | undefined })
           </li>
         ))}
       </ul>
+      <DelaysBlock />
       <OpenAiBlock readOnly={readOnly} />
     </Card>
   );
