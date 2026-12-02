@@ -2,3 +2,6 @@
 {"v":1,"hlc":"1796223012668.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Skill : orienter un utilisateur vers la dictée et la lecture","status":"backlog"},"ts":1796223012062}}
 {"v":1,"hlc":"1796223012669.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"e3c3b734-5da1-4380-b488-27e06e688690"}}
 {"v":1,"hlc":"1796223012669.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"phase_id":"f0ad28f0-9cd8-4db0-ae17-d9425eb13cfa"}}
+{"v":1,"hlc":"1796223248016.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":null}}
+{"v":1,"hlc":"1796223248016.0002.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"archived"}}
+{"v":1,"hlc":"1796223248017.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"archived","reason":"manual"},"ts":1796223244739}}
