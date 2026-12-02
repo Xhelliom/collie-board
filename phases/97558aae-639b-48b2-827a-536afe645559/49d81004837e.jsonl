@@ -1,1 +1,2 @@
 {"v":1,"hlc":"1796235464948.0000.49d81004837e","type":"phase.set","by":"stephane.wetterwald@gmail.com","fields":{"name":"Reprise autonome fiable","goal":"Les arrêts passagers (pane disparu, coupure réseau au push) se reprennent seuls au lieu d'attendre l'opérateur.","position":66,"roadmap_item_id":null,"closed_at":null,"closed_note":"","template_id":null,"pipeline_id":null,"created_at":1796235462474}}
+{"v":1,"hlc":"1796241739587.0000.49d81004837e","type":"phase.set","by":"stephane.wetterwald@gmail.com","fields":{"closed_at":1796241738308}}
