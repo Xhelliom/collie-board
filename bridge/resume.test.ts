@@ -10,6 +10,7 @@ import { DEFAULT_BUDGET } from "./goal-routes.ts";
 import { LeadSilent } from "./lead.ts";
 import { orchestratorLabel } from "./orchestrator.ts";
 import { MAX_AUTO_RESUMES, mechanicalHalt } from "./resume.ts";
+import { orphanedHalt } from "./run.ts";
 
 describe("mechanicalHalt (ADR 0055)", () => {
   it.each([
@@ -19,12 +20,19 @@ describe("mechanicalHalt (ADR 0055)", () => {
     "PR: the card's checkout has uncommitted work — commit it from the agent's pane first, or it will not be integrated",
     "start failed: herdr is not answering",
     NO_AGENT_REASON,
+    orphanedHalt("r", [], { reviewing: false })!, // its agent's pane is gone
     "gate could not run: timed out after 30 min",
     "PR: pull request create failed: HTTP 502: 502 Bad Gateway (https://api.github.com/graphql)",
     "PR: remote: Internal Server Error\nTo github.com:x/y.git\n ! [remote rejected] board/a -> board/a (Internal Server Error)",
     "PR: To github.com:x/y.git\n ! [remote rejected] board/a -> board/a (failed)",
     "merge direct: remote: 503 Service Unavailable",
     "PR not merged: merge refused: GraphQL: Base branch was modified. Review and try the merge again. (mergePullRequest)",
+    "PR: fatal: unable to access 'https://github.com/x/y.git/': Empty reply from server",
+    "merge direct: fatal: unable to access 'https://github.com/x/y.git/': Could not resolve host: github.com",
+    "PR: ssh: connect to host github.com port 22: Connection timed out\nfatal: Could not read from remote repository.",
+    "lot merge: fatal: unable to access 'https://github.com/x/y.git/': The requested URL returned error: 502",
+    'PR: pull request create failed: Post "https://api.github.com/graphql": net/http: TLS handshake timeout',
+    "PR not merged: merge refused: error connecting to api.github.com",
   ])("lifts %s", (reason) => expect(mechanicalHalt({ reason })).toBe(true));
 
   it("lifts the lead's « blocked outside » verdict", () =>
@@ -41,6 +49,7 @@ describe("mechanicalHalt (ADR 0055)", () => {
     "PR not merged: merge refused: GraphQL: Protected branch rules not configured for this branch / base branch policy prohibits the merge (mergePullRequest)",
     "PR not merged: merge refused: GraphQL: At least 1 approving review is required by reviewers with write access. (mergePullRequest)",
     "merge direct: To github.com:x/y.git\n ! [remote rejected] main -> main (protected branch hook declined)\nerror: failed to push some refs",
+    "PR: fatal: unable to access 'https://github.com/x/y.git/': The requested URL returned error: 403",
     "the gate failed (exit 1)", // a red gate: the worker's to fix, then the operator's
     "“a”'s PR was closed without merging — its work is not in the base",
     "",

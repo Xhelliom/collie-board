@@ -5,7 +5,7 @@ import type { BoardDb, BoardEvent, Run } from "./db.ts";
 import { openGoalOf } from "./goal-mode.ts";
 import { EXTERNAL_BLOCK } from "./lead.ts";
 import { findOrchestrator } from "./orchestrator.ts";
-import { heldHalts } from "./run.ts";
+import { heldHalts, PANE_GONE } from "./run.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 
 /** Autonomous resumes per lot; past it, the operator's gesture again. */
@@ -18,6 +18,8 @@ const MECHANICAL = [
   /^(PR|merge direct|lot merge): .*(pre-push|failed to push|hook declined)/is, // a red pre-push hook
   // GitHub's own server failing (5xx, `[remote rejected] … (failed)`): passing. A refusal that is a decision (protected branch, review) names its rule instead.
   /^(PR|merge direct|lot merge): .*(HTTP 5\d\d|\b5\d\d (Bad Gateway|Service Unavailable|Gateway Time-?out)|Internal Server Error|\[remote rejected\][^\n]*\(failed\))/is,
+  // The network dropping under git or gh: passing too. An HTTP 4xx (credentials, access) is not listed.
+  /^(PR not merged|PR|merge direct|lot merge): .*(Empty reply from server|Could not resolve host|Failed to connect to|Connection (timed out|reset|was reset)|Operation timed out|requested URL returned error: 5\d\d|error connecting to api\.github\.com|TLS handshake timeout|i\/o timeout)/is,
   /^(PR not merged|PR|merge direct|lot merge): .*Base branch was modified/is, // two PRs of a lot merged at the same instant: a race
   /uncommitted work/, // the checkout had work not committed
   /^start failed: /, // the start failed
@@ -30,6 +32,8 @@ export function mechanicalHalt(p: { reason?: unknown; leadSilent?: unknown }): b
   const reason = typeof p.reason === "string" ? p.reason : "";
   // The lead's `blocked` verdict: lifted once the operator says the outside cause is dealt with. Before DECISION — the prefix is the board's, not a quote.
   if (reason.startsWith(EXTERNAL_BLOCK)) return true;
+  // The pane vanished (Collie, Herdr or the machine stopped). Before DECISION too: it may name the next role.
+  if (reason.startsWith(PANE_GONE)) return true;
   if (DECISION.test(reason)) return false;
   return p.leadSilent === true || MECHANICAL.some((re) => re.test(reason));
 }

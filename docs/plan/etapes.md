@@ -68,193 +68,28 @@
 - **Après les freins** — validated 2026-12-01, 27 steps
 - **Travailler à plusieurs** — validated 2026-12-02, 20 steps
 - **Une vue Projet qui se lit d'un coup d'œil** — validated 2026-12-02, 3 steps
+- **Dictée vocale** — validated 2026-12-02, 5 steps
+- **Prise en main** — validated 2026-12-02, 3 steps
+- **Zone de saisie façon Claude** — validated 2026-12-02, 2 steps
 
-## Phase 63 — Dictée vocale
+## Phase 66 — Reprise autonome fiable
 
-Un bouton micro dans les champs de saisie : transcription Whisper locale par défaut, OpenAI en streaming en option, texte provisoire en grisé pendant qu on parle.
+Les arrêts passagers (pane disparu, coupure réseau au push) se reprennent seuls au lieu d'attendre l'opérateur.
 
-### Lot — Dictée vocale · micro local puis OpenAI (launched)
+### Lot — Reprise · pane disparu et coupure réseau (launched)
 
-- **Dictée vocale : option OpenAI en streaming** — done
-  - after: Dictée vocale : bouton micro + Whisper local (whisper.cpp)
+- **Reprise autonome : « pane gone » est un arrêt mécanique, pas une décision** — done
 
-  Suite de la carte « bouton micro + Whisper local » (même bouton, même affichage grisé).
+  Constat (sw-to-crew, lot 7784bc81, 2026-11-25) : une carte s'arr\u00EAte avec \u00AB its agent's pane is gone (Collie, Herdr or the machine stopped) while it was working \u2014 relaunch the card \u00BB. L'orchestrateur du d\u00E9p\u00F4t (autonomie + objectif actifs) appelle POST /api/runs/<id>/resume : 403 \u00AB this halt is a decision \u00BB. Or cette raison n'est pas une d\u00E9cision : c'est une panne d'infrastructure, comme \u00AB no agent ever came up in this pane \u00BB, d\u00E9j\u00E0 reconnue.
   
-  Ajouter un second moteur de transcription : OpenAI Realtime transcription en streaming (WebSocket wss://api.openai.com/v1/realtime?intent=transcription, modèle gpt-live-transcribe par défaut — c'est celui qu'utilise le loquivox de l'opérateur, voir xhelliom/loquivox src/loquivox/transcription/openai_realtime_backend.py). Le bridge relaie : le navigateur n'a jamais la clé et ne parle qu'au bridge (CSP connect-src 'self' inchangée). Les deltas de transcription alimentent le texte grisé en direct, le texte « completed » le remplace.
-  
-  Activation : désactivé par défaut. La clé OpenAI se saisit dans les Réglages de Collie Board (champ « Clé OpenAI », en écriture seule : jamais renvoyée au navigateur, l'UI affiche seulement « configurée » + Effacer). Stockée côté bridge dans un fichier de l'état local en 0600, jamais dans le journal partagé ni le dépôt ; la route d'écriture est réservée à l'opérateur (403 à un pane, comme les réglages du dépôt). OPENAI_API_KEY dans l'env reste accepté en secours. Plus un interrupteur dans les Réglages « Dictée : OpenAI en streaming (payant) ». Si OpenAI échoue (clé absente, réseau), repli silencieux sur le moteur local avec un toast court.
-  
-  Comme le copilote, c'est le quota de l'opérateur : jamais activé à la mise à jour d'une install existante.
-  
-  Clé OpenAI (demande de l'opérateur) : elle se saisit dans les Réglages de Collie Board, champ « Clé OpenAI » en écriture seule — jamais renvoyée au navigateur ni à un agent ; l'UI affiche seulement « configurée » + Effacer. Stockée côté bridge dans un fichier de l'état local en 0600, jamais dans le journal partagé ni dans le dépôt. La route d'écriture est réservée à l'opérateur (403 à un pane, comme les réglages du dépôt). OPENAI_API_KEY dans l'env du service reste accepté en secours.
+  \u00C0 faire : bridge/resume.ts \u203A MECHANICAL reconna\u00EEt /^its agent's pane is gone/ (ou la constante qui produit ce texte, \u00E0 importer plut\u00F4t que copier). Test unitaire de mechanicalHalt sur ce texte. Garder la borne MAX_AUTO_RESUMES.
+  Voir aussi la carte b3324030 (erreur r\u00E9seau au push de PR, m\u00EAme famille).
 
-  - [x] Interrupteur dans les Réglages, désactivé par défaut
-  - [x] Avec OpenAI activé, le texte grisé apparaît mot à mot pendant qu on parle
-  - [x] La clé reste côté bridge, jamais envoyée au navigateur
-  - [x] Repli sur Whisper local si OpenAI échoue
-  - [x] Clé OpenAI saisissable dans les Réglages, jamais relue par le navigateur ni par un agent
-- **Dictée vocale : bouton micro + Whisper local (whisper.cpp)** — done
+  - [x] mechanicalHalt rend vrai pour la raison « its agent's pane is gone … »
+  - [x] test unitaire ajouté ; borne MAX_AUTO_RESUMES inchangée
+- **Arrêt sur coupure réseau au push de PR classé « décision » : l'orchestrateur ne peut pas reprendre** — done
 
-  Ajouter la dictée vocale dans les champs de saisie de l'app (web/src/components/ui/chat/chat-input.tsx et web/src/components/composer.tsx — tous ceux qui utilisent ChatInput).
-  
-  Un seul bouton micro. Appui = enregistre (getUserMedia + MediaRecorder ou AudioWorklet en PCM 16 kHz mono), ré-appui ou relâche = fin. Pendant qu'on parle, le texte provisoire s'affiche EN GRISÉ dans le champ (après le texte déjà saisi) ; à la fin il devient du texte normal, éditable, non envoyé automatiquement.
-  
-  Moteur local par défaut, gratuit : whisper.cpp via le binaire `whisper-cli` (le chercher dans PATH, noms whisper-cli / whisper-cpp ; voir comment le dépôt xhelliom/loquivox le fait : src/loquivox/transcription/whispercpp_backend.py). Modèle ggml dans ~/.local/share/collie-board/models/ (réutiliser ~/.local/share/loquivox/models/ s'il y est), modèle par défaut large-v3-turbo (réglable par env COLLIE_BOARD_WHISPER_MODEL). Pour le texte provisoire en local : retranscrire le tampon audio accumulé toutes les ~1,5 s (un seul calcul à la fois, on saute un tick si le précédent tourne), puis une passe finale à la fin.
-  
-  Bridge : nouveau fichier (ex. bridge/transcribe.ts, pas dans server.ts sauf le hook de route) ; l'exécution de whisper-cli passe par le même modèle que bridge/git.ts (argv, jamais de shell) — si la règle « git.ts/gate.ts sont les seuls à exécuter » bloque, écrire l'ADR qui ajoute cette exception. Transport audio : WebSocket same-origin ou POST de morceaux, au choix le plus simple ; respecter checkAccess, la CSP (connect-src 'self') et ajouter si besoin Permissions-Policy microphone=(self). Une route GET dit si la dictée est disponible (binaire + modèle présents) : sinon le bouton n'apparaît pas. Documenter la/les routes dans skills/collie-board/SKILL.md (bridge/skill.test.ts l'exige).
-  
-  Vocabulaire : passer un --prompt « git, pull request, merge, lot, carte, Collie » pour les noms propres. Langue : autodétection.
-  
-  Le bouton doit être prévu pour un second moteur (carte suivante : OpenAI en streaming) — une simple interface côté bridge suffit, pas de framework.
+  Un lot s'arrête sur `PR: fatal: unable to access 'https://github.com/...': Empty reply from server` (coupure réseau passagère au push de la PR, cas réel lot 0.5.24 sw-to-crew, 2026-11-23 23:18 UTC). bridge/resume.ts › mechanicalHalt ne reconnaît pas ce motif → l'orchestrateur en autonomie reçoit 403 « this halt is a decision » alors que ce n'est pas une décision, et le lot reste bloqué jusqu'à l'opérateur. Proposition : ajouter à MECHANICAL les erreurs réseau git/gh (Empty reply from server, Could not resolve host, Connection timed out/reset, Failed to connect, 5xx de GitHub), ou mieux, retenter automatiquement le push/la création de PR avant de halter. Test dans resume.test.ts.
 
-  - [x] Bouton micro dans les champs de saisie, absent si whisper-cli ou le modèle manquent
-  - [x] Texte provisoire grisé pendant la parole, texte normal éditable à la fin, rien envoyé tout seul
-  - [x] Transcription 100 % locale par whisper.cpp, aucune requête réseau sortante
-  - [x] Route(s) documentée(s) dans le skill, tests verts, fragment changes/ présent
-  - [x] Aucun téléchargement automatique : le modèle local se télécharge depuis les Réglages, à la demande
-
-### Lot — Dictée vocale · lecture des réponses (launched)
-
-- **Lire à voix haute une réponse d agent** — done
-  - after: Dictée vocale : option OpenAI en streaming
-
-  Un petit haut-parleur à côté de chaque réponse d'agent (web/src/components/agent-chat.tsx et transcript-view.tsx), comme Claude Desktop : appui = lecture, ré-appui = stop. Une seule lecture à la fois.
-  
-  Texte lu = version « pour l'oreille », jamais le markdown brut :
-  1. Toujours, sans appel réseau (fonction pure, testée) : les blocs de code deviennent « (bloc de code) », le code en ligne court est gardé, les chemins de fichiers longs → leur nom seul, les ids/hash/UUID et URL sont retirés (un lien garde son texte), tableaux → « (tableau) », listes et titres lus comme des phrases, emojis retirés.
-  2. Option « Résumer pour l'oral » (Réglages, section Dictée et voix, désactivée par défaut) : si la clé OpenAI est configurée (carte « option OpenAI en streaming »), un petit modèle réécrit la réponse en 2-4 phrases parlées avant lecture.
-  
-  Voix : par défaut speechSynthesis du navigateur (gratuit, sur l'appareil, voix fr choisie si dispo). Option « Voix OpenAI » si la clé est configurée (gpt-4o-mini-tts, relayé par le bridge : la clé ne quitte jamais le bridge, CSP inchangée). Repli sur speechSynthesis si OpenAI échoue. Routes documentées dans skills/collie-board/SKILL.md.
-
-  - [x] Haut-parleur à côté de chaque réponse d agent, lecture et stop
-  - [x] Le code, les ids et les chemins ne sont pas épelés : fonction de nettoyage testée
-  - [x] Voix du navigateur par défaut, voix OpenAI et résumé oral en option dans les Réglages
-  - [x] La clé OpenAI ne quitte jamais le bridge
-
-### Lot — Dictée vocale · voix naturelle (launched)
-
-- **Voix OpenAI plus naturelle pour la lecture** — done
-
-  La voix OpenAI de la lecture (bridge/speech.ts) utilise « alloy » sans consigne : accent anglais sur du français, jugée moche par l'opérateur.
-  - Voix par défaut « marin » (gpt-4o-mini-tts), et passer le champ `instructions` : « Parle en français naturel, ton posé et chaleureux, débit normal. »
-  - Choix de la voix dans Réglages → Dictée (marin, cedar, coral, sage… liste courte), réglage côté bridge avec la clé (pas en localStorage), envoyé par le bridge.
-  - Lecture en flux : démarrer la lecture dès les premiers octets (MediaSource ou format adapté), au lieu d'attendre le mp3 complet.
-  - Le choix « Voix OpenAI » activé par défaut quand une clé est configurée et le moteur OpenAI activé (aujourd'hui off par appareil).
-
-  - [x] Voix marin + consigne française par défaut
-  - [x] Choix de la voix dans les Réglages
-  - [x] La lecture démarre avant la fin du téléchargement
-  - [x] Voix OpenAI active par défaut quand la clé est configurée
-
-### Lot — Dictée · pauses et arrêt auto (launched)
-
-- **Dictée : plus de gros stop rouge, le texte se valide à chaque pause, arrêt auto après un long silence** — done
-
-  Retour de l'opérateur après test : le gros bouton stop rouge pendant la dictée est déroutant. Comportement décidé (web/src/hooks/use-dictation.ts, web/src/components/dictation-control.tsx, les deux moteurs local et OpenAI) :
-  
-  1. Pendant l'écoute, plus de gros stop rouge : c'est le bouton micro lui-même qui s'anime (onde ou pulsation discrète, couleur de l'app, respecte prefers-reduced-motion). Un appui dessus arrête. aria-label/aria-pressed à jour.
-  2. Validation à chaque pause : après ~1,5 s sans voix (détection de silence sur le niveau audio côté navigateur ; avec OpenAI, l'événement de fin de segment du serveur), le texte grisé du segment devient du texte normal dans le champ, et le micro CONTINUE d'écouter le segment suivant (ajouté à la suite).
-  3. Arrêt automatique après ~8 s de silence continu (le micro se coupe, le dernier gris est validé).
-  4. Les deux délais réglables dans Réglages → Dictée (« Valider après une pause de… », « Arrêter après un silence de… »), défauts 1,5 s et 8 s.
-  5. Rien n'est jamais envoyé tout seul.
-  
-  Tests Vitest pour la logique pause/arrêt (horloge et niveau audio simulés). Recette 3-4 étapes sur téléphone.
-
-  - [x] Plus de gros stop rouge : le micro s anime et un appui l arrête
-  - [x] Après une courte pause le gris devient normal et l écoute continue
-  - [x] Arrêt automatique après un long silence
-  - [x] Délais réglables dans Réglages → Dictée
-  - [x] Marche avec le moteur local et OpenAI, tests verts
-
-## Phase 64 — Prise en main
-
-Un nouvel utilisateur peut demander à un agent comment utiliser Collie Board et obtenir une réponse juste.
-
-### Lot — Prise en main · guide puis agent Aide (launched)
-
-- **Agent « Aide » dans l app** — done
-  - after: Guide d utilisation par tâche + skill qui y renvoie
-
-  Un bouton « Aide » (icône ?) ouvre une conversation avec un agent qui connaît le guide docs/usage/guide/ (carte précédente) et répond aux questions d'usage de l'app.
-  
-  - Où : dans le menu « ⋯ » de l'en-tête et en haut des Réglages (pas de nouvelle icône permanente dans l'en-tête, voir refonte sans perte).
-  - Mécanique : réutiliser celle de l'orchestrateur (démarrage par le geste de l'opérateur, une seule instance par machine, panneau de conversation existant). Passer par launchAgent()/promptAndConfirm(), jamais agent.start direct. Dossier de travail : le dossier d'installation de Collie Board (là où sont docs/usage/guide et le skill), pas un projet de l'utilisateur.
-  - Modèle léger (Sonnet par défaut, réglable) : il ne code pas. Il s'arrête seul après 30 min sans échange (accroché à engine.onUpdate, pas de nouvelle boucle).
-  - Son brief : lire le guide avant de répondre, répondre court en français, donner le chemin exact dans l'app ; il peut ouvrir le bon écran comme « Me préparer le test » ; il ne fait jamais les gestes réservés à l'opérateur (réglages, clés, lancement de lot, validation) et ne modifie aucun fichier ni carte.
-  - Nouvelle sorte d'agent : écrire l'ADR qui la décrit (ce qu'il peut, ce qu'il ne peut pas). Nouvelles routes documentées dans le skill.
-
-  - [x] Entrée « Aide » dans le menu ⋯ et dans les Réglages
-  - [x] Démarre un agent léger dans le dossier d installation, une seule instance
-  - [x] Répond depuis le guide, indique le chemin dans l app, ne fait aucun geste réservé
-  - [x] S arrête seul après 30 min d inactivité
-  - [x] ADR + routes documentées, tests verts
-- **Guide d utilisation par tâche + skill qui y renvoie** — done
-
-  Un nouvel utilisateur doit pouvoir demander à n'importe quel agent « comment je fais X dans Collie Board ? » et obtenir une réponse juste. Aujourd'hui docs/usage/ couvre l'installation et l'exploitation (anglais), pas l'usage de l'app.
-  
-  1. Écrire docs/usage/guide/ en français, une page courte par tâche, rédigée depuis l'interface réelle (lire web/src, les routes et les i18n web/src/i18n/messages/ pour nommer les écrans et boutons exactement comme l'app) : premiers pas (ajouter un projet, démarrer l'orchestrateur), cartes (créer, démarrer, suivre, répondre à un agent, prendre la main), phases / lots / feuille de route, recette (tester, KO + suivi), discussion et mentions, notifications, dictée vocale et lecture à voix haute (moteur local whisper.cpp à installer + modèle à télécharger depuis Réglages, OpenAI avec clé restreinte Realtime + Model capabilities et limite de dépense), réglages, plusieurs machines / plusieurs personnes. Chaque page : où appuyer, ce qu'on doit voir, pièges fréquents. Une page index docs/usage/guide/README.md qui liste les tâches. Respecter docs/conventions/DOC_CONVENTION.md.
-  2. Dans skills/collie-board/SKILL.md, une section courte « Aider un utilisateur » en tête de fichier : quand on demande comment utiliser l'app, lire le guide (GET /api/docs/file?repo=<dépôt collie-board>&path=docs/usage/guide/… ou le fichier dans le dossier d'installation du plugin) AVANT de répondre ; répondre en indiquant le chemin dans l'app ; ne jamais faire à la place de l'utilisateur les gestes réservés (403). Retirer la mention « not for agents » de la section Dictation si elle empêche de guider.
-  3. Pas de code applicatif. bridge/skill.test.ts reste vert.
-
-  - [x] docs/usage/guide/ en français, une page par tâche, noms d écrans et boutons identiques à l app
-  - [x] Le skill renvoie au guide pour toute question d usage
-  - [x] Dictée et lecture couvertes (installation whisper.cpp, téléchargement manuel du modèle, clé OpenAI restreinte)
-  - [x] Tests verts
-
-### Lot — Correctif · un seul menu en-tête (launched)
-
-- **En-tête : un seul menu ⋯ (l Aide a ajouté un second bouton)** — done
-
-  Bug visible (capture deux-menus.png en livrable) : depuis l'agent Aide (web/src/components/help-control.tsx, PR #589), l'en-tête montre DEUX boutons « ⋯ » côte à côte, de part et d'autre de la cloche. L'entrée « Aide » devait être une ligne du menu « ⋯ » existant de l'en-tête (web/src/components/app-header.tsx / action-sheet-rows.tsx), pas un second bouton. Fusionner : un seul « ⋯ », à droite de la cloche, qui contient Aide plus tout ce qu'il contenait. Aucune action perdue. Vérifier sur toutes les pages qui ont cet en-tête (Projet, Cartes, Accueil, Agents, vue d'un agent). Test Vitest qui compte un seul bouton « ⋯ » dans l'en-tête.
-
-  - [x] Un seul bouton ⋯ dans l en-tête, sur toutes les pages
-  - [x] Aide est une ligne de ce menu
-  - [x] Rien d autre ne disparaît du menu
-  - [x] Test qui garde un seul ⋯
-
-## Phase 65 — Zone de saisie façon Claude
-
-Une zone de saisie flottante en pilule, avec un + qui range les actions, pour laisser toute la place au texte.
-
-### Lot — Saisie · pilule flottante (launched)
-
-- **Zone de saisie flottante façon Claude (bouton + qui range les actions)** — done
-
-  Refaire la barre de réponse de web/src/components/composer.tsx (et l'aligner partout où ChatInput sert : commentaires de carte, Discussion, orchestrateur) sur le modèle de l'app Claude mobile — capture de référence publiée en livrable de la carte (ref-claude.png) :
-  
-  - Une pilule flottante arrondie au-dessus du contenu (ombre légère, le texte de la conversation défile dessous, fondu en bas), pas une barre pleine largeur collée.
-  - À gauche un bouton « + » rond : il ouvre une feuille (BottomSheet Vaul existant) qui range TOUTES les actions aujourd'hui dans la ligne : joindre une image, touches, réponses rapides, vue (brut, retour à la ligne, taille, copier), changer d'agent, agent, le menu ⋮. Rien n'est supprimé : chaque action reste atteignable en 2 appuis max, mêmes icônes et libellés (règle « refonte sans perte »).
-  - Au centre la zone de texte, qui prend toute la largeur restante et grandit en hauteur (quelques lignes, puis défilement).
-  - À droite seulement le micro (dictée, si disponible) et Envoyer (rond, plein).
-  - La confirmation d'envoi (confirmingSend) et le flèche « revenir en bas » existants sont gardés.
-  - Clavier ouvert : la pilule reste collée au clavier, rien ne saute.
-  
-  Tests Vitest mis à jour (composer.test.tsx). Recette : 3-4 étapes sur téléphone.
-  
-  État en écriture (champ actif, clavier ouvert) — référence ref-claude-focus.png : la pilule s'agrandit en DEUX rangées. En haut le texte sur toute la largeur (placeholder « Répondre à <agent> »). En bas : « + » à gauche, puis une puce qui dit à qui on parle / l'agent (comme la puce de modèle chez Claude, elle ouvre « changer d'agent »), et à droite micro puis Envoyer (ou Stop pendant que l'agent travaille, si cette action existe déjà). Au repos (champ vide, pas de focus) : la pilule compacte d'une rangée de ref-claude.png.
-
-  - [x] Pilule flottante : + à gauche, texte au centre, micro et Envoyer à droite
-  - [x] Toutes les actions actuelles atteignables depuis le +, mêmes icônes et libellés
-  - [x] Même pilule dans les autres champs de saisie (commentaires, Discussion, orchestrateur)
-  - [x] La zone de texte gagne nettement en largeur sur téléphone
-  - [x] Tests verts
-
-### Lot — Saisie · vue agent compacte (launched)
-
-- **Vue d un agent sur téléphone : gagner la place en haut, brouillon et « Je le prends » rangés** — done
-
-  Retours de l'opérateur sur la vue d'un agent au téléphone après la pilule flottante — capture annotée en livrable (retours-vue-agent.png). Lire la capture avant de commencer.
-  
-  1. Haut d'écran trop haut et opaque : en-tête (titre, « travaille depuis », projet, machine, contexte %) + bandeau « 1 commande en cours » + une bande vide avant le contenu. Compacter : en-tête sur moins de lignes (ex. contexte % en petit à côté de l'état, pas sur sa propre ligne), le bandeau « commande en cours » intégré à l'en-tête ou en puce, supprimer la bande vide ; la conversation défile sous l'en-tête comme sous la pilule.
-  2. Le bouton flottant « Je le prends » recouvre le texte au-dessus de la pilule : le déplacer dans l'en-tête (action visible, pas cachée dans un menu — règle « toute action = bouton visible »).
-  3. Le bloc « Brouillon dans le terminal … Reprendre » occupe une bande entière au-dessus de la pilule : le supprimer. Choix de l'opérateur : le brouillon s'affiche EN GRISÉ dans le champ de saisie (comme une suggestion, à la place du placeholder), et un appui dans le champ (ou une touche Tab/flèche droite sur ordinateur) le reprend en texte normal éditable — c'est l'action « Reprendre ». Même rendu grisé que la dictée.
-  4. Vérifier la puce d'agent de la pilule : elle tronque le titre de la carte, qui est déjà dans l'en-tête — afficher plutôt le nom court de l'agent/pane.
-  
-  Aucune action perdue (refonte sans perte). Tests Vitest mis à jour, recette 3-4 étapes sur téléphone avec captures.
-  
-  DÉCISION pour le point 3 (remplace les options listées) : le brouillon s'affiche EN GRISÉ dans le champ de saisie, à la place du placeholder, comme une suggestion ; un appui dans le champ (ou Tab / flèche droite sur ordinateur) le reprend en texte normal éditable — c'est l'action « Reprendre ». Même rendu grisé que le texte provisoire de la dictée. Le bloc au-dessus de la pilule disparaît.
-
-  - [x] En-tête compact, plus de bande vide, la conversation commence plus haut
-  - [x] « Je le prends » dans l en-tête, plus de bouton flottant sur le texte
-  - [x] Le brouillon du terminal apparaît en grisé dans le champ ; un appui le reprend en texte normal
-  - [x] Aucune action perdue, tests verts
+  - [x] Une erreur réseau transitoire au push/création de PR est mécanique (reprenable par l'orchestrateur) ou retentée
+  - [x] Test couvrant « Empty reply from server »
