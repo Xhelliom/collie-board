@@ -27,7 +27,6 @@ import { isDestructiveInput } from "@/lib/destructive";
 import { useHoldReload } from "@/lib/reload-guard";
 import { isSelfEcho, normalizeDraft } from "@/hooks/use-terminal-draft";
 import { sendGuardedReply } from "@/lib/reply-action";
-import { TerminalDraftPreview } from "@/components/terminal-draft-preview";
 import { boardErrorMessage } from "@/lib/board";
 import { PasteChips } from "@/components/paste-chips";
 import { expandPastes, isCollapsiblePaste, liveChips, pasteMarker } from "@/lib/paste-chips";
@@ -85,6 +84,8 @@ interface ComposerProps {
   working?: boolean;
   /** Who a reply goes to, as the header names it: « Répondre à <nom>… ». */
   agentName?: string;
+  /** What the pill's pane button reads, when `agentName` repeats the header (a card's title). */
+  chipName?: string;
 }
 
 /** A card title as a reply target: long enough to recognise, short enough to stay on one line. */
@@ -149,7 +150,7 @@ function ComposerDock({
 }
 
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
-  { paneId, session, agent, hc, isShell, gone, readOnly, dialogPresent, text, mirrorText, terminalDraft, rawTerminalDraft, prefs, setWrap, stepFontSize, setRawTerminal, onSent, onSwitchPane, onHandoff, working = false, agentName },
+  { paneId, session, agent, hc, isShell, gone, readOnly, dialogPresent, text, mirrorText, terminalDraft, rawTerminalDraft, prefs, setWrap, stepFontSize, setRawTerminal, onSent, onSwitchPane, onHandoff, working = false, agentName, chipName },
   ref,
 ) {
   const tr = useT();
@@ -181,8 +182,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const [lastSent, setLastSent] = useState<string | null>(null);
   const [justSent, setJustSent] = useState(false); // brief ✓ on the send button after a send
   // Terminal-draft preview bookkeeping. The composer input is EXCLUSIVELY phone-owned — a host draft
-  // is never written into it implicitly; it only surfaces in a read-only preview the user can
-  // deliberately Take over. There is no user-facing dismiss — the preview is honest state (a draft
+  // is never written into it implicitly; it only shows as the field's grey suggestion, which the
+  // user deliberately takes over. There is no user-facing dismiss — the preview is honest state (a draft
   // really is stranded on the host's line), so it stays visible until the host line clears, the user
   // takes it over, or the user sends. `handledKey` is the NORMALISED text the user has handled (took
   // over or sent) — the preview stays hidden while the live draft still normalises to it, so it can't
@@ -304,6 +305,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   // Take over (a local text copy); only the actual Send stays gated.
   const showPreview =
     !gone && previewLatched && effectiveRaw !== null && normalizeDraft(effectiveRaw) !== handledKey;
+
+  const draft = showPreview ? effectiveRaw : null;
 
   // Take over: the explicit "I'll handle this on mobile now" action. One-shot COPY of the current raw
   // draft into the composer (set on an empty input, else appended on a new line so mobile-typed work
@@ -553,16 +556,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             />
           </ComposerDock>
         )}
-        {/* Terminal-draft preview: a read-only view of a stranded "❯"-line draft (a message queued
-            then recalled on the HOST, which stripChrome hides from the mirror). It appears only after
-            the draft stabilises (never a blip/self-echo), then its text tracks the live line — host
-            typing streams straight in. It NEVER writes into the phone-owned input; only the explicit
-            Take over copies the text here. No dismiss — it's honest state and persists until the user
-            takes over, sends, or the host line clears. Same zinc/text-xs chrome as the "You sent:"
-            strip above. */}
-        {showPreview && effectiveRaw !== null && (
-          <TerminalDraftPreview text={effectiveRaw} onTakeOver={takeOverDraft} />
-        )}
         {/* Slash-command type-ahead — renders nothing unless the draft is a lone "/token"; that rule
             and its catalog live in command-suggestions.tsx. Picking only completes the input. */}
         {!locked && (
@@ -608,6 +601,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           aria-label={agentName ? tr("pane.input.replyTo", { name: agentName }) : tr("pane.input.reply")}
           disabled={locked}
           rows={1}
+          // The draft stranded on the host's line, grey in the empty field; a tap (Tab, →) takes it over.
+          suggestion={draft ?? undefined}
+          onAccept={takeOverDraft}
           left={
             <Button
               type="button"
@@ -633,11 +629,17 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                     title={tr("pane.switch")}
                     onClick={onSwitchPane}
                   >
-                    <span className="truncate">{agentName || agent}</span>
+                    <span className="truncate">{chipName || agentName || agent}</span>
                   </Button>
                 ) : (
-                  <span className="min-w-0 truncate rounded-full bg-muted px-4 py-2.5 text-sm">{agentName || agent}</span>
+                  <span className="min-w-0 truncate rounded-full bg-muted px-4 py-2.5 text-sm">{chipName || agentName || agent}</span>
                 ))}
+              {/* A tap in the field can't take the draft when it already holds text, or can't be typed in. */}
+              {draft !== null && (input !== "" || locked) && (
+                <Button type="button" variant="ghost" className="h-11 shrink-0 rounded-full px-3 text-sm text-muted-foreground" title={draft} onClick={takeOverDraft}>
+                  {tr("pane.draft.takeOver")}
+                </Button>
+              )}
               {/* A physical keyboard is the norm only from `lg` up. */}
               <span className="hidden text-[11px] text-muted-foreground lg:inline">{tr("pane.input.hint", { mod: SEND_MOD })}</span>
             </>

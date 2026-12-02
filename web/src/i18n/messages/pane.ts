@@ -56,7 +56,6 @@ export const pane = defineMessages({
   "pane.work.status.pending": { en: "To do", fr: "À faire" },
   "pane.dock.close": { en: "Close {title}", fr: "Fermer {title}" },
   "pane.draft.takeOver": { en: "Take over", fr: "Reprendre" },
-  "pane.draft.title": { en: "Draft in terminal", fr: "Brouillon dans le terminal" },
   "pane.handoffAsked": { en: "Handoff asked for — the card swaps sessions when the note lands.", fr: "Passage de relais demandé — la carte change de session quand la note arrive." },
   "pane.history": { en: "History", fr: "Historique" },
   "pane.history.all": { en: "Show entire history", fr: "Voir tout l'historique" },

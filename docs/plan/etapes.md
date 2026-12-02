@@ -181,6 +181,17 @@ Un nouvel utilisateur peut demander à un agent comment utiliser Collie Board et
   - [x] Dictée et lecture couvertes (installation whisper.cpp, téléchargement manuel du modèle, clé OpenAI restreinte)
   - [x] Tests verts
 
+### Lot — Correctif · un seul menu en-tête (planned)
+
+- **En-tête : un seul menu ⋯ (l Aide a ajouté un second bouton)** — backlog
+
+  Bug visible (capture deux-menus.png en livrable) : depuis l'agent Aide (web/src/components/help-control.tsx, PR #589), l'en-tête montre DEUX boutons « ⋯ » côte à côte, de part et d'autre de la cloche. L'entrée « Aide » devait être une ligne du menu « ⋯ » existant de l'en-tête (web/src/components/app-header.tsx / action-sheet-rows.tsx), pas un second bouton. Fusionner : un seul « ⋯ », à droite de la cloche, qui contient Aide plus tout ce qu'il contenait. Aucune action perdue. Vérifier sur toutes les pages qui ont cet en-tête (Projet, Cartes, Accueil, Agents, vue d'un agent). Test Vitest qui compte un seul bouton « ⋯ » dans l'en-tête.
+
+  - [ ] Un seul bouton ⋯ dans l en-tête, sur toutes les pages
+  - [ ] Aide est une ligne de ce menu
+  - [ ] Rien d autre ne disparaît du menu
+  - [ ] Test qui garde un seul ⋯
+
 ## Phase 65 — Zone de saisie façon Claude
 
 Une zone de saisie flottante en pilule, avec un + qui range les actions, pour laisser toute la place au texte.
@@ -208,9 +219,9 @@ Une zone de saisie flottante en pilule, avec un + qui range les actions, pour la
   - [x] La zone de texte gagne nettement en largeur sur téléphone
   - [x] Tests verts
 
-### Lot — Saisie · vue agent compacte (planned)
+### Lot — Saisie · vue agent compacte (launched)
 
-- **Vue d un agent sur téléphone : gagner la place en haut, brouillon et « Je le prends » rangés** — backlog
+- **Vue d un agent sur téléphone : gagner la place en haut, brouillon et « Je le prends » rangés** — done
 
   Retours de l'opérateur sur la vue d'un agent au téléphone après la pilule flottante — capture annotée en livrable (retours-vue-agent.png). Lire la capture avant de commencer.
   
@@ -223,7 +234,7 @@ Une zone de saisie flottante en pilule, avec un + qui range les actions, pour la
   
   DÉCISION pour le point 3 (remplace les options listées) : le brouillon s'affiche EN GRISÉ dans le champ de saisie, à la place du placeholder, comme une suggestion ; un appui dans le champ (ou Tab / flèche droite sur ordinateur) le reprend en texte normal éditable — c'est l'action « Reprendre ». Même rendu grisé que le texte provisoire de la dictée. Le bloc au-dessus de la pilule disparaît.
 
-  - [ ] En-tête compact, plus de bande vide, la conversation commence plus haut
-  - [ ] « Je le prends » dans l en-tête, plus de bouton flottant sur le texte
-  - [ ] Le brouillon du terminal apparaît en grisé dans le champ ; un appui le reprend en texte normal
-  - [ ] Aucune action perdue, tests verts
+  - [x] En-tête compact, plus de bande vide, la conversation commence plus haut
+  - [x] « Je le prends » dans l en-tête, plus de bouton flottant sur le texte
+  - [x] Le brouillon du terminal apparaît en grisé dans le champ ; un appui le reprend en texte normal
+  - [x] Aucune action perdue, tests verts

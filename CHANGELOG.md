@@ -9,6 +9,17 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.382.0] - 2026-12-02
+
+### Added
+
+- Settings → Dictation: pick the OpenAI read-aloud voice (marin, cedar, coral, sage, ash, nova). (3aedd45)
+
+### Changed
+
+- OpenAI voice: « marin » with a French delivery instruction, played while it downloads. (3aedd45)
+- « OpenAI voice » is on by default while the OpenAI engine is enabled. (3aedd45)
+
 ## [0.381.0] - 2026-12-02
 
 ### Changed
