@@ -33,6 +33,9 @@ async function save(ctx: Ctx, s: Settings): Promise<void> {
 /** The stored key, else `OPENAI_API_KEY` from the service env. Never leaves this module. */
 const keyOf = (s: Settings) => s.key || process.env.OPENAI_API_KEY || "";
 
+/** The key for the other OpenAI relays (bridge/speech.ts) — same store, same write-only rule. */
+export const openAiKey = async (ctx: Ctx) => keyOf(await load(ctx));
+
 interface Session {
   ws: WebSocket;
   ready: Promise<void>;

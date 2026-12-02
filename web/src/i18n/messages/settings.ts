@@ -141,6 +141,17 @@ export const settings = defineMessages({
   "settings.dictation.keyConfigured": { en: "configured — paste to replace", fr: "configurée — collez pour remplacer" },
   "settings.dictation.keySave": { en: "Save", fr: "Enregistrer" },
   "settings.dictation.keyClear": { en: "Clear", fr: "Effacer" },
+  "settings.speech.title": { en: "Reading aloud", fr: "Lecture à voix haute" },
+  "settings.speech.openaiVoice": { en: "OpenAI voice (paid)", fr: "Voix OpenAI (payant)" },
+  "settings.speech.openaiVoiceHint": {
+    en: "Needs the OpenAI key above. Falls back to the browser's voice on failure.",
+    fr: "Demande la clé OpenAI ci-dessus. Repli sur la voix du navigateur en cas d'échec.",
+  },
+  "settings.speech.summarize": { en: "Summarise for speech (paid)", fr: "Résumer pour l'oral (payant)" },
+  "settings.speech.summarizeHint": {
+    en: "A small OpenAI model rewrites each reply as 2–4 spoken sentences before reading.",
+    fr: "Un petit modèle OpenAI réécrit chaque réponse en 2 à 4 phrases parlées avant lecture.",
+  },
   "settings.dictation.size": { en: "{mb} MB", fr: "{mb} Mo" },
   "settings.dictation.download": { en: "Download", fr: "Télécharger" },
   "settings.dictation.delete": { en: "Delete", fr: "Supprimer" },

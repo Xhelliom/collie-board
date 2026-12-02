@@ -7,6 +7,7 @@ import { CollapsibleText } from "@/components/collapsible-text";
 import { GalleryImg } from "@/components/gallery-img";
 import { ButtonsPaneContext, useButtonsPane } from "@/components/action-buttons";
 import { MarkdownText } from "@/components/markdown-text";
+import { SpeakButton } from "@/components/speak-button";
 import { collectImages, imageName, openLightbox } from "@/lib/lightbox";
 import { splitHighlight } from "@/lib/transcript-search";
 import type { TranscriptEntry, TranscriptPart } from "@/lib/types";
@@ -281,6 +282,8 @@ function TurnBody({
   }
 
   const isUser = entry.role === "user";
+  // The agent's own words only — never its tool calls or thinking.
+  const spoken = isUser ? "" : entry.parts.flatMap((p) => (p.kind === "text" ? [p.text] : [])).join("\n\n");
   return (
     <div className={isUser ? "rounded-lg border bg-muted/50 px-3 py-2" : "px-1"}>
       {showHeader && (
@@ -297,13 +300,18 @@ function TurnBody({
       )}
       {/* What you sent — a pasted file, a loaded skill — is the long part of a thread and the part you
           already know: folded to three lines, a tap reads it all. A find query unfolds it. */}
-      <CollapsibleText lines={isUser ? USER_TURN_LINES : Infinity} forceOpen={query.trim() !== ""}>
-        <div className="space-y-1.5">
-          {entry.parts.map((part, i) => (
-            <Part key={i} part={part} query={query} />
-          ))}
+      <div className="flex items-start gap-1">
+        <div className="min-w-0 flex-1">
+          <CollapsibleText lines={isUser ? USER_TURN_LINES : Infinity} forceOpen={query.trim() !== ""}>
+            <div className="space-y-1.5">
+              {entry.parts.map((part, i) => (
+                <Part key={i} part={part} query={query} />
+              ))}
+            </div>
+          </CollapsibleText>
         </div>
-      </CollapsibleText>
+        {spoken && <SpeakButton id={entry.uuid} text={spoken} />}
+      </div>
     </div>
   );
 }
