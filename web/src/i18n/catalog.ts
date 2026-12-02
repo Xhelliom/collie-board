@@ -7,6 +7,7 @@ import { recette } from "./messages/recette";
 import { docs } from "./messages/docs";
 import { sheets } from "./messages/sheets";
 import { orchestrator } from "./messages/orchestrator";
+import { help } from "./messages/help";
 import { languageMessages } from "./messages/language";
 import { templates } from "./messages/templates";
 import { flows } from "./messages/flows";
@@ -23,5 +24,5 @@ import { goal } from "./messages/goal";
 import { about } from "./messages/about";
 
 // One file per area, so two people (or agents) never edit the same one. Adding an area is one line here.
-export const CATALOG = { ...common, ...board, ...card, ...project, ...prs, ...recette, ...docs, ...sheets, ...orchestrator, ...languageMessages, ...templates, ...flows, ...home, ...settings, ...gallery, ...history, ...spaces, ...pane, ...shell, ...peers, ...people, ...goal, ...about };
+export const CATALOG = { ...common, ...board, ...card, ...project, ...prs, ...recette, ...docs, ...sheets, ...orchestrator, ...help, ...languageMessages, ...templates, ...flows, ...home, ...settings, ...gallery, ...history, ...spaces, ...pane, ...shell, ...peers, ...people, ...goal, ...about };
 export type MessageKey = keyof typeof CATALOG;

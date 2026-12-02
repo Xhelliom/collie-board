@@ -9,6 +9,15 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.379.0] - 2026-12-02
+
+### Added
+
+- Haut-parleur à côté de chaque réponse d'agent : lecture, ré-appui = stop, une seule lecture à la fois (3f32bd6)
+- Texte lu « pour l'oreille » : code, tableaux, chemins, ids et URL ne sont pas épelés (3f32bd6)
+- Réglages → Dictée : « Voix OpenAI » et « Résumer pour l'oral » (désactivés par défaut) ; repli sur la voix du navigateur (3f32bd6)
+- Relais bridge `/api/speech/tts` et `/api/speech/summary` : la clé OpenAI ne quitte jamais le bridge (3f32bd6)
+
 ## [0.378.0] - 2026-12-02
 
 ### Added

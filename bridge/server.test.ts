@@ -68,6 +68,7 @@ function cfg(overrides: Partial<Config> = {}): Config {
     boardModelsDev: false,
     boardCopilot: false,
     boardCopilotKind: "",
+    helpModel: "sonnet",
     boardCopilotClear: "",
     boardCopilotWorkspace: "board",
     boardRepoRoots: [],

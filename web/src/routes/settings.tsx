@@ -12,6 +12,7 @@ import { UpdateBanner } from "@/components/update-banner";
 import { ConnectionInfo } from "@/components/connection-info";
 import { McpSetupCard } from "@/components/mcp-setup";
 import { FollowUpsControl } from "@/components/follow-ups-control";
+import { HelpEntry } from "@/components/help-control";
 import { GateControl } from "@/components/gate-control";
 import { LanguageControl } from "@/components/language-control";
 import { FlowsControl } from "@/components/flows-control";
@@ -105,6 +106,7 @@ export function SettingsRoute() {
 
       {/* Children must not shrink: an overflow-hidden card (About) would squash to the visible height and leave nothing to scroll. */}
       <main className="flex min-h-0 flex-1 flex-col space-y-4 overflow-y-auto p-4 lg:px-5 lg:py-6 [&>*]:shrink-0 lg:[&>*]:max-w-3xl">
+        <HelpEntry />
         {tab === "display" && (
           <>
             <ThemeControl />

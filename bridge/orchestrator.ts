@@ -45,7 +45,7 @@ export const isOrchestratorAgent = (agent: SpaceLabelled): boolean => spaceLabel
 
 type SpaceLabelled = { workspaceId?: string; workspaceLabel?: string; paneLabel?: string };
 /** hc has no workspace: the label the bridge gave the orchestrator's space is its pane's (mux/hc.ts). */
-const spaceLabel = (a: SpaceLabelled): string | undefined => (a.workspaceId === HC_SPACE ? a.paneLabel : a.workspaceLabel);
+export const spaceLabel = (a: SpaceLabelled): string | undefined => (a.workspaceId === HC_SPACE ? a.paneLabel : a.workspaceLabel);
 
 /** The repo's live orchestrator agent, or null. Same label AND same directory: an operator's own session in the repo is never taken for it. */
 export function findOrchestrator(snap: EngineSnapshot, repoPath: string, ignore?: string): string | null {

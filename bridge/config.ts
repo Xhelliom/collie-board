@@ -243,6 +243,8 @@ export interface Config {
   boardCopilot: boolean;
   /** Agent kind for the copilot — it can be a cheaper one than the workers. Empty = same. */
   boardCopilotKind: string;
+  /** Model of the help agent (ADR 0066): light by default — it reads a guide, it does not code. */
+  helpModel: string;
   /**
    * Override the copilot's context-reset command. Empty (the default) means "use the adapter table
    * for whatever kind the copilot runs" — see `adapters/agents.toml`.
@@ -350,6 +352,7 @@ export function loadConfig(): Config {
     boardModelsDev: envBool("COLLIE_BOARD_MODELS_DEV", true),
     boardCopilot: envBool("COLLIE_BOARD_COPILOT", false),
     boardCopilotKind: (process.env.COLLIE_BOARD_COPILOT_KIND ?? "").trim(),
+    helpModel: (process.env.COLLIE_BOARD_HELP_MODEL ?? "").trim() || "sonnet",
     boardCopilotClear: (process.env.COLLIE_BOARD_COPILOT_CLEAR ?? "").trim(),
     boardCopilotWorkspace: (process.env.COLLIE_BOARD_COPILOT_WORKSPACE ?? "").trim() || "board",
     // `~` is what an operator types in a .env and what nothing else expands there.
