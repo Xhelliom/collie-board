@@ -12,8 +12,9 @@ import { findOrchestrator } from "./orchestrator.ts";
 import { repoRootOf } from "./orchestrator-routes.ts";
 import { repoPathOf } from "./paths.ts";
 import { openAiSpeech } from "./transcribe-openai.ts";
+import { capMessage, remainingSeconds, voiceCalls, WARN_MS } from "./voice-calls.ts";
 
-type Ctx = Pick<BoardContext, "guard" | "json" | "text" | "cfg" | "engine" | "herdr">;
+type Ctx = Pick<BoardContext, "guard" | "json" | "text" | "cfg" | "engine" | "herdr" | "db">;
 type Send = (herdr: BoardContext["herdr"], pane: string, text: string) => Promise<boolean>;
 
 const LIVE_URL = "https://api.openai.com/v1/live/sessions";
@@ -35,6 +36,9 @@ export function liveSessionBody(repo: string, sdp: string) {
         "Ne lis jamais d'identifiant, de chemin ni de code.",
       audio: { output: { voice: "marin" } },
       delegation: { type: "client" },
+      // Standby after 20 s of silence, woken by speech: standby bills less than half (voice-calls.ts).
+      wake_policy: { type: "speech" },
+      idle_timeout_s: 20,
     },
     transport: { type: "webrtc", sdp },
   };
@@ -51,7 +55,7 @@ let seq = 0;
 const str = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, MAX_TEXT) : "");
 const bodyOf = async (req: Request) => ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
-export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx, send: Send = (h, p, t) => promptAndConfirm(h, p, t)): Promise<Response | null> {
+export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx, send: Send = (h, p, t) => promptAndConfirm(h, p, t), calls = voiceCalls): Promise<Response | null> {
   if (!pathname.startsWith("/api/voice/")) return null;
 
   if (pathname === "/api/voice/replies") {
@@ -62,8 +66,9 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     if (!repo) return ctx.text("repo must be the root of a repository", 400);
     const list = replies.get(repo) ?? [];
     const after = q.get("after");
+    const ended = calls.ended(q.get("call") ?? "");
     // No cursor: the call just started — what was said before it is not for this call.
-    return ctx.json({ cursor: list.at(-1)?.seq ?? seq, replies: after === null ? [] : list.filter((r) => r.seq > Number(after)) });
+    return ctx.json({ cursor: list.at(-1)?.seq ?? seq, replies: after === null ? [] : list.filter((r) => r.seq > Number(after)), ...(ended && { ended }) });
   }
 
   if (req.method !== "POST") return null;
@@ -84,23 +89,32 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     return ctx.json({ ok: true });
   }
 
+  if (pathname === "/api/voice/hangup") {
+    calls.hangUp(str(b.call));
+    return ctx.json({ ok: true });
+  }
+
   const repo = repoRootOf(b.repo);
   if (!repo) return ctx.text("repo must be the root of a repository", 400);
 
   if (pathname === "/api/voice/session") {
-    const { key } = await openAiSpeech(ctx);
+    const { key, liveCapMin } = await openAiSpeech(ctx);
     if (!key) return ctx.text("clé OpenAI non configurée : ajoutez-la dans Réglages › Dictée", 503);
     const sdp = typeof b.sdp === "string" ? b.sdp : "";
     if (!sdp || sdp.length > MAX_SDP) return ctx.text("sdp required", 400);
+    if (remainingSeconds(ctx.db, liveCapMin, calls.now(), calls) * 1000 <= WARN_MS) return ctx.text(capMessage(liveCapMin), 429);
     const upstream = await fetch(LIVE_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify(liveSessionBody(repo, sdp)),
       signal: AbortSignal.timeout(20_000),
     }).catch(() => null);
-    const answer = upstream?.ok ? ((await upstream.json().catch(() => null)) as { transport?: { sdp?: string } } | null)?.transport?.sdp : undefined;
-    if (!answer) return ctx.text(`openai failed${upstream ? ` (${upstream.status})` : ""}`, 502);
-    return ctx.json({ sdp: answer });
+    const made = upstream?.ok ? ((await upstream.json().catch(() => null)) as { session?: { id?: string }; transport?: { sdp?: string } } | null) : null;
+    const id = made?.session?.id;
+    const answer = made?.transport?.sdp;
+    if (!id || !answer) return ctx.text(`openai failed${upstream ? ` (${upstream.status})` : ""}`, 502);
+    if (!(await calls.open({ id, repo, key, db: ctx.db, capMin: liveCapMin }))) return ctx.text("openai failed (sideband)", 502);
+    return ctx.json({ sdp: answer, call: id });
   }
 
   if (pathname === "/api/voice/ask") {

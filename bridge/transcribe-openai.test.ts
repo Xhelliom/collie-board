@@ -40,4 +40,11 @@ describe("openai dictation settings", () => {
     const ok = await handleOpenAiRoute("/api/transcribe/openai", post({ voice: "cedar" }), ctx);
     expect((await ok!.json()).voice).toBe("cedar");
   });
+  it("caps live calls at 30 min a day by default, and takes another whole number of minutes", async () => {
+    const get = async () => (await (await handleOpenAiRoute("/api/transcribe/openai", new Request("http://x/api/transcribe/openai"), ctx))!.json()).liveCapMin;
+    expect(await get()).toBe(30);
+    expect((await handleOpenAiRoute("/api/transcribe/openai", post({ liveCapMin: -1 }), ctx))!.status).toBe(400);
+    await handleOpenAiRoute("/api/transcribe/openai", post({ liveCapMin: 45 }), ctx);
+    expect(await get()).toBe(45);
+  });
 });

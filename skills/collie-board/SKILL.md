@@ -302,8 +302,11 @@ Per lot, phase or project — `GET /api/cost?repo=<path>[&runId=<lot>|&phaseId=<
 
 ```bash
 curl -s "http://127.0.0.1:8788/api/cost?repo=/path/to/repo&period=week"
-# → {known, tokens, byModel, cards, unknownCards, orchestrator, period}
+# → {known, tokens, byModel, cards, unknownCards, orchestrator, voice, period}
 ```
+
+`voice` (project scope only, else null): `{activeSeconds, pausedSeconds, usd}` of its live calls, `usd`
+estimated from OpenAI's per-minute rates; null when there was none.
 
 `unknownCards` = cards with a session but no figure (a non-Claude agent): counted apart, never as 0; `known:false` = nothing known at all. The project figure also holds its orchestrator (live-only since the bridge started, so `period=all` only; `orchestrator` shows its share). The lead and the copilot serve every repo: they are counted once, as « Consommation du board », on Settings → About (`GET /api/about`, row `cost`).
 Sum over **all** the card's sessions (rounds, flow roles, relances). `known:false` means unknown — an
@@ -763,9 +766,12 @@ curl -s -X POST "$B/api/voice/reply" "${H[@]}" -H 'content-type: application/jso
   confirmations still hold: an irreversible gesture asked by voice is confirmed by voice first.
 
 The rest is the phone's plumbing, not yours: `POST /api/voice/session` `{repo, sdp}` relays the phone's
-WebRTC offer to `/v1/live/sessions` with the OpenAI key (503 without one; the key never leaves the
-bridge); `POST /api/voice/ask` `{repo, text}` types the `[vocal]` line (409 without an orchestrator);
-`GET /api/voice/replies?repo=<repo>&after=<seq>` hands your answers to the phone, from memory only.
+WebRTC offer to `/v1/live/sessions` with the OpenAI key and returns `{sdp, call}` (503 without a key —
+it never leaves the bridge; 429 once the day's cap of call minutes is spent); the session goes on
+standby after 20 s of silence, and the bridge hangs it up after 5 min of standby or at the cap;
+`POST /api/voice/hangup` `{call}` ends one; `POST /api/voice/ask` `{repo, text}` types the `[vocal]` line (409 without an orchestrator);
+`GET /api/voice/replies?repo=<repo>&after=<seq>[&call=<id>]` hands your answers to the phone, from memory
+only (`ended`: why the bridge hung that call up).
 
 ### Buttons in your messages — orchestrator only (ADR 0042)
 
@@ -1025,6 +1031,6 @@ is made from that peer's own Settings, so the agent runs there. If you are that 
 
 Models (Settings → Dictation): `GET /api/transcribe/models` → `{models:[{name,mb,present,bytes,deletable,downloading,progress}]}`; `POST /api/transcribe/models/download` and `POST /api/transcribe/models/delete` with `{name}` (`tiny|base|small|large-v3-turbo`) — the operator's tap only, **403 to any pane**. No model is fetched on its own: until one is present, dictation is unavailable. A model already in `~/.local/share/loquivox/models/` is used as is (and never deleted).
 
-OpenAI streaming engine (off by default, operator's quota): `GET /api/transcribe/openai` → `{enabled, keyConfigured, ready}` (the key is never returned); `POST /api/transcribe/openai` `{enabled?, key?, voice?}` (`key:null` clears; `voice` is the read-aloud one: `marin` (default) `cedar|coral|sage|ash|nova`, also in the GET with `voices`) — **403 to any pane**; key kept in `openai-dictation.json` (0600) in the state dir, `OPENAI_API_KEY` in the service env as fallback. `POST /api/transcribe/stream` → `{id}`, then `POST /api/transcribe/stream/{id}[?final=1]` with PCM16 24 kHz chunks → `{text}` (running text; 502 on any OpenAI failure — the client falls back to local).
+OpenAI streaming engine (off by default, operator's quota): `GET /api/transcribe/openai` → `{enabled, keyConfigured, ready}` (the key is never returned); `POST /api/transcribe/openai` `{enabled?, key?, voice?, liveCapMin?}` (`liveCapMin`: minutes of live call a day, 0–1440, default 30, also in the GET; `key:null` clears; `voice` is the read-aloud one: `marin` (default) `cedar|coral|sage|ash|nova`, also in the GET with `voices`) — **403 to any pane**; key kept in `openai-dictation.json` (0600) in the state dir, `OPENAI_API_KEY` in the service env as fallback. `POST /api/transcribe/stream` → `{id}`, then `POST /api/transcribe/stream/{id}[?final=1]` with PCM16 24 kHz chunks → `{text}` (running text; 502 on any OpenAI failure — the client falls back to local).
 
 Read-aloud (the speaker beside an agent reply): `POST /api/speech/tts` `{text, auto?}` → streamed `audio/pcm;rate=24000` (16-bit mono; OpenAI `gpt-4o-mini-tts`, French delivery instructions, ≤ 4000 chars; `auto:true` → 503 unless the OpenAI engine is enabled); `POST /api/speech/summary` `{text}` → `{text}` (2–4 spoken sentences, `gpt-4o-mini`). Both use the dictation's OpenAI key (503 without one, 502 on any OpenAI failure — the client falls back to the browser's `speechSynthesis`). The key never leaves the bridge. The voice is a bridge setting; the « OpenAI voice » and summary switches are per device (Settings → Dictation).

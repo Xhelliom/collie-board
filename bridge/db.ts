@@ -4195,6 +4195,11 @@ export class BoardDb {
       .map(toEvent);
   }
 
+  /** Every entry of one type since `since` (ms), whatever it hangs off (voice-calls.ts). */
+  listEventsSince(type: string, since: number): BoardEvent[] {
+    return this.db.query<EventRow, [string, number]>("SELECT * FROM event WHERE type = ? AND ts >= ? ORDER BY id").all(type, since).map(toEvent);
+  }
+
   /** Repos with a project thread (comments.ts) — what the `@orchestrateur` waker scans. */
   projectThreads(): string[] {
     return this.db.query<{ k: string }, [string]>("SELECT DISTINCT card_id AS k FROM event WHERE type = ? AND card_id LIKE 'repo:%'").all(PROJECT_COMMENT_EVENT).map((r) => r.k.slice(5));

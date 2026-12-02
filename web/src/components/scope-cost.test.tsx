@@ -7,7 +7,7 @@ import { ScopeCost } from "./scope-cost";
 vi.mock("@/lib/board", () => ({ fetchScopeCost: vi.fn() }));
 
 const tokens = { input: 100_000, output: 200_000, cacheWrite: 300_000, cacheRead: 600_000 };
-const base: ScopeCostData = { known: true, tokens, byModel: [{ model: "m", label: "Opus 5.5", tokens }], cards: 3, unknownCards: 2, orchestrator: null, period: "all" };
+const base: ScopeCostData = { known: true, tokens, byModel: [{ model: "m", label: "Opus 5.5", tokens }], cards: 3, unknownCards: 2, orchestrator: null, voice: null, period: "all" };
 const text = () => screen.getByTestId("scope-cost").textContent ?? "";
 
 describe("ScopeCost", () => {
@@ -28,5 +28,11 @@ describe("ScopeCost", () => {
     const { container } = render(<ScopeCost repo="/r" />);
     await waitFor(() => expect(fetchScopeCost).toHaveBeenCalled());
     expect(container.textContent).toBe("");
+  });
+  it("shows the call minutes and their estimated dollars, even with no card started", async () => {
+    vi.mocked(fetchScopeCost).mockResolvedValue({ ...base, cards: 0, unknownCards: 0, known: false, tokens: null, byModel: [], voice: { activeSeconds: 120, pausedSeconds: 60, usd: 0.12 } });
+    render(<ScopeCost repo="/r" />);
+    await waitFor(() => expect(text()).toMatch(/3 min/));
+    expect(text()).toMatch(/0[,.]12/);
   });
 });

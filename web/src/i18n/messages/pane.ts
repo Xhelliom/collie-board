@@ -120,6 +120,7 @@ export const pane = defineMessages({
   "pane.voice.title": { en: "On a call with the orchestrator of {project}", fr: "En ligne avec l'orchestrateur de {project}" },
   "pane.voice.connecting": { en: "Connecting…", fr: "Connexion…" },
   "pane.voice.hint": { en: "Speak — you can interrupt the voice at any time.", fr: "Parlez — vous pouvez couper la parole à la voix." },
+  "pane.voice.standby": { en: "On standby — speak to resume.", fr: "En veille — parlez pour reprendre." },
   "pane.voice.hangUp": { en: "Hang up", fr: "Raccrocher" },
   "pane.voice.failed": { en: "The call failed: {error}", fr: "L'appel a échoué : {error}" },
   "pane.send.clearFailed": { en: "Couldn't clear the terminal input", fr: "Impossible de vider la saisie du terminal" },

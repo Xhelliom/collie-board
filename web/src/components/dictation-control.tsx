@@ -27,6 +27,7 @@ interface OpenAi {
   keyConfigured: boolean;
   voice: string;
   voices: string[];
+  liveCapMin: number;
 }
 
 // The OpenAI streaming engine: off by default, the key is write-only (the bridge never sends it back).
@@ -36,7 +37,7 @@ function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
   const [key, setKey] = useState("");
   const [error, setError] = useState(false);
   useEffect(() => void apiRequest<OpenAi>("/api/transcribe/openai").then(setState, () => setError(true)), []);
-  const save = (body: { enabled?: boolean; key?: string | null; voice?: string }) =>
+  const save = (body: { enabled?: boolean; key?: string | null; voice?: string; liveCapMin?: number }) =>
     apiRequest<OpenAi>("/api/transcribe/openai", { method: "POST", body: JSON.stringify(body) }).then(
       (r) => (setState(r), setKey(""), setError(false)),
       () => setError(true),
@@ -73,6 +74,28 @@ function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
           </Button>
         )}
       </div>
+      <label className="flex items-center justify-between gap-3 text-sm">
+        <span className="min-w-0">
+          {t("settings.dictation.liveCap")}
+          <span className="block text-muted-foreground">{t("settings.dictation.liveCapHint")}</span>
+        </span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={1440}
+          key={state.liveCapMin}
+          defaultValue={state.liveCapMin}
+          disabled={readOnly}
+          aria-label={t("settings.dictation.liveCap")}
+          onBlur={(e) => {
+            const n = Number(e.target.value);
+            if (e.target.value && Number.isInteger(n) && n >= 0 && n <= 1440 && n !== state.liveCapMin) void save({ liveCapMin: n });
+            else e.target.value = String(state.liveCapMin);
+          }}
+          className="h-9 w-20 shrink-0 rounded-md border bg-background px-3 text-sm"
+        />
+      </label>
       {error && <p className="text-sm text-destructive">{t("settings.dictation.failed")}</p>}
     </div>
     <div className="space-y-3 border-t p-4">

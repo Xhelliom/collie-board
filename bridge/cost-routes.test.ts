@@ -29,3 +29,17 @@ describe("GET /api/cost", () => {
     expect(handleCostSumRoute("/api/cost", new Request("http://x/api/cost"), ctx)!.status).toBe(400);
   });
 });
+
+describe("GET /api/cost — la voix", () => {
+  it("ajoute les minutes d'appel au projet seulement, sur la période", async () => {
+    let now = 1_000_000;
+    const db = new BoardDb(":memory:", () => now);
+    db.recordEvent("repo:/r", "voice.call", { activeSeconds: 60, pausedSeconds: 30 });
+    now = Date.now();
+    const ctx = { db, guard: () => null, json: (d: unknown) => Response.json(d), text: (b: string, s: number) => new Response(b, { status: s }) } as never;
+    const get = async (qs: string) => (await handleCostSumRoute("/api/cost", new Request(`http://x/api/cost?${qs}`), ctx)!.json()) as any;
+    expect((await get("repo=%2Fr")).voice).toEqual({ activeSeconds: 60, pausedSeconds: 30, usd: 0.06 });
+    expect((await get("repo=%2Fr&period=week")).voice).toBeNull();
+    expect((await get("repo=%2Fr&runId=x")).voice).toBeNull();
+  });
+});
