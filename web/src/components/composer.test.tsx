@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ComponentProps } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -12,6 +12,10 @@ import { server } from "@/test/setup";
 import { recordReply } from "@/test/handlers";
 import { Composer } from "./composer";
 import { __resetDrafts } from "@/hooks/use-pane-draft";
+import { startLiveCall } from "@/lib/voice-live";
+
+// The WebRTC call itself needs a real browser: the composer's tests only see its lifecycle.
+vi.mock("@/lib/voice-live", () => ({ startLiveCall: vi.fn() }));
 
 // A guarded send is TWO reply calls: type (submit:false), then — once the text is verified on the
 // input line — submit-only (empty text). Overriding the reply handler therefore has to keep the fake
@@ -1159,5 +1163,77 @@ describe("Composer — live voice with the orchestrator", () => {
     renderComposer();
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByRole("button", { name: "Talk live" })).toBeNull();
+  });
+});
+
+describe("Composer — the live call outlives its button", () => {
+  const hangUp = vi.fn();
+  let setWorking: (w: boolean) => void = () => {};
+  function Harness() {
+    const [working, set] = useState(false);
+    setWorking = set;
+    return (
+      <Composer
+        paneId="w1:p1"
+        agent="claude"
+        isShell={false}
+        gone={false}
+        readOnly={false}
+        dialogPresent={false}
+        text=""
+        mirrorText=""
+        terminalDraft={null}
+        rawTerminalDraft={null}
+        prefs={{ wrap: true, fontSize: 11, rawTerminal: false, reading: false }}
+        setWrap={vi.fn()}
+        stepFontSize={vi.fn()}
+        setRawTerminal={vi.fn()}
+        onSent={vi.fn()}
+        working={working}
+        voiceRepo="/g/app"
+      />
+    );
+  }
+  const open = () => render(<RouterProvider router={createMemoryRouter([{ path: "/", element: <Harness /> }])} />);
+  beforeEach(() => {
+    hangUp.mockReset();
+    server.use(http.get("/api/transcribe/openai", () => HttpResponse.json({ keyConfigured: true })));
+  });
+
+  it("keeps the call view and Hang up when the orchestrator starts working", async () => {
+    vi.mocked(startLiveCall).mockResolvedValue({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp });
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole("button", { name: "Talk live" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    act(() => setWorking(true));
+    expect(screen.queryByRole("button", { name: "Talk live" })).toBeNull(); // Stop took the button's place
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Hang up" }));
+    expect(hangUp).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("hangs up when the composer is unmounted", async () => {
+    vi.mocked(startLiveCall).mockResolvedValue({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp });
+    const user = userEvent.setup();
+    const { unmount } = open();
+    await user.click(await screen.findByRole("button", { name: "Talk live" }));
+    await screen.findByRole("dialog");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hang up" }).querySelector(".animate-spin")).toBeNull());
+    unmount();
+    expect(hangUp).toHaveBeenCalledTimes(1);
+  });
+
+  it("hangs up a call still connecting when the composer is unmounted", async () => {
+    let resolve!: (c: Awaited<ReturnType<typeof startLiveCall>>) => void;
+    vi.mocked(startLiveCall).mockReturnValue(new Promise((r) => (resolve = r)));
+    const user = userEvent.setup();
+    const { unmount } = open();
+    await user.click(await screen.findByRole("button", { name: "Talk live" }));
+    await screen.findByRole("dialog");
+    unmount();
+    await act(async () => resolve({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp }));
+    expect(hangUp).toHaveBeenCalledTimes(1);
   });
 });

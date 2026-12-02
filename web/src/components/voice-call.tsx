@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AudioLines, Loader2, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
@@ -23,62 +24,77 @@ export function useVoiceAvailable(repo: string | undefined): boolean {
   return !!repo && ok;
 }
 
-/** The pill's round « talk live » button, in place of Send while the field is empty. */
-export function VoiceCallButton({ repo, disabled }: { repo: string; disabled?: boolean }) {
+/**
+ * The call and its view, owned by a component that stays mounted while the pill's button comes and goes
+ * (a [vocal] turn flips the orchestrator to `working`, text lands in the field…). Unmounting the owner —
+ * pane switch, navigation — hangs up, even mid-connection.
+ */
+export function useVoiceCall(): { start: (repo: string) => void; busy: boolean; view: ReactNode } {
   const tr = useT();
   const [call, setCall] = useState<LiveCall | "connecting" | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [live, setLive] = useState(false);
-  const cancelled = useRef(false);
+  const [project, setProject] = useState("");
+  // The attempt in flight: `cancelled` hangs up a connection that resolves after a hang-up or an unmount.
+  const current = useRef<{ cancelled: boolean; call?: LiveCall } | null>(null);
 
-  const start = () => {
-    cancelled.current = false;
+  useEffect(
+    () => () => {
+      const c = current.current;
+      if (!c) return;
+      c.cancelled = true;
+      c.call?.hangUp();
+    },
+    [],
+  );
+
+  const start = (repo: string) => {
+    const attempt: { cancelled: boolean; call?: LiveCall } = { cancelled: false };
+    current.current = attempt;
     setLines([]);
     setLive(false);
+    setProject(repo.split(/[\\/]/).filter(Boolean).at(-1) ?? repo);
     setCall("connecting");
     startLiveCall(repo, {
       onLive: () => setLive(true),
       // Deltas of one speaker grow the last line; a change of speaker starts a new one.
       onLine: (who, delta) => setLines((ls) => (ls.at(-1)?.who === who ? [...ls.slice(0, -1), { who, text: ls.at(-1)!.text + delta }] : [...ls, { who, text: delta.trimStart() }]).slice(-8)),
       onEnd: (error) => {
+        if (current.current === attempt) current.current = null;
+        if (attempt.cancelled) return; // hung up by us: the view is already gone
         setCall(null);
         if (error) toast.error(tr("pane.voice.failed", { error }));
       },
     }).then(
-      (c) => (cancelled.current ? c.hangUp() : setCall(c)),
+      (c) => {
+        attempt.call = c;
+        if (attempt.cancelled) c.hangUp();
+        else setCall(c);
+      },
       () => {}, // a failed start already ended through onEnd
     );
   };
 
+  const hangUp = () => {
+    const c = current.current;
+    if (c) c.cancelled = true;
+    current.current = null;
+    c?.call?.hangUp();
+    setCall(null);
+  };
+
+  const view =
+    call !== null && createPortal(<CallView call={call === "connecting" ? null : call} live={live} lines={lines} project={project} onHangUp={hangUp} />, document.body);
+  return { start, busy: call !== null, view };
+}
+
+/** The pill's round « talk live » button, in place of Send while the field is empty. Stateless: the call lives in useVoiceCall. */
+export function VoiceCallButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+  const tr = useT();
   return (
-    <>
-      <Button
-        type="button"
-        variant="brand"
-        className="size-11 shrink-0 rounded-full px-0"
-        disabled={disabled || call !== null}
-        onClick={start}
-        aria-label={tr("pane.voice.call")}
-        title={tr("pane.voice.call")}
-      >
-        <AudioLines className="size-5" />
-      </Button>
-      {call !== null &&
-        createPortal(
-          <CallView
-            call={call === "connecting" ? null : call}
-            live={live}
-            lines={lines}
-            project={repo.split(/[\\/]/).filter(Boolean).at(-1) ?? repo}
-            onHangUp={() => {
-              if (call !== "connecting") return call.hangUp();
-              cancelled.current = true;
-              setCall(null);
-            }}
-          />,
-          document.body,
-        )}
-    </>
+    <Button type="button" variant="brand" className="size-11 shrink-0 rounded-full px-0" disabled={disabled} onClick={onClick} aria-label={tr("pane.voice.call")} title={tr("pane.voice.call")}>
+      <AudioLines className="size-5" />
+    </Button>
   );
 }
 
