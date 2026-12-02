@@ -11,3 +11,5 @@
 {"v":1,"hlc":"1796246968872.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
 {"v":1,"hlc":"1796246968872.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796246959517}}
 {"v":1,"hlc":"1796246968872.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":4155},"ts":1796246959634}}
+{"v":1,"hlc":"1796247190213.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"deliverable.published","payload":{"cardId":"3dbf0e29-7895-4fb3-9fd4-9a30751f78ff","name":"dictee-light.png","size":38607,"by":"agent","pane":"t1pk"},"ts":1796247188541}}
+{"v":1,"hlc":"1796247190213.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"deliverable.published","payload":{"cardId":"3dbf0e29-7895-4fb3-9fd4-9a30751f78ff","name":"dictee-dark.png","size":38806,"by":"agent","pane":"t1pk"},"ts":1796247188613}}
