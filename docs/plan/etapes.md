@@ -131,9 +131,9 @@ Un bouton micro dans les champs de saisie : transcription Whisper locale par dé
   - [x] Voix du navigateur par défaut, voix OpenAI et résumé oral en option dans les Réglages
   - [x] La clé OpenAI ne quitte jamais le bridge
 
-### Lot — Dictée vocale · voix naturelle (planned)
+### Lot — Dictée vocale · voix naturelle (launched)
 
-- **Voix OpenAI plus naturelle pour la lecture** — backlog
+- **Voix OpenAI plus naturelle pour la lecture** — done
 
   La voix OpenAI de la lecture (bridge/speech.ts) utilise « alloy » sans consigne : accent anglais sur du français, jugée moche par l'opérateur.
   - Voix par défaut « marin » (gpt-4o-mini-tts), et passer le champ `instructions` : « Parle en français naturel, ton posé et chaleureux, débit normal. »
@@ -141,10 +141,10 @@ Un bouton micro dans les champs de saisie : transcription Whisper locale par dé
   - Lecture en flux : démarrer la lecture dès les premiers octets (MediaSource ou format adapté), au lieu d'attendre le mp3 complet.
   - Le choix « Voix OpenAI » activé par défaut quand une clé est configurée et le moteur OpenAI activé (aujourd'hui off par appareil).
 
-  - [ ] Voix marin + consigne française par défaut
-  - [ ] Choix de la voix dans les Réglages
-  - [ ] La lecture démarre avant la fin du téléchargement
-  - [ ] Voix OpenAI active par défaut quand la clé est configurée
+  - [x] Voix marin + consigne française par défaut
+  - [x] Choix de la voix dans les Réglages
+  - [x] La lecture démarre avant la fin du téléchargement
+  - [x] Voix OpenAI active par défaut quand la clé est configurée
 
 ## Phase 64 — Prise en main
 
@@ -207,3 +207,23 @@ Une zone de saisie flottante en pilule, avec un + qui range les actions, pour la
   - [x] Même pilule dans les autres champs de saisie (commentaires, Discussion, orchestrateur)
   - [x] La zone de texte gagne nettement en largeur sur téléphone
   - [x] Tests verts
+
+### Lot — Saisie · vue agent compacte (planned)
+
+- **Vue d un agent sur téléphone : gagner la place en haut, brouillon et « Je le prends » rangés** — backlog
+
+  Retours de l'opérateur sur la vue d'un agent au téléphone après la pilule flottante — capture annotée en livrable (retours-vue-agent.png). Lire la capture avant de commencer.
+  
+  1. Haut d'écran trop haut et opaque : en-tête (titre, « travaille depuis », projet, machine, contexte %) + bandeau « 1 commande en cours » + une bande vide avant le contenu. Compacter : en-tête sur moins de lignes (ex. contexte % en petit à côté de l'état, pas sur sa propre ligne), le bandeau « commande en cours » intégré à l'en-tête ou en puce, supprimer la bande vide ; la conversation défile sous l'en-tête comme sous la pilule.
+  2. Le bouton flottant « Je le prends » recouvre le texte au-dessus de la pilule : le déplacer dans l'en-tête (action visible, pas cachée dans un menu — règle « toute action = bouton visible »).
+  3. Le bloc « Brouillon dans le terminal … Reprendre » occupe une bande entière au-dessus de la pilule : le supprimer. Choix de l'opérateur : le brouillon s'affiche EN GRISÉ dans le champ de saisie (comme une suggestion, à la place du placeholder), et un appui dans le champ (ou une touche Tab/flèche droite sur ordinateur) le reprend en texte normal éditable — c'est l'action « Reprendre ». Même rendu grisé que la dictée.
+  4. Vérifier la puce d'agent de la pilule : elle tronque le titre de la carte, qui est déjà dans l'en-tête — afficher plutôt le nom court de l'agent/pane.
+  
+  Aucune action perdue (refonte sans perte). Tests Vitest mis à jour, recette 3-4 étapes sur téléphone avec captures.
+  
+  DÉCISION pour le point 3 (remplace les options listées) : le brouillon s'affiche EN GRISÉ dans le champ de saisie, à la place du placeholder, comme une suggestion ; un appui dans le champ (ou Tab / flèche droite sur ordinateur) le reprend en texte normal éditable — c'est l'action « Reprendre ». Même rendu grisé que le texte provisoire de la dictée. Le bloc au-dessus de la pilule disparaît.
+
+  - [ ] En-tête compact, plus de bande vide, la conversation commence plus haut
+  - [ ] « Je le prends » dans l en-tête, plus de bouton flottant sur le texte
+  - [ ] Le brouillon du terminal apparaît en grisé dans le champ ; un appui le reprend en texte normal
+  - [ ] Aucune action perdue, tests verts
