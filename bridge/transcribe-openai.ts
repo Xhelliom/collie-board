@@ -13,10 +13,12 @@ const model = () => process.env.COLLIE_BOARD_OPENAI_TRANSCRIBE_MODEL || "gpt-liv
 const MAX_CHUNK = 1024 * 1024;
 const COMMIT_WAIT_MS = 8000;
 const IDLE_MS = 5 * 60_000;
+export const VOICES = ["marin", "cedar", "coral", "sage", "ash", "nova"];
 
 interface Settings {
   enabled?: boolean;
   key?: string;
+  voice?: string;
 }
 const file = (ctx: Ctx) => join(ctx.cfg.stateDir, "openai-dictation.json");
 async function load(ctx: Ctx): Promise<Settings> {
@@ -34,7 +36,13 @@ async function save(ctx: Ctx, s: Settings): Promise<void> {
 const keyOf = (s: Settings) => s.key || process.env.OPENAI_API_KEY || "";
 
 /** The key for the other OpenAI relays (bridge/speech.ts) — same store, same write-only rule. */
-export const openAiKey = async (ctx: Ctx) => keyOf(await load(ctx));
+export const openAiSpeech = async (ctx: Ctx) => {
+  const s = await load(ctx);
+  return { key: keyOf(s), enabled: !!s.enabled, voice: voiceOf(s) };
+};
+const voiceOf = (s: Settings) => (VOICES.includes(s.voice ?? "") ? s.voice! : VOICES[0]!);
+// Booleans only about the key: whether one exists, never what it is.
+const view = (s: Settings) => ({ enabled: !!s.enabled, keyConfigured: !!keyOf(s), ready: !!s.enabled && !!keyOf(s), voice: voiceOf(s), voices: VOICES });
 
 interface Session {
   ws: WebSocket;
@@ -111,14 +119,13 @@ export async function handleOpenAiRoute(pathname: string, req: Request, ctx: Ctx
       const denied = ctx.guard("read");
       if (denied) return denied;
       const s = await load(ctx);
-      // Booleans only: whether a key exists, never what it is.
-      return ctx.json({ enabled: !!s.enabled, keyConfigured: !!keyOf(s), ready: !!s.enabled && !!keyOf(s) });
+      return ctx.json(view(s));
     }
     if (req.method !== "POST") return null;
     const denied = ctx.guard("write");
     if (denied) return denied;
     if (req.headers.get(PANE_HEADER)?.trim()) return ctx.text("the OpenAI dictation key is the operator's setting — an agent pane may not change it", 403);
-    const body = (await req.json().catch(() => ({}))) as { enabled?: unknown; key?: unknown };
+    const body = (await req.json().catch(() => ({}))) as { enabled?: unknown; key?: unknown; voice?: unknown };
     const s = await load(ctx);
     if (typeof body.enabled === "boolean") s.enabled = body.enabled;
     if (body.key === null || body.key === "") delete s.key;
@@ -126,8 +133,12 @@ export async function handleOpenAiRoute(pathname: string, req: Request, ctx: Ctx
       if (!/^[\w-]{8,300}$/.test(body.key.trim())) return ctx.text("bad key", 400);
       s.key = body.key.trim();
     }
+    if (body.voice !== undefined) {
+      if (typeof body.voice !== "string" || !VOICES.includes(body.voice)) return ctx.text("bad voice", 400);
+      s.voice = body.voice;
+    }
     await save(ctx, s);
-    return ctx.json({ enabled: !!s.enabled, keyConfigured: !!keyOf(s), ready: !!s.enabled && !!keyOf(s) });
+    return ctx.json(view(s));
   }
 
   if (pathname !== "/api/transcribe/stream" && !pathname.startsWith("/api/transcribe/stream/")) return null;

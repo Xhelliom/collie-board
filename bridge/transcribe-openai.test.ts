@@ -32,4 +32,12 @@ describe("openai dictation settings", () => {
     const g = await handleOpenAiRoute("/api/transcribe/openai", new Request("http://x/api/transcribe/openai"), ctx);
     expect(await g!.text()).not.toContain("sk-secret");
   });
+  it("defaults to marin and refuses an unknown voice", async () => {
+    const bad = await handleOpenAiRoute("/api/transcribe/openai", post({ voice: "alloy" }), ctx);
+    expect(bad!.status).toBe(400);
+    const g = await handleOpenAiRoute("/api/transcribe/openai", new Request("http://x/api/transcribe/openai"), ctx);
+    expect((await g!.json()).voice).toBe("marin");
+    const ok = await handleOpenAiRoute("/api/transcribe/openai", post({ voice: "cedar" }), ctx);
+    expect((await ok!.json()).voice).toBe("cedar");
+  });
 });

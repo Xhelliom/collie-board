@@ -24,6 +24,8 @@ const POLL_MS = 1500;
 interface OpenAi {
   enabled: boolean;
   keyConfigured: boolean;
+  voice: string;
+  voices: string[];
 }
 
 // The OpenAI streaming engine: off by default, the key is write-only (the bridge never sends it back).
@@ -33,7 +35,7 @@ function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
   const [key, setKey] = useState("");
   const [error, setError] = useState(false);
   useEffect(() => void apiRequest<OpenAi>("/api/transcribe/openai").then(setState, () => setError(true)), []);
-  const save = (body: { enabled?: boolean; key?: string | null }) =>
+  const save = (body: { enabled?: boolean; key?: string | null; voice?: string }) =>
     apiRequest<OpenAi>("/api/transcribe/openai", { method: "POST", body: JSON.stringify(body) }).then(
       (r) => (setState(r), setKey(""), setError(false)),
       () => setError(true),
@@ -85,9 +87,24 @@ function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
             <div>{t(label)}</div>
             <p className="text-muted-foreground">{t(hint)}</p>
           </div>
-          <Switch checked={speech[k] && state.keyConfigured} disabled={!state.keyConfigured} onCheckedChange={(v) => setSpeechPrefs({ [k]: v })} aria-label={t(label)} />
+          <Switch checked={(speech[k] ?? state.enabled) && state.keyConfigured} disabled={!state.keyConfigured} onCheckedChange={(v) => setSpeechPrefs({ [k]: v })} aria-label={t(label)} />
         </div>
       ))}
+      <label className="flex items-center justify-between gap-3 text-sm">
+        <span>{t("settings.speech.voice")}</span>
+        <select
+          value={state.voice}
+          disabled={readOnly || !state.keyConfigured}
+          onChange={(e) => void save({ voice: e.target.value })}
+          className="h-9 rounded-md border bg-background px-3 text-sm capitalize"
+        >
+          {state.voices?.map((v) => (
+            <option key={v} value={v}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
     </>
   );
