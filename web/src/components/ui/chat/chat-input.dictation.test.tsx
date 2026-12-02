@@ -67,3 +67,70 @@ describe.each([
     expect(stopTrack).toHaveBeenCalled();
   });
 });
+
+describe("dictation feedback", () => {
+  it("vibrates once recording really starts, softer at the stop, and says it is listening", async () => {
+    fake(false);
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    render(<ChatInput aria-label="message" send={<button />} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Dictate" }));
+    const mic = await screen.findByRole("button", { pressed: true });
+    expect(vibrate.mock.calls).toEqual([[30]]);
+    expect(mic).toHaveTextContent("Listening");
+    fireEvent.click(mic);
+    expect(vibrate.mock.calls).toEqual([[30], [12]]);
+    await waitFor(() => expect(mic).not.toHaveTextContent("Listening"));
+    delete (navigator as { vibrate?: unknown }).vibrate;
+  });
+
+  it("does not vibrate when the mic permission is refused", async () => {
+    fake(false);
+    const refused = vi.fn(async () => Promise.reject(new Error("NotAllowedError")));
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: refused } });
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    render(<Field />);
+    fireEvent.click(await screen.findByRole("button", { name: "Dictate" }));
+    await waitFor(() => expect(refused).toHaveBeenCalled());
+    expect(vibrate).not.toHaveBeenCalled();
+    delete (navigator as { vibrate?: unknown }).vibrate;
+  });
+
+  // jsdom has no layout: give the field a height past its max, and a scrollTop that sticks.
+  const tall = (el: Element, height: () => number) => {
+    Object.defineProperty(el, "scrollHeight", { configurable: true, get: height });
+    Object.defineProperty(el, "scrollTop", { configurable: true, writable: true, value: 0 });
+  };
+
+  it("keeps the end of a long text in sight, dictated or typed, but not while editing higher up", async () => {
+    fake(false);
+    render(<Field />);
+    const field = screen.getByLabelText<HTMLTextAreaElement>("message");
+    let height = 300;
+    tall(field, () => height);
+    fireEvent.change(field, { target: { value: "a\nb\nc\nd\ne\nf" } });
+    expect(field.scrollTop).toBe(300);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Dictate" }));
+    await screen.findByRole("button", { pressed: true });
+    const overlay = field.nextElementSibling!;
+    tall(overlay, () => height);
+    height = 400;
+    await frames(0.2, 4);
+    await frames(0, 6);
+    await waitFor(() => expect(field.value).toContain("bonjour"));
+    expect(field.scrollTop).toBe(400);
+    expect(overlay.scrollTop).toBe(400);
+
+    fireEvent.click(screen.getByRole("button", { pressed: true }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Dictate" })).toBeEnabled());
+    field.scrollTop = 0;
+    // Caret in the middle: the field stays where the reader put it.
+    const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    set.call(field, "x" + field.value);
+    field.setSelectionRange(1, 1);
+    fireEvent.input(field);
+    expect(field.scrollTop).toBe(0);
+  });
+});
