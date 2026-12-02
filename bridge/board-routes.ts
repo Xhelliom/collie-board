@@ -75,6 +75,7 @@ import { handleCostRoute, type CostTracker } from "./cost.ts";
 import { handleCommentRoute, unreadCounts } from "./comments.ts";
 import { handleCostSumRoute } from "./cost-routes.ts";
 import { handleTranscribeRoute } from "./transcribe.ts";
+import { handleOpenAiRoute } from "./transcribe-openai.ts";
 import { handleProfileRoute } from "./profile.ts";
 import { handleDeliverablesRoute, removeCardDeliverables } from "./deliverables.ts";
 import { advancePipeline, nextRole, nextStepOf, pipelineOf, readBilan } from "./pipeline.ts";
@@ -499,7 +500,7 @@ async function route(
   if (cost) return cost;
   const costSum = handleCostSumRoute(pathname, req, ctx);
   if (costSum) return costSum;
-  const transcribe = await handleTranscribeRoute(pathname, req, ctx);
+  const transcribe = (await handleOpenAiRoute(pathname, req, ctx)) ?? (await handleTranscribeRoute(pathname, req, ctx));
   if (transcribe) return transcribe;
   const profile = await handleProfileRoute(pathname, req, ctx, req.headers.get(PANE_HEADER)?.trim() || null, async () => {
     // A shared repo the sync has not read yet (just after a restart) is read here, or its line would be skipped.
