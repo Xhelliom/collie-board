@@ -9,6 +9,22 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.389.0] - 2026-12-02
+
+### Added
+
+- Réglages › Dictée : choix de la voix de l'appel en direct (catalogue GPT-Live, françaises en tête) (41cbd0a)
+- Bouton « Écouter » sur chaque voix (appel et lecture à voix haute), extrait généré une fois puis mis en cache (41cbd0a)
+
+### Changed
+
+- Dictée : le téléphone vibre au démarrage et à l'arrêt de l'enregistrement (585216a)
+- Dictée : micro plus lisible au repos ; en écoute, fond plein, pulsation et « J'écoute » (585216a)
+
+### Fixed
+
+- Un long texte dicté ou tapé défile : la fin reste visible (585216a)
+
 ## [0.388.0] - 2026-12-02
 
 ### Added

@@ -12,7 +12,8 @@ import { DeliverableLinks, type RecentDeliverable } from "@/components/card-deli
 import { buttonVariants, Button } from "@/components/ui/button";
 import { MigrateHcButton } from "@/components/migrate-hc-button";
 import { BottomSheet } from "@/components/ui/sheet";
-import { SendButton } from "@/components/ui/chat/send-button";
+import { ReplySendSlot } from "@/components/reply-send-slot";
+import { useVoiceCall } from "@/components/voice-call";
 import { ChatInput } from "@/components/ui/chat/chat-input";
 import { AttachedImages, ImagePreviewSheet } from "@/components/image-attach";
 import { useImageUpload } from "@/hooks/use-image-upload";
@@ -85,6 +86,8 @@ export function OrchestratorPanel({
     onChanged?.();
   };
   const [busy, setBusy] = useState(false);
+  // Held here: the call outlives its button, and closing the drawer (unmounting the panel) hangs up.
+  const voiceCall = useVoiceCall();
   // Kept per repo across leaving the Project page and coming back (hooks/use-pane-draft.ts).
   const { input: draft, setInput: setDraft } = usePaneDraft(`orchestrator:${repo ?? ""}`, initialDraft);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -181,6 +184,7 @@ export function OrchestratorPanel({
   if (!state?.paneId) {
     return (
       <div data-vaul-no-drag className="flex flex-col gap-3 p-4">
+        {voiceCall.view}
         <p className="text-sm text-muted-foreground">{t("orch.intro")}</p>
         <Button variant="brand" className="self-start" disabled={busy} onClick={() => void start()}>
           {busy ? t("orch.starting") : t("orch.start")}
@@ -191,6 +195,7 @@ export function OrchestratorPanel({
 
   return (
     <div data-vaul-no-drag className="flex min-h-0 flex-1 flex-col gap-2 p-3 max-lg:p-0">
+      {voiceCall.view}
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2 overflow-hidden text-xs text-muted-foreground">
           <StatusSignal status={state.working ? "working" : "idle"} decorative />
@@ -337,12 +342,7 @@ export function OrchestratorPanel({
       </div>
       <ImagePreviewSheet upload={upload} />
       <AttachedImages upload={upload} />
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-      >
+      <div>
         <ChatInput
           ref={inputRef}
           aria-label={t("orch.message")}
@@ -370,16 +370,18 @@ export function OrchestratorPanel({
             </Button>
           }
           send={
-            <SendButton
-              type="submit"
+            <ReplySendSlot
+              text={draft}
               label={t("orch.send")}
               stopLabel={t("pane.stop")}
-              hasContent={draft.trim() !== ""}
-              working={!!state?.working}
-              busy={busy}
+              onSend={() => void send()}
               onStop={() => {
                 if (state?.paneId) void sendKeys(state.paneId, ["Escape"]).then(() => revalidator.revalidate());
               }}
+              voiceTarget={{ repo }}
+              voiceCall={voiceCall}
+              working={!!state?.working}
+              busy={busy}
             />
           }
         />
@@ -394,7 +396,7 @@ export function OrchestratorPanel({
             if (file) upload.pick(file);
           }}
         />
-      </form>
+      </div>
     </div>
   );
 }

@@ -11,9 +11,9 @@ import { usePaneDraft } from "@/hooks/use-pane-draft";
 import { AttachedImages, ImagePreviewSheet } from "@/components/image-attach";
 import { setStatus } from "@/lib/status";
 import { Button } from "@/components/ui/button";
-import { SendButton } from "@/components/ui/chat/send-button";
+import { ReplySendSlot } from "@/components/reply-send-slot";
 import { ChatInput } from "@/components/ui/chat/chat-input";
-import { VoiceCallButton, useVoiceAvailable, useVoiceCall } from "@/components/voice-call";
+import { useVoiceCall } from "@/components/voice-call";
 import type { VoiceTarget } from "@/lib/voice-live";
 import { NavTray } from "@/components/nav-tray";
 import { CommandPalette } from "@/components/command-palette";
@@ -161,7 +161,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const revalidator = useRevalidator();
   // Every write affordance is off when the pane is gone OR this device is read-only.
   const locked = gone || readOnly;
-  const voice = useVoiceAvailable(!!voiceTarget);
   const voiceCall = useVoiceCall(); // owns the call: it outlives the button, which is conditional
 
   // Survives the remount on every pane switch (hooks/use-pane-draft.ts). Long pastes are collapsed to
@@ -662,16 +661,15 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               >
                 {tr("pane.send.really")}
               </Button>
-            ) : voice && voiceTarget && input.trim() === "" && !(working && showStop) ? (
-              // Like Send, it gives way to Stop during a turn.
-              <VoiceCallButton onClick={() => voiceCall.start(voiceTarget)} disabled={locked || voiceCall.busy} />
             ) : (
-              <SendButton
+              <ReplySendSlot
+                text={input}
                 label={tr("pane.send")}
                 stopLabel={tr("pane.stop")}
-                onClick={onSendClick}
+                onSend={onSendClick}
                 onStop={showStop ? () => pressKeys(["Escape"]) : undefined}
-                hasContent={input.trim() !== ""}
+                voiceTarget={voiceTarget}
+                voiceCall={voiceCall}
                 working={working}
                 busy={sending}
                 armed={justSent}

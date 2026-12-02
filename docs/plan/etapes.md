@@ -169,9 +169,9 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] Au-delà de 5 lignes, le champ défile et montre le texte en cours
   - [x] Tests Vitest verts
 
-### Lot — Voix · appel pendant un tour (planned)
+### Lot — Voix · appel pendant un tour (launched)
 
-- **Appel en direct : depuis le tiroir de l orchestrateur et pendant un tour** — backlog
+- **Appel en direct : depuis le tiroir de l orchestrateur et pendant un tour** — done
   - after: Dictée : vibration, micro bien visible, le texte suit
 
   Utilise le skill frontend-design.
@@ -184,7 +184,7 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   
   DRY (demande de l'opérateur) : ne pas recopier la logique dans le tiroir. Le choix du bouton de droite (onde quand champ vide / Envoyer quand on écrit / Stop pendant un tour, onde à côté de Stop) est aujourd'hui inline dans composer.tsx. L'extraire dans UN composant partagé (ex. web/src/components/reply-send-slot.tsx) qui prend le texte, working, onSend, onStop et la cible voix, et que composer.tsx ET orchestrator-panel.tsx utilisent tous deux. Toute zone de saisie qui parle à un agent l'aura ainsi d'office.
 
-  - [ ] Pendant que l'agent travaille, champ vide : l'onde et Stop sont tous deux visibles
-  - [ ] Au repos, comportement inchangé
-  - [ ] Test Vitest vert
-  - [ ] Le tiroir de l orchestrateur a le bouton onde, champ vide, y compris pendant un tour
+  - [x] Pendant que l'agent travaille, champ vide : l'onde et Stop sont tous deux visibles
+  - [x] Au repos, comportement inchangé
+  - [x] Test Vitest vert
+  - [x] Le tiroir de l orchestrateur a le bouton onde, champ vide, y compris pendant un tour
