@@ -742,6 +742,31 @@ curl -s "$B/api/orchestrator/since?since=<cursor>" "${H[@]}"   # {cursor, count,
 - **Without hooks** (another agent) — make the call yourself as the first thing of each turn where the
   user speaks, keep the returned `cursor` for the next one, and say nothing of it when `count` is 0.
 
+### A message that starts with `[vocal]` — answer by voice (ADR 0067)
+
+The user is on a live call from their phone: a voice (OpenAI GPT-Live) talks with them and hands you
+every question about the project or action to take. The bridge types it into your pane as
+`[vocal] <what they said>` (a speech transcript: expect missing punctuation and misheard words).
+Do the work as usual, then answer **through the route, not only in your pane** — the voice reads it out:
+
+```bash
+curl -s -X POST "$B/api/voice/reply" "${H[@]}" -H 'content-type: application/json' \
+  -d '{"say":"Deux cartes sont mergées, la troisième attend ta relecture.","thinking":"lot « Dictée » : 2 mergées, 1 en revue"}'
+```
+
+- `say` (required): what the voice says. **Spoken French, 1 to 3 short sentences** — no id, no path, no
+  code, no markdown, no list. Say what is done, what blocks, what you need from them. ≤ 2000 chars.
+- `thinking` (optional): quiet facts the voice may use if asked a follow-up; not read out.
+- A long job: send a first `say` at once (« Je lance le lot, je te dis quand c'est fini »), then another
+  when it ends — the call may be over by then; that is fine.
+- Only the repo's orchestrator may answer (your `x-collie-pane` is checked: 403 otherwise). The user's
+  confirmations still hold: an irreversible gesture asked by voice is confirmed by voice first.
+
+The rest is the phone's plumbing, not yours: `POST /api/voice/session` `{repo, sdp}` relays the phone's
+WebRTC offer to `/v1/live/sessions` with the OpenAI key (503 without one; the key never leaves the
+bridge); `POST /api/voice/ask` `{repo, text}` types the `[vocal]` line (409 without an orchestrator);
+`GET /api/voice/replies?repo=<repo>&after=<seq>` hands your answers to the phone, from memory only.
+
 ### Buttons in your messages — orchestrator only (ADR 0042)
 
 When a question settles in one gesture (yes/no, merge this card, launch that lot), **end the message
