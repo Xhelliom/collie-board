@@ -4,3 +4,7 @@
 {"v":1,"hlc":"1796242972515.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Parler en direct avec l'orchestrateur (GPT Live)","status":"backlog"},"ts":1796242960666}}
 {"v":1,"hlc":"1796242972516.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"86fda553-111e-4653-a0ae-5428b97307ea"}}
 {"v":1,"hlc":"1796242972509.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796242977019.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/parler-en-direct-avec-l-orchestrateur-gpt-live"}}
+{"v":1,"hlc":"1796242977019.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796242977019.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796242976566}}
+{"v":1,"hlc":"1796242977019.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.template","payload":{"templateId":"4dd8307e-1607-49de-993e-5cda5698931c","name":"Implementer (Opus)","key":null,"kind":"claude","args":["--model","opus"],"model":"opus"},"ts":1796242976787}}
