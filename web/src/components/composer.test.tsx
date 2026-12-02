@@ -1131,3 +1131,33 @@ describe("Composer — Stop, queued Send now, long paste", () => {
     await waitFor(() => expect(typed).toEqual(["edited"]));
   });
 });
+
+describe("Composer — live voice with the orchestrator", () => {
+  const key = (keyConfigured: boolean) => server.use(http.get("/api/transcribe/openai", () => HttpResponse.json({ keyConfigured })));
+
+  it("shows the wave in an empty field, and the send button as soon as text is typed", async () => {
+    key(true);
+    const user = userEvent.setup();
+    renderComposer({ voiceRepo: "/g/app" });
+    expect(await screen.findByRole("button", { name: "Talk live" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+    await user.type(screen.getByRole("textbox"), "bonjour");
+    expect(screen.queryByRole("button", { name: "Talk live" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
+  });
+
+  it("is hidden without an OpenAI key", async () => {
+    key(false);
+    renderComposer({ voiceRepo: "/g/app" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("button", { name: "Talk live" })).toBeNull();
+  });
+
+  it("is hidden outside the orchestrator's view", async () => {
+    key(true);
+    renderComposer();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("button", { name: "Talk live" })).toBeNull();
+  });
+});

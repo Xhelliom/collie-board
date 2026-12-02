@@ -13,6 +13,7 @@ import { setStatus } from "@/lib/status";
 import { Button } from "@/components/ui/button";
 import { SendButton } from "@/components/ui/chat/send-button";
 import { ChatInput } from "@/components/ui/chat/chat-input";
+import { VoiceCallButton, useVoiceAvailable } from "@/components/voice-call";
 import { NavTray } from "@/components/nav-tray";
 import { CommandPalette } from "@/components/command-palette";
 import { CommandSuggestions } from "@/components/command-suggestions";
@@ -86,6 +87,8 @@ interface ComposerProps {
   agentName?: string;
   /** What the pill's pane button reads, when `agentName` repeats the header (a card's title). */
   chipName?: string;
+  /** The orchestrator's repo: offers the live voice call in an empty field (ADR 0067). */
+  voiceRepo?: string;
 }
 
 /** A card title as a reply target: long enough to recognise, short enough to stay on one line. */
@@ -150,13 +153,14 @@ function ComposerDock({
 }
 
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
-  { paneId, session, agent, hc, isShell, gone, readOnly, dialogPresent, text, mirrorText, terminalDraft, rawTerminalDraft, prefs, setWrap, stepFontSize, setRawTerminal, onSent, onSwitchPane, onHandoff, working = false, agentName, chipName },
+  { paneId, session, agent, hc, isShell, gone, readOnly, dialogPresent, text, mirrorText, terminalDraft, rawTerminalDraft, prefs, setWrap, stepFontSize, setRawTerminal, onSent, onSwitchPane, onHandoff, working = false, agentName, chipName, voiceRepo },
   ref,
 ) {
   const tr = useT();
   const revalidator = useRevalidator();
   // Every write affordance is off when the pane is gone OR this device is read-only.
   const locked = gone || readOnly;
+  const voice = useVoiceAvailable(voiceRepo);
 
   // Survives the remount on every pane switch (hooks/use-pane-draft.ts). Long pastes are collapsed to
   // a `[Collé #N]` marker in `input` (lib/paste-chips.ts).
@@ -655,6 +659,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               >
                 {tr("pane.send.really")}
               </Button>
+            ) : voice && voiceRepo && input.trim() === "" && !(working && showStop) ? (
+              // Like Send, it gives way to Stop during a turn.
+              <VoiceCallButton repo={voiceRepo} disabled={locked} />
             ) : (
               <SendButton
                 label={tr("pane.send")}
