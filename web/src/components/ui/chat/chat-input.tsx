@@ -1,4 +1,4 @@
-import { Loader2, Mic, Square } from "lucide-react";
+import { Loader2, Mic } from "lucide-react";
 import * as React from "react";
 
 import { useT } from "@/i18n";
@@ -106,13 +106,16 @@ function ChatInput({ className, ref, send, left, chip, suggestion, onAccept, onF
       onClick={dictation.toggle}
       disabled={dictation.state === "finalizing" || props.disabled}
       aria-label={t(dictation.state === "recording" ? "dictation.stop" : "dictation.start")}
+      aria-pressed={dictation.state === "recording"}
       className={cn(
         "flex shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent disabled:opacity-50",
-        pill ? "size-11 bg-muted" : "absolute right-1.5 bottom-1.5 size-8",
-        dictation.state === "recording" && "bg-destructive/15 text-destructive",
+        pill ? "relative size-11 bg-muted" : "absolute right-1.5 bottom-1.5 size-8",
+        dictation.state === "recording" && "bg-primary/15 text-primary",
       )}
     >
-      {dictation.state === "finalizing" ? <Loader2 className="size-4 animate-spin" /> : dictation.state === "recording" ? <Square className="size-3.5 fill-current" /> : <Mic className="size-4" />}
+      {/* Listening: a soft ring pulses round the mic; still, but there, under reduced motion. */}
+      {dictation.state === "recording" && <span aria-hidden data-slot="mic-pulse" className="pointer-events-none absolute inset-0 rounded-full border-2 border-primary/60 motion-safe:animate-pulse" />}
+      {dictation.state === "finalizing" ? <Loader2 className="size-4 animate-spin" /> : <Mic className="size-4" />}
     </button>
   );
 

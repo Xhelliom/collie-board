@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { toast } from "sonner";
 
 import { useT } from "@/i18n";
+import { dictationPrefs, rms, silenceDetector } from "@/lib/dictation-vad";
 import { encodeWav } from "@/lib/wav";
 
 const TICK_MS = 1500;
@@ -32,7 +33,31 @@ async function transcribe(wav: Uint8Array, final: boolean): Promise<string> {
 
 export type DictationState = "idle" | "recording" | "finalizing";
 
-/** Tap to record, tap again to stop. `partial` is the provisional text; `onFinal` gets the final one. */
+const join = (chunks: Float32Array[]) => {
+  const all = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
+  let o = 0;
+  for (const c of chunks) {
+    all.set(c, o);
+    o += c.length;
+  }
+  return all;
+};
+
+/** What was said between two pauses: transcribed and validated on its own. */
+interface Segment {
+  chunks: Float32Array[];
+  /** Chunks already pushed to the OpenAI session. */
+  sent: number;
+  sid: string | null;
+  voiced: boolean;
+  partial: string;
+}
+const segment = (): Segment => ({ chunks: [], sent: 0, sid: null, voiced: false, partial: "" });
+
+/**
+ * Tap to record, tap again to stop. `partial` is the provisional text of the current segment; `onFinal` gets
+ * each validated one — at every pause (recording goes on), and at the stop (tap or long silence).
+ */
 export function useDictation(onFinal: (text: string) => void) {
   const t = useT();
   const [available, setAvailable] = useState(false);
@@ -63,60 +88,80 @@ export function useDictation(onFinal: (text: string) => void) {
     // shortcut: ScriptProcessorNode (deprecated, still everywhere), no AudioWorklet file; swap if browsers drop it.
     const ctx = new AudioContext({ sampleRate: 16000 });
     const node = ctx.createScriptProcessor(4096, 1, 1);
-    const chunks: Float32Array[] = [];
-    node.onaudioprocess = (e) => void chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-    ctx.createMediaStreamSource(stream).connect(node);
-    node.connect(ctx.destination);
-    const wav = () => {
-      const all = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
-      let o = 0;
-      for (const c of chunks) {
-        all.set(c, o);
-        o += c.length;
-      }
-      return encodeWav(all, ctx.sampleRate);
-    };
-    // `openai`: streamed through the bridge. Any failure drops to the local engine, which still has every
-    // chunk, so nothing said is lost — only the first words of grey text are late.
+    let seg = segment();
+    let cuts = 0;
+    const detect = silenceDetector(dictationPrefs());
+    // The first segment is always transcribed (a voice too low to be detected is not lost); a later one
+    // without a voice is the trailing silence, on which the engines make words up.
+    const worth = (s: Segment) => s.chunks.length > 0 && (s.voiced || cuts === 0);
+    const wav = (s: Segment) => encodeWav(join(s.chunks), ctx.sampleRate);
+    // `openai`: streamed through the bridge. Any failure drops to the local engine, which still has the
+    // segment's chunks, so nothing said is lost — only the first words of grey text are late.
     let openai = engines.openai;
-    let sid: string | null = null;
-    let sent = 0;
     let recording = true;
     let inflight: Promise<unknown> = Promise.resolve();
+    const show = (s: Segment, text: string) => {
+      s.partial = text;
+      if (recording) setPartial(text);
+    };
     const fallback = () => {
       openai = false;
-      sid = null;
       if (recording) setPartial("");
       toast.message(t("dictation.fallback"));
     };
-    /** Sends what was said since the last push; resolves to the running text. */
-    const push = async (final: boolean): Promise<string> => {
-      sid ??= (await post("/api/transcribe/stream", "")).id!;
-      const fresh = chunks.slice(sent);
-      sent = chunks.length;
-      const all = new Float32Array(fresh.reduce((n, c) => n + c.length, 0));
-      let o = 0;
-      for (const c of fresh) {
-        all.set(c, o);
-        o += c.length;
-      }
+    /** Sends what was said since the last push; resolves to the segment's running text. */
+    const push = async (s: Segment, final: boolean): Promise<string> => {
+      s.sid ??= (await post("/api/transcribe/stream", "")).id!;
+      const fresh = s.chunks.slice(s.sent);
+      s.sent = s.chunks.length;
       // PCM16 at 24 kHz is what Realtime takes: the WAV encoder resamples, its 44-byte header is dropped.
-      const body = encodeWav(all, ctx.sampleRate, 24000).slice(44);
-      return (await post(`/api/transcribe/stream/${sid}${final ? "?final=1" : ""}`, body as BodyInit)).text ?? "";
+      const body = encodeWav(join(fresh), ctx.sampleRate, 24000).slice(44);
+      return (await post(`/api/transcribe/stream/${s.sid}${final ? "?final=1" : ""}`, body as BodyInit)).text ?? "";
+    };
+    /** The segment's definitive text; `?final=1` answers on OpenAI's end-of-segment event. */
+    const settle = async (s: Segment): Promise<string> => {
+      if (openai) {
+        try {
+          return await push(s, true);
+        } catch {
+          fallback();
+        }
+      }
+      return engines.local ? transcribe(wav(s), true).catch(() => s.partial) : s.partial;
+    };
+    // The grey goes first, so the field is back on the caller's value when the text lands.
+    const commit = (text: string, last: boolean) => {
+      flushSync(() => {
+        setPartial("");
+        if (last) setState("idle");
+      });
+      if (text) onFinalRef.current(text);
+    };
+    const cut = () => {
+      const s = seg;
+      seg = segment();
+      cuts++;
+      inflight = inflight.then(() => settle(s)).then((text) => commit(text, false));
     };
     const step = () => {
-      if (!chunks.length) return;
-      if (openai) {
-        inflight = inflight.then(() =>
-          openai
-            ? push(false).then((t) => recording && setPartial(t), fallback)
-            : undefined,
-        );
-      } else {
-        const wavNow = wav();
-        inflight = inflight.then(() => transcribe(wavNow, false).then((t) => recording && !openai && setPartial(t), () => {}));
-      }
+      const s = seg;
+      if (!worth(s)) return;
+      inflight = inflight.then(() => {
+        if (openai) return push(s, false).then((text) => show(s, text), fallback);
+        return transcribe(wav(s), false).then((text) => show(s, text), () => {});
+      });
     };
+    node.onaudioprocess = (e) => {
+      if (!recording) return;
+      const chunk = new Float32Array(e.inputBuffer.getChannelData(0));
+      seg.chunks.push(chunk);
+      const { voice, event } = detect(rms(chunk), (chunk.length / ctx.sampleRate) * 1000);
+      seg.voiced ||= voice;
+      if (event === "stop") stopRef.current?.();
+      else if (event === "pause") cut();
+    };
+    ctx.createMediaStreamSource(stream).connect(node);
+    node.connect(ctx.destination);
     // One calculation at a time: a tick is skipped while the previous one is still running.
     let pending = false;
     const timer = setInterval(() => {
@@ -135,16 +180,8 @@ export function useDictation(onFinal: (text: string) => void) {
       node.disconnect();
       void ctx.close();
       setState("finalizing");
-      const done = (text: string) => {
-        // Leave dictation mode first, so the field is back on the caller's value when the text lands.
-        flushSync(() => {
-          setPartial("");
-          setState("idle");
-        });
-        if (text) onFinalRef.current(text);
-      };
-      const local = () => (engines.local ? transcribe(wav(), true).then(done, () => done("")) : done(""));
-      void inflight.then(() => (openai ? push(true).then(done, () => (fallback(), local())) : local()));
+      const s = seg;
+      void inflight.then(() => (worth(s) ? settle(s) : "")).then((text) => commit(text, true));
     };
   }, [t]);
 
