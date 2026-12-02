@@ -120,8 +120,46 @@ describe("delegation relay", () => {
     expect((await get(replies.at(-1)!.seq)).replies).toEqual([]);
   });
 
-  it("refuses an answer from a pane that is not an orchestrator", async () => {
+  it("refuses an answer from a pane that is no agent", async () => {
     expect((await call("/api/voice/reply", { say: "x" }, { "x-collie-pane": "p-other" }))!.status).toBe(403);
     expect((await call("/api/voice/reply", { say: "x" }))!.status).toBe(403);
+  });
+});
+
+describe("any agent's view", () => {
+  const worker = { paneId: "p-card", cwd: join(state, "wt"), workspaceId: "w2", workspaceLabel: "carte", agent: "claude", status: "working" };
+  const card = db.createCard({ title: "Réparer le login", repoPath: repo });
+  db.openSession({ cardId: card.id, paneId: "p-card", agentKind: "claude" });
+  beforeEach(() => void (agents = [orch, worker]));
+
+  it("names that agent and its card in the voice's instructions, and counts the call on the card's repo", async () => {
+    let instructions = "";
+    globalThis.fetch = (async (_: string, init: RequestInit) => {
+      instructions = JSON.parse(String(init.body)).session.instructions;
+      return Response.json({ session: { id: "live_2" }, transport: { sdp: "v=0 answer" } }, { status: 201 });
+    }) as never;
+    expect((await call("/api/voice/session", { pane: "p-card", sdp: "v=0" }))!.status).toBe(200);
+    expect(instructions).toContain("l'agent claude de la carte « Réparer le login » (projet app)");
+    expect(instructions).not.toContain("orchestrateur");
+    calls.hangUp("live_2");
+  });
+
+  it("types the request into that agent's pane, even while it works", async () => {
+    expect((await call("/api/voice/ask", { pane: "p-card", text: "où tu en es ?" }))!.status).toBe(200);
+    expect(typed).toEqual([["p-card", "[vocal] où tu en es ?"]]);
+  });
+
+  it("types nothing into a gone or blocked agent", async () => {
+    expect((await call("/api/voice/ask", { pane: "p-gone", text: "x" }))!.status).toBe(409);
+    agents = [{ ...worker, status: "blocked" }];
+    expect((await call("/api/voice/ask", { pane: "p-card", text: "x" }))!.status).toBe(409);
+    expect(typed).toEqual([]);
+  });
+
+  it("takes the agent's answer for its own call only", async () => {
+    const get = async (q: string) => ((await (await call(`/api/voice/replies?${q}&after=0`, null))!.json()) as { replies: { say: string }[] }).replies.map((r) => r.say);
+    expect((await call("/api/voice/reply", { say: "Presque fini." }, { "x-collie-pane": "p-card" }))!.status).toBe(200);
+    expect(await get("pane=p-card")).toEqual(["Presque fini."]);
+    expect(await get(`repo=${encodeURIComponent(repo)}`)).not.toContain("Presque fini.");
   });
 });

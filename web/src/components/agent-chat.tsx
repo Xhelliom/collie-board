@@ -995,8 +995,11 @@ export function AgentChat({
             onHandoff={cardId ? () => runHandoff(cardId) : undefined}
             working={agent?.status === "working"}
             agentName={agent ? paneTitle : undefined}
+            // The voice routes only see the primary session's panes; an orchestrator is called by its repo.
+            voiceTarget={
+              orchestrator && agent?.cwd ? { repo: agent.cwd } : agent && !isShell && !session ? { pane: paneId, name: paneTitle } : undefined
+            }
             // The header already says the card's title (and herdr labels its pane with it): the pill names the agent.
-            voiceRepo={orchestrator && agent?.cwd ? agent.cwd : undefined}
             chipName={agent?.cardTitle ? agent.agent.charAt(0).toUpperCase() + agent.agent.slice(1) : undefined}
           />
         </div>

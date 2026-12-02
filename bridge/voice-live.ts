@@ -1,8 +1,8 @@
-// Live voice with the project's orchestrator (ADR 0067). The voice is OpenAI GPT-Live (/v1/live, not
+// Live voice with the project's orchestrator, or any agent (ADR 0067). The voice is OpenAI GPT-Live (/v1/live, not
 // /v1/realtime); the orchestrator thinks. The bridge relays the browser's SDP offer with the key — the
 // key never reaches the browser, GPT-Live has no ephemeral token — then the browser's audio goes
-// straight to OpenAI over WebRTC. A delegation comes back here as text, is typed into the orchestrator's
-// pane marked [vocal], and the orchestrator's short answer waits here until the browser's poll tick takes
+// straight to OpenAI over WebRTC. A delegation comes back here as text, is typed into that agent's
+// pane marked [vocal], and its short answer waits here until the browser's poll tick takes
 // it to the voice (session.commentary.append). Replies are session state: memory only, never persisted.
 
 import { basename } from "node:path";
@@ -25,14 +25,15 @@ const MAX_SDP = 64 * 1024;
 const KEPT = 20;
 export const VOCAL_MARK = "[vocal]";
 
-export function liveSessionBody(repo: string, sdp: string) {
-  const name = basename(repo);
+/** `agent`: how the voice names the agent it speaks for; without it, the repo's orchestrator. */
+export function liveSessionBody(repo: string, sdp: string, agent?: string) {
+  const who = agent ?? `l'orchestrateur de ${basename(repo)}`;
   return {
     session: {
       model: model(),
       instructions:
-        `Tu es la voix de l'orchestrateur de ${name}. Tu parles français, avec des réponses courtes et naturelles. ` +
-        "Tu ne sais rien du projet par toi-même : pour toute question sur le projet ou toute action, délègue, puis dis la réponse qu'on te transmet, en la reformulant brièvement. " +
+        `Tu es la voix de ${who}. Tu parles français, avec des réponses courtes et naturelles. ` +
+        "Tu ne sais rien du projet par toi-même : pour toute question sur le projet ou le travail en cours, ou toute action, délègue, puis dis la réponse qu'on te transmet, en la reformulant brièvement. " +
         "Ne lis jamais d'identifiant, de chemin ni de code.",
       audio: { output: { voice: "marin" } },
       delegation: { type: "client" },
@@ -52,6 +53,27 @@ interface Reply {
 const replies = new Map<string, Reply[]>();
 let seq = 0;
 
+/** Who a call is with: one agent's pane, or — no pane — the repo's orchestrator, whichever pane that is. */
+function targetOf(ctx: Ctx, pane: string, repoParam: unknown): { repo: string; key: string; agent?: string } | null {
+  if (!pane) {
+    const repo = repoRootOf(repoParam);
+    return repo ? { repo, key: repo } : null;
+  }
+  const snap = ctx.engine.current();
+  const a = snap.bridge === "disconnected" ? undefined : snap.agents.find((x) => x.paneId === pane);
+  const cardId = a && ctx.db.openSessionByPane(pane)?.cardId;
+  const card = cardId ? ctx.db.getCard(cardId) : null;
+  // A card agent runs in a worktree: the call is its card's project's. Outside any card, its folder.
+  const repo = card?.repoPath ?? (a ? (repoPathOf(a.cwd) ?? a.cwd) : "");
+  const label = a?.sessionName ?? a?.paneLabel;
+  const agent = card
+    ? `l'agent ${a!.agent} de la carte « ${card.title} » (projet ${basename(repo)})`
+    : `l'agent ${a?.agent}${label ? ` « ${label} »` : ""} (dossier ${basename(repo)})`;
+  return a ? { repo, key: pane, agent } : { repo: "", key: pane };
+}
+
+const GONE = "cet agent n'est plus ouvert";
+
 const str = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, MAX_TEXT) : "");
 const bodyOf = async (req: Request) => ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
@@ -62,9 +84,9 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     const denied = ctx.guard("read");
     if (denied) return denied;
     const q = new URL(req.url).searchParams;
-    const repo = repoRootOf(q.get("repo"));
-    if (!repo) return ctx.text("repo must be the root of a repository", 400);
-    const list = replies.get(repo) ?? [];
+    const key = q.get("pane") || repoRootOf(q.get("repo"));
+    if (!key) return ctx.text("repo must be the root of a repository", 400);
+    const list = replies.get(key) ?? [];
     const after = q.get("after");
     const ended = calls.ended(q.get("call") ?? "");
     // No cursor: the call just started — what was said before it is not for this call.
@@ -77,15 +99,17 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
   const b = await bodyOf(req);
 
   if (pathname === "/api/voice/reply") {
-    // Only the orchestrator its own pane header names may speak, and only for its own repo.
+    // An agent speaks for itself only: the answer is filed under the pane its own header names.
     const pane = req.headers.get(PANE_HEADER)?.trim();
     const snap = ctx.engine.current();
     const me = pane && snap.bridge !== "disconnected" ? snap.agents.find((a) => a.paneId === pane) : undefined;
-    if (!me?.cwd || findOrchestrator(snap, me.cwd) !== pane) return ctx.text("only a project's orchestrator answers the voice", 403);
+    if (!me) return ctx.text("only a live agent pane answers the voice", 403);
     const say = str(b.say);
     if (!say) return ctx.text("say required", 400);
-    const repo = repoPathOf(me.cwd) ?? me.cwd;
-    replies.set(repo, [...(replies.get(repo) ?? []), { seq: ++seq, say, thinking: str(b.thinking) }].slice(-KEPT));
+    const reply = { seq: ++seq, say, thinking: str(b.thinking) };
+    // An orchestrator's answer also goes to its repo's call, which survives a renewal of its pane.
+    const keys = [me.paneId, ...(me.cwd && findOrchestrator(snap, me.cwd) === me.paneId ? [repoPathOf(me.cwd) ?? me.cwd] : [])];
+    for (const k of keys) replies.set(k, [...(replies.get(k) ?? []), reply].slice(-KEPT));
     return ctx.json({ ok: true });
   }
 
@@ -94,8 +118,10 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     return ctx.json({ ok: true });
   }
 
-  const repo = repoRootOf(b.repo);
-  if (!repo) return ctx.text("repo must be the root of a repository", 400);
+  const to = targetOf(ctx, str(b.pane), b.repo);
+  if (!to) return ctx.text("repo must be the root of a repository", 400);
+  if (!to.repo) return ctx.text(GONE, 409);
+  const { repo } = to;
 
   if (pathname === "/api/voice/session") {
     const { key, liveCapMin } = await openAiSpeech(ctx);
@@ -106,7 +132,7 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     const upstream = await fetch(LIVE_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify(liveSessionBody(repo, sdp)),
+      body: JSON.stringify(liveSessionBody(repo, sdp, to.agent)),
       signal: AbortSignal.timeout(20_000),
     }).catch(() => null);
     const made = upstream?.ok ? ((await upstream.json().catch(() => null)) as { session?: { id?: string }; transport?: { sdp?: string } } | null) : null;
@@ -121,10 +147,12 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     const text = str(b.text);
     if (!text) return ctx.text("text required", 400);
     const snap = ctx.engine.current();
-    const pane = snap.bridge === "disconnected" ? null : findOrchestrator(snap, repo);
+    const pane = to.agent ? to.key : snap.bridge === "disconnected" ? null : findOrchestrator(snap, repo);
     if (!pane) return ctx.text("pas d'orchestrateur ouvert pour ce projet", 409);
+    // The prompt's Enter would answer whatever permission dialog a blocked agent has up.
+    if (to.agent && snap.agents.find((a) => a.paneId === pane)?.status === "blocked") return ctx.text("l'agent attend une réponse à l'écran : répondez-y d'abord", 409);
     const ok = await send(ctx.herdr, pane, `${VOCAL_MARK} ${text}`);
-    return ok ? ctx.json({ ok: true }) : ctx.text("the orchestrator did not take the message", 502);
+    return ok ? ctx.json({ ok: true }) : ctx.text("the agent did not take the message", 502);
   }
   return null;
 }

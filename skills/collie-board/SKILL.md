@@ -12,7 +12,8 @@ description: >-
   "notify me", "ping me when…", reporting progress on a long task while they
   are away. Also use it to PLAN a project on the board — "put these cards in a
   phase", "group them into lots", "draft / update the roadmap" — phases, lots
-  (planned runs) and the per-repo roadmap. You prepare; the user launches.
+  (planned runs) and the per-repo roadmap. You prepare; the user launches. Also use it to answer
+  a message that starts with « [vocal] ».
 ---
 
 # Collie Board — cards over the local HTTP API
@@ -747,8 +748,9 @@ curl -s "$B/api/orchestrator/since?since=<cursor>" "${H[@]}"   # {cursor, count,
 
 ### A message that starts with `[vocal]` — answer by voice (ADR 0067)
 
-The user is on a live call from their phone: a voice (OpenAI GPT-Live) talks with them and hands you
-every question about the project or action to take. The bridge types it into your pane as
+Whether you are an orchestrator or a card's agent (or any other): the user is on a live call from their
+phone, from your view. A voice (OpenAI GPT-Live) talks with them and hands you every question about
+the project, your work, or action to take. The bridge types it into your pane as
 `[vocal] <what they said>` (a speech transcript: expect missing punctuation and misheard words).
 Do the work as usual, then answer **through the route, not only in your pane** — the voice reads it out:
 
@@ -762,15 +764,18 @@ curl -s -X POST "$B/api/voice/reply" "${H[@]}" -H 'content-type: application/jso
 - `thinking` (optional): quiet facts the voice may use if asked a follow-up; not read out.
 - A long job: send a first `say` at once (« Je lance le lot, je te dis quand c'est fini »), then another
   when it ends — the call may be over by then; that is fine.
-- Only the repo's orchestrator may answer (your `x-collie-pane` is checked: 403 otherwise). The user's
+- Any live agent pane answers for itself — a card's agent the same way as an orchestrator: short spoken
+  answer, no id, no code. Your `x-collie-pane` says whose call it is (403 without a live agent pane). The user's
   confirmations still hold: an irreversible gesture asked by voice is confirmed by voice first.
 
-The rest is the phone's plumbing, not yours: `POST /api/voice/session` `{repo, sdp}` relays the phone's
+The rest is the phone's plumbing, not yours: `POST /api/voice/session` `{repo, sdp}` (the orchestrator) or
+`{pane, sdp}` (that agent) relays the phone's
 WebRTC offer to `/v1/live/sessions` with the OpenAI key and returns `{sdp, call}` (503 without a key —
 it never leaves the bridge; 429 once the day's cap of call minutes is spent); the session goes on
 standby after 20 s of silence, and the bridge hangs it up after 5 min of standby or at the cap;
-`POST /api/voice/hangup` `{call}` ends one; `POST /api/voice/ask` `{repo, text}` types the `[vocal]` line (409 without an orchestrator);
-`GET /api/voice/replies?repo=<repo>&after=<seq>[&call=<id>]` hands your answers to the phone, from memory
+`POST /api/voice/hangup` `{call}` ends one; `POST /api/voice/ask` `{repo | pane, text}` types the `[vocal]` line (409 without an orchestrator, or for a
+gone or blocked agent);
+`GET /api/voice/replies?repo=<repo>|pane=<pane>&after=<seq>[&call=<id>]` hands your answers to the phone, from memory
 only (`ended`: why the bridge hung that call up).
 
 ### Buttons in your messages — orchestrator only (ADR 0042)

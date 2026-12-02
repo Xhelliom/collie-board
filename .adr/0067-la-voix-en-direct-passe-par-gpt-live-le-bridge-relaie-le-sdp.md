@@ -5,7 +5,8 @@
 
 ## Context
 
-On veut parler en direct avec l'orchestrateur d'un projet depuis le téléphone. Une voix temps réel
+On veut parler en direct avec l'orchestrateur d'un projet — et, depuis le lot 2, avec n'importe quel
+agent — depuis le téléphone. Une voix temps réel
 doit écouter, répondre vite, se laisser couper la parole, et passer la main à l'orchestrateur (Claude)
 pour tout ce qui touche au projet. OpenAI GPT-Live (`/v1/live/*`, modèle `gpt-live-1.1`, à ne pas
 confondre avec l'API Realtime `/v1/realtime/*`) fait cela : WebRTC, duplex intégral, et une
@@ -24,25 +25,27 @@ est en écriture seule côté bridge (ADR 0065, `transcribe-openai.ts`).
   donner la clé au navigateur. Sans clé : 503 avec un message clair, et le bouton n'apparaît pas.
 - **L'audio va directement du téléphone à OpenAI** (WebRTC, canal de données `oai-events`) : le bridge
   ne voit pas passer l'audio et ne le relaie pas.
-- **La délégation passe par le pane de l'orchestrateur.** Le navigateur reconstruit la demande à partir
-  des transcriptions (l'événement de délégation ne porte pas de texte), la POSTe à `/api/voice/ask`, le
-  bridge la tape dans le pane de l'orchestrateur du dépôt préfixée `[vocal]` via `promptAndConfirm`.
-  L'orchestrateur répond par `POST /api/voice/reply` (seul l'orchestrateur du dépôt, d'après son
-  `x-collie-pane`) ; la réponse reste en mémoire et le tick de poll existant du navigateur la porte à
-  la voix. Pas de nouvelle boucle, rien de persisté.
+- **La délégation passe par le pane de l'agent appelé.** Depuis la vue de l'orchestrateur, l'appel vise
+  le dépôt (`{repo}`) ; depuis la vue de tout autre agent (carte ou hors projet), son pane (`{pane}`),
+  et les consignes de la voix nomment cet agent et sa carte. Le navigateur reconstruit la demande à
+  partir des transcriptions (l'événement de délégation ne porte pas de texte), la POSTe à
+  `/api/voice/ask`, le bridge la tape dans ce pane préfixée `[vocal]` via `promptAndConfirm` (un agent
+  occupé la reçoit comme une réponse tapée ; un agent `blocked` est refusé, l'Entrée répondrait à son
+  dialogue). L'agent répond par `POST /api/voice/reply` : tout pane d'agent vivant, pour lui-même,
+  d'après son `x-collie-pane` ; la réponse reste en mémoire et le tick de poll existant du navigateur la
+  porte à la voix. Pas de nouvelle boucle, rien de persisté.
 - **CSP inchangée.** La signalisation va au bridge (`'self'`) ; le flux WebRTC (ICE/DTLS/SRTP) n'est
   pas soumis à `connect-src`. `Permissions-Policy: microphone=(self)` suffit déjà.
 
 ## Ce qui part chez OpenAI, ce qui reste local
 
 - **Part chez OpenAI :** l'audio du micro pendant l'appel, ses transcriptions, la voix générée, les
-  consignes de la voix (nom du projet), et les réponses de l'orchestrateur (`say`, `thinking`).
+  consignes de la voix (nom du projet, de l'agent et titre de sa carte), et les réponses de l'agent (`say`, `thinking`).
 - **Reste local :** la clé (fichier 0600 du bridge, jamais dans une réponse), le pane, le dépôt, le
-  code ; l'orchestrateur ne lit et n'écrit que sur cette machine. Ce que la voix sait du projet, c'est
-  ce que l'orchestrateur choisit de lui dire.
+  code ; l'agent ne lit et n'écrit que sur cette machine. Ce que la voix sait du projet, c'est
+  ce que l'agent choisit de lui dire.
 
 ## Consequences
 
-Un appel coûte du quota OpenAI de l'opérateur (GPT-Live : 0,05 $/min actif). Il n'y a encore ni
-veille, ni minuterie, ni plafond de coût, et seul l'orchestrateur est joignable : ce sera pour un lot
-suivant. Une autre voix (autre fournisseur) serait une nouvelle décision.
+Un appel coûte du quota OpenAI de l'opérateur (GPT-Live : 0,05 $/min actif). Veille, minutes et
+plafond : ADR 0068. Une autre voix (autre fournisseur) serait une nouvelle décision.
