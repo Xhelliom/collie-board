@@ -87,3 +87,4 @@ A superseded ADR is never deleted or edited into agreement with the present. Mar
 | [0060](./0060-un-champ-inconnu-sur-une-carte-est-refuse-jamais-ignore-ni-alias.md) | Un champ inconnu sur une carte est refusé, jamais ignoré ni pris pour un alias | Accepted |
 | [0062](./0062-le-copilote-est-actif-a-l-installation-pas-a-la-mise-a-jour.md) | Le copilote est actif à l'installation, jamais allumé par une mise à jour | Accepted |
 | [0063](./0063-l-operateur-fixe-combien-de-lots-l-orchestrateur-garde-ouverts.md) | L'opérateur fixe combien de lots l'orchestrateur garde ouverts | Accepted — supersedes « un lot à la fois » of 0047 and 0056 |
+| [0066](./0066-l-agent-d-aide-lit-le-guide-et-ne-fait-aucun-geste-reserve.md) | L'agent d'aide lit le guide et ne fait aucun geste réservé | Accepted |
