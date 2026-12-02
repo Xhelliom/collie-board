@@ -9,6 +9,17 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.384.0] - 2026-12-02
+
+### Added
+
+- Dictée : le texte est validé à chaque pause, le micro continue, et se coupe après un long silence (3c248b4)
+- Réglages → Dictée : délais de pause et d'arrêt (3c248b4)
+
+### Changed
+
+- Dictée : plus de bouton stop rouge, le micro pulse et un appui l'arrête (3c248b4)
+
 ## [0.383.0] - 2026-12-02
 
 ### Changed
