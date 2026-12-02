@@ -9,6 +9,14 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.387.0] - 2026-12-02
+
+### Added
+
+- Appel GPT Live : veille après 20 s de silence (« en veille » à l'écran), reprise à la voix, raccroché après 5 min de veille. (4594717)
+- Plafond de minutes d'appel par jour (Réglages › Dictée, 30 par défaut) : la voix prévient puis raccroche. (4594717)
+- Les minutes d'appel et leur coût estimé apparaissent dans le coût du projet. (4594717)
+
 ## [0.386.0] - 2026-12-02
 
 ### Added
