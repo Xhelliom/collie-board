@@ -42,7 +42,7 @@ export function SendButton({
     <Button
       type={stop ? "button" : type}
       variant="brand"
-      className={cn("size-11 shrink-0 px-0", className)}
+      className={cn("size-11 shrink-0 rounded-full px-0", className)}
       disabled={stop ? disabled : disabled || busy || !hasContent}
       onClick={stop ? onStop : onClick}
       aria-label={name}

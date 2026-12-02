@@ -56,6 +56,9 @@ const ChatMessageList = React.forwardRef<ChatMessageListHandle, ChatMessageListP
           {...props}
         >
           {children}
+          {/* Room for a composer floating over the list's foot (agent-chat sets --float-h; 0 elsewhere).
+              A child, so useAutoScroll's observer re-pins when it grows. */}
+          <div aria-hidden className="h-(--float-h,0px)" />
         </div>
 
         {!isAtBottom && (
@@ -63,7 +66,7 @@ const ChatMessageList = React.forwardRef<ChatMessageListHandle, ChatMessageListP
             onClick={() => scrollToBottom()}
             size="icon"
             variant="outline"
-            className="absolute bottom-3 left-1/2 z-10 size-9 -translate-x-1/2 rounded-full shadow-(--shadow-3)"
+            className="absolute bottom-[calc(var(--float-h,0px)+0.75rem)] left-1/2 z-10 size-9 -translate-x-1/2 rounded-full shadow-(--shadow-3)"
             aria-label={t("pane.scrollLatest")}
           >
             <ArrowDown className="size-4" />

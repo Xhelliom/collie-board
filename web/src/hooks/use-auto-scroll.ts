@@ -18,6 +18,8 @@ export function useAutoScroll<T extends HTMLElement = HTMLDivElement>(
   const scrollRef = useRef<T>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
   const autoScroll = useRef(true);
+  // Where the last pin left the view (0 = none).
+  const pinnedTop = useRef(0);
 
   const atBottom = useCallback(
     (el: HTMLElement) => Math.abs(el.scrollHeight - el.scrollTop - el.clientHeight) <= offset,
@@ -28,6 +30,7 @@ export function useAutoScroll<T extends HTMLElement = HTMLDivElement>(
     const el = scrollRef.current;
     if (!el || !autoScroll.current) return;
     el.scrollTo({ top: el.scrollHeight, behavior: "auto" });
+    pinnedTop.current = el.scrollTop;
   }, []);
 
   const scrollToBottom = useCallback(() => {
@@ -43,10 +46,14 @@ export function useAutoScroll<T extends HTMLElement = HTMLDivElement>(
     const el = scrollRef.current;
     if (!el) return;
     const bottom = atBottom(el);
+    // A pin's own scroll event arrives a frame late: if the content grew meanwhile (the floating
+    // composer's spacer), it reads "off bottom" though nobody scrolled up. Pin again.
+    if (!bottom && autoScroll.current && pinnedTop.current > 0 && el.scrollTop >= pinnedTop.current) return pinToBottom();
+    pinnedTop.current = 0;
     autoScroll.current = bottom;
     setIsAtBottom(bottom);
     onAtBottomChange?.(bottom);
-  }, [atBottom, onAtBottomChange]);
+  }, [atBottom, onAtBottomChange, pinToBottom]);
 
   // Re-pin before paint when new content arrives — opening a pane / switching tabs must land on
   // the live tail without a flash of the oldest scrollback. Yields if the user has scrolled away.

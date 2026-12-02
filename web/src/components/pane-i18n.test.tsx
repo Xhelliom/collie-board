@@ -24,9 +24,10 @@ it("speaks French on the pane screen — composer chrome and the Keys dock — w
   ]);
   render(<RouterProvider router={router} />);
   expect(screen.getByPlaceholderText("Écris une réponse…")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Autres outils de réponse" }));
   expect(screen.getByRole("button", { name: "Touches" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Rapide" })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Affichage" }));
+  expect(screen.getByText("Affichage")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Agrandir la police" })).toBeInTheDocument();
   expect(screen.queryByText("Type a reply…")).toBeNull();
 });

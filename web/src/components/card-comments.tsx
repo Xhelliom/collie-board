@@ -293,7 +293,7 @@ export function CardComments({ thread, repoPath, version = 0, cards, poll = fals
         </ul>
       )}
       <form
-        className="flex shrink-0 items-end gap-2 pt-2"
+        className="shrink-0 pt-2"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
@@ -313,9 +313,8 @@ export function CardComments({ thread, repoPath, version = 0, cards, poll = fals
           aria-label={t("comments.placeholder")}
           maxLength={4000}
           rows={1}
-          className="rounded-3xl"
+          send={<SendButton type="submit" label={t("comments.send")} hasContent={!!draft.trim()} busy={busy} />}
         />
-        <SendButton type="submit" label={t("comments.send")} hasContent={!!draft.trim()} busy={busy} className="rounded-full" />
       </form>
     </div>
   );

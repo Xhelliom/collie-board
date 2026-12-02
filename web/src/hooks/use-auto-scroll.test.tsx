@@ -138,6 +138,19 @@ describe("useAutoScroll — resize re-pin", () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 800, behavior: "auto" });
   });
 
+  it("keeps following when the content grew under a pin's late scroll event", () => {
+    const { getByTestId } = render(<GrowingHarness />);
+    const el = getByTestId("scroll");
+    setMetrics(el, { scrollHeight: 800, clientHeight: 200, scrollTop: 600 });
+    el.scrollTo = vi.fn() as unknown as HTMLElement["scrollTo"];
+    act(() => fireEvent.click(getByTestId("grow-dep"))); // pins at 600
+
+    setMetrics(el, { scrollHeight: 940, clientHeight: 200, scrollTop: 600 }); // grew before its event
+    fireEvent.scroll(el);
+
+    expect(el.scrollTo).toHaveBeenLastCalledWith({ top: 940, behavior: "auto" });
+  });
+
   it("no-ops without a ResizeObserver (jsdom / older browsers)", () => {
     vi.stubGlobal("ResizeObserver", undefined);
     // Mounting must not throw when the observer is absent — the effect bails on the typeof guard.

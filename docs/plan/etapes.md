@@ -185,9 +185,9 @@ Un nouvel utilisateur peut demander à un agent comment utiliser Collie Board et
 
 Une zone de saisie flottante en pilule, avec un + qui range les actions, pour laisser toute la place au texte.
 
-### Lot — Saisie · pilule flottante (planned)
+### Lot — Saisie · pilule flottante (launched)
 
-- **Zone de saisie flottante façon Claude (bouton + qui range les actions)** — backlog
+- **Zone de saisie flottante façon Claude (bouton + qui range les actions)** — done
 
   Refaire la barre de réponse de web/src/components/composer.tsx (et l'aligner partout où ChatInput sert : commentaires de carte, Discussion, orchestrateur) sur le modèle de l'app Claude mobile — capture de référence publiée en livrable de la carte (ref-claude.png) :
   
@@ -202,8 +202,8 @@ Une zone de saisie flottante en pilule, avec un + qui range les actions, pour la
   
   État en écriture (champ actif, clavier ouvert) — référence ref-claude-focus.png : la pilule s'agrandit en DEUX rangées. En haut le texte sur toute la largeur (placeholder « Répondre à <agent> »). En bas : « + » à gauche, puis une puce qui dit à qui on parle / l'agent (comme la puce de modèle chez Claude, elle ouvre « changer d'agent »), et à droite micro puis Envoyer (ou Stop pendant que l'agent travaille, si cette action existe déjà). Au repos (champ vide, pas de focus) : la pilule compacte d'une rangée de ref-claude.png.
 
-  - [ ] Pilule flottante : + à gauche, texte au centre, micro et Envoyer à droite
-  - [ ] Toutes les actions actuelles atteignables depuis le +, mêmes icônes et libellés
-  - [ ] Même pilule dans les autres champs de saisie (commentaires, Discussion, orchestrateur)
-  - [ ] La zone de texte gagne nettement en largeur sur téléphone
-  - [ ] Tests verts
+  - [x] Pilule flottante : + à gauche, texte au centre, micro et Envoyer à droite
+  - [x] Toutes les actions actuelles atteignables depuis le +, mêmes icônes et libellés
+  - [x] Même pilule dans les autres champs de saisie (commentaires, Discussion, orchestrateur)
+  - [x] La zone de texte gagne nettement en largeur sur téléphone
+  - [x] Tests verts

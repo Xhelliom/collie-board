@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { ChangeEvent, ClipboardEvent, ReactNode } from "react";
 import { useRevalidator } from "react-router";
-import { AArrowDown, AArrowUp, Check, Copy, EllipsisVertical, ImagePlus, Keyboard, Loader2, PanelsTopLeft, Slash, SlidersHorizontal, Terminal, WrapText, X, Zap } from "lucide-react";
+import { AArrowDown, AArrowUp, Check, Copy, ImagePlus, Keyboard, Loader2, PanelsTopLeft, Plus, Slash, Terminal, WrapText, X, Zap } from "lucide-react";
 
 import type { DisplayPrefs } from "@/hooks/use-display-prefs";
 import { usePendingConfirm } from "@/hooks/use-pending-confirm";
@@ -18,6 +18,8 @@ import { CommandPalette } from "@/components/command-palette";
 import { CommandSuggestions } from "@/components/command-suggestions";
 import { QuickActionsContent } from "@/components/quick-actions";
 import { SectionLabel } from "@/components/ui/section-label";
+import { BottomSheet } from "@/components/ui/sheet";
+import { ActionRow } from "@/components/action-sheet-rows";
 import * as api from "@/lib/api";
 import { commandsFor } from "@/lib/agent-commands";
 import { useT } from "@/i18n";
@@ -98,7 +100,9 @@ const SEND_MOD = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navi
 // two-tap guard). Its state (draft, sending, upload, pending preview, its own Keys/Quick/Agent
 // sheets) is entirely local; it reaches AgentChat only through `onSent` (to re-follow the tail) and
 // exposes `focusInput` so the mirror tap can bring up the keyboard.
-type ComposerDrawer = "quick" | "cmd" | "keys" | "view" | null;
+type ComposerDrawer = "plus" | "quick" | "cmd" | "keys" | null;
+
+const ROW_ICON = "size-4 shrink-0 text-muted-foreground";
 
 // Pause after clearing a stranded terminal draft so the TUI settles before pane.send_text.
 const TUI_SETTLE_MS = 350;
@@ -189,10 +193,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   // below).
   const [handledKey, setHandledKey] = useState<string | null>(null);
   const [previewLatched, setPreviewLatched] = useState(false);
-  // Composer sheets are mutually exclusive — at most one open (Keys / Quick / View / Agent).
+  // Composer sheets are mutually exclusive — at most one open (« + » / Keys / Quick / Agent).
   const [drawer, setDrawer] = useState<ComposerDrawer>(null);
-  // Phone: the secondary actions, folded behind « ⋯ » (always shown from `lg` up).
-  const [more, setMore] = useState(false);
   const closeDrawer = () => setDrawer(null);
   // View row's Copy button — copies the mirror's displayed buffer (mirrorText), not the composer input.
   const { canCopy: canCopyMirror, copied: mirrorCopied, copy: copyMirror } = useCopy();
@@ -498,12 +500,14 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   return (
     <>
       {/* Below `lg` the tab bar under it already pays the safe area (agent-chat's ABOVE_TAB_BAR). */}
-      {/* From `lg` up the bar spans the view but its content keeps the reading column's 760px. */}
-      <div className="border-t border-border/60 bg-chrome px-3 pb-2 pt-2.5 lg:px-[max(1.5rem,calc((100%-760px)/2))] lg:pb-[calc(env(safe-area-inset-bottom)_+_0.5rem)]">
+      {/* From `lg` up the pill keeps the reading column's 760px. */}
+      <div className="px-3 pb-2 pt-3 lg:px-[max(1.5rem,calc((100%-760px)/2))] lg:pb-[calc(env(safe-area-inset-bottom)_+_0.5rem)]">
+        {/* Everything over the pill is opaque: the conversation scrolls under this whole block. */}
+        <div className="-mx-3 bg-background px-3 empty:hidden">
         {/* Pending-send preview: visible from send until the mirror echoes back (or 6s). Shows the
             user what landed so they don't double-tap while waiting for the terminal to update. */}
         {lastSent && (
-          <div className="mb-2 flex items-center gap-1.5 rounded-md bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
+          <div className="mb-2 flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
             <Loader2 className="size-3 shrink-0 animate-spin" />
             <span className="truncate">
               <span className="font-medium">{tr("pane.sent")}</span> {lastSent}
@@ -512,7 +516,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         )}
 
         {queued && agent === "claude" && !locked && !dialogPresent && (
-          <div className="mb-2 flex items-center gap-1.5 rounded-md bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
+          <div className="mb-2 flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
             <span className="min-w-0 flex-1 truncate">
               <span className="font-medium">{tr("pane.queued")}</span> {queued}
             </span>
@@ -531,13 +535,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             (always visible, not gated behind the keyboard-open quick keys); structural commands
             (New tab/space, Kill) live elsewhere; Stop (Esc) sits beside Send during a turn. */}
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPickImage} />
-        {/* Keys / Quick / View dock — a single in-flow site ABOVE the action row (so the toggle you
-            tapped stays put and the panel grows over the mirror, not the input). Whichever of the
-            mutually exclusive drawers is active renders here via the shared ComposerDock chrome. Keys
+        {/* Keys / Quick dock — a single in-flow site above the pill, picked from its « + » sheet. Keys
             mounts the NavTray (unmounts on close, so tab/queue reset each open); Quick mounts the two
-            one-tap reply grids plus the session's Handoff; View holds the display prefs (raw terminal / wrap / font size) that
-            used to sit in their own permanent row (UI_AUDIT C1) — settings you touch once, not every
-            message. Agent stays a covering BottomSheet below (it's a palette, not a pad). */}
+            one-tap reply grids plus the session's Handoff. */}
         {drawer === "keys" && (
           <ComposerDock title={tr("pane.keys")} onClose={closeDrawer}>
             <NavTray onSend={pressKeys} disabled={locked} />
@@ -551,79 +551,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               onHandoff={onHandoff}
               disabled={locked || sending}
             />
-          </ComposerDock>
-        )}
-        {drawer === "view" && (
-          <ComposerDock title={tr("pane.view")} onClose={closeDrawer}>
-            <div className="flex flex-wrap items-center gap-2 p-3">
-              {/* Raw-terminal escape hatch: turns off the block renderer (native prompt buttons, chrome
-                  strip, status strip) so a mis-parsed dialog can always be driven by hand with the keys
-                  pad. Highlighted when active so it's obvious the plain mirror is showing. Never gated
-                  on `locked` — a view preference, not a write to the pane. */}
-              <Button
-                variant={prefs.rawTerminal ? "secondary" : "ghost"}
-                size="icon"
-                className="size-11"
-                onClick={() => setRawTerminal(!prefs.rawTerminal)}
-                aria-label={
-                  prefs.rawTerminal ? tr("pane.view.rawOn") : tr("pane.view.rawOff")
-                }
-                aria-pressed={prefs.rawTerminal}
-                title={tr("pane.view.rawTitle")}
-              >
-                <Terminal className="size-4" />
-              </Button>
-              <Button
-                variant={prefs.wrap ? "secondary" : "ghost"}
-                size="icon"
-                className="size-11"
-                onClick={() => setWrap(!prefs.wrap)}
-                aria-label={prefs.wrap ? tr("pane.view.wrapOn") : tr("pane.view.wrapOff")}
-                aria-pressed={prefs.wrap}
-                title={tr("pane.view.wrapTitle")}
-              >
-                <WrapText className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11"
-                disabled={prefs.fontSize <= 9}
-                onClick={() => stepFontSize(-1)}
-                aria-label={tr("pane.view.smaller")}
-                title={tr("pane.view.smallerTitle")}
-              >
-                <AArrowDown className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11"
-                disabled={prefs.fontSize >= 16}
-                onClick={() => stepFontSize(1)}
-                aria-label={tr("pane.view.larger")}
-                title={tr("pane.view.largerTitle")}
-              >
-                <AArrowUp className="size-4" />
-              </Button>
-              {/* Copies the mirror's displayed buffer. Disabled (not hidden),
-                  disabled only when neither the clipboard API nor the legacy copy command exists. */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11"
-                disabled={!canCopyMirror || !mirrorText}
-                onClick={() => copyMirror(mirrorText)}
-                aria-label={mirrorCopied ? tr("pane.copy.done") : tr("pane.view.copy")}
-                title={canCopyMirror ? tr("pane.view.copy") : copyUnavailableTitle()}
-              >
-                {mirrorCopied ? (
-                  <Check className="size-4 text-status-working" />
-                ) : (
-                  <Copy className="size-4" />
-                )}
-              </Button>
-            </div>
           </ComposerDock>
         )}
         {/* Terminal-draft preview: a read-only view of a stranded "❯"-line draft (a message queued
@@ -648,11 +575,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             }}
           />
         )}
-        {/* Reply input + action row: two lines on a phone (full-width input, then the 44px-target
-            row below it), ONE row from `lg` up — the input becomes `flex-1` beside the same five
-            buttons, Send at the end (redesign §5 "Composer collapses to one row on desktop"). The
-            `⌘⏎ pour envoyer` hint only makes sense once a physical keyboard is the norm, so it's
-            desktop-only too. */}
         <ImagePreviewSheet upload={upload} />
         <AttachedImages upload={upload} className="mb-2" />
         <PasteChips
@@ -660,164 +582,189 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           onEdit={(n, text) => setPastes((prev) => prev.map((c) => (c.n === n ? { ...c, text } : c)))}
           onRemove={removePaste}
         />
-        {/* Reply input + actions, one row. Phone: image and Send beside the input, the rest behind
-            « ⋯ » — opening it lays them out as a row of their own above the input. From `lg` up the
-            whole set sits in the row, after the input. Every target is 44px. Keys/Quick/View are
-            TOGGLES for the in-flow dock above; the secondary variant marks the one that's open. */}
-        <div className="flex flex-wrap items-end gap-x-2 gap-y-1.5">
-          <div className="relative min-w-0 flex-1">
-            <ChatInput
-              ref={inputRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault();
-                  onSendClick();
-                }
-              }}
-              onPaste={onPaste}
-              placeholder={
-                gone
-                  ? tr("pane.input.gone")
-                  : readOnly
-                    ? tr("pane.input.readOnly")
-                    : isShell
-                      ? tr("pane.input.shell")
-                      : agentName
-                        ? tr("pane.input.replyTo", { name: shortName(agentName) })
-                        : tr("pane.input.reply")
-              }
-              aria-label={agentName ? tr("pane.input.replyTo", { name: agentName }) : tr("pane.input.reply")}
-              disabled={locked}
-              rows={1}
-              className="lg:pr-28"
-            />
-            {/* A physical keyboard is the norm only from `lg` up. */}
-            <span className="pointer-events-none absolute bottom-2.5 right-3 hidden text-[11px] opacity-70 lg:block">
-              {tr("pane.input.hint", { mod: SEND_MOD })}
-            </span>
-          </div>
-          <div className={`${more ? "flex" : "hidden"} order-first basis-full items-center gap-2 lg:order-none lg:flex lg:basis-auto`}>
-              {/* Pane switcher — the phone's way to another agent without going back to the list. */}
-              {onSwitchPane && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-11 text-muted-foreground lg:hidden"
-                  aria-label={tr("pane.switch")}
-                  title={tr("pane.switch")}
-                  onClick={onSwitchPane}
-                >
-                  <PanelsTopLeft className="size-4" />
-                </Button>
-              )}
-              <Button
-                variant={drawer === "keys" ? "secondary" : "ghost"}
-                size="icon"
-                className="size-11 text-muted-foreground"
-                disabled={locked}
-                aria-expanded={drawer === "keys"}
-                aria-label={tr("pane.keys")}
-                title={tr("pane.keys")}
-                onClick={() => setDrawer(drawer === "keys" ? null : "keys")}
-              >
-                <Keyboard className="size-4" />
-              </Button>
-              <Button
-                variant={drawer === "quick" ? "secondary" : "ghost"}
-                size="icon"
-                className="size-11 text-muted-foreground"
-                disabled={locked}
-                aria-expanded={drawer === "quick"}
-                aria-label={tr("pane.quick")}
-                title={tr("pane.quick.title")}
-                onClick={() => setDrawer(drawer === "quick" ? null : "quick")}
-              >
-                <Zap className="size-4" />
-              </Button>
-              {commands.length > 0 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-11 text-muted-foreground"
-                  disabled={locked}
-                  aria-label={tr("pane.agent")}
-                  title={tr("pane.agent.title")}
-                  onClick={() => setDrawer("cmd")}
-                >
-                  <Slash className="size-4" />
-                </Button>
-              )}
-              <Button
-                variant={drawer === "view" ? "secondary" : "ghost"}
-                size="icon"
-                className="size-11 text-muted-foreground"
-                aria-expanded={drawer === "view"}
-                aria-label={tr("pane.view")}
-                title={tr("pane.view.title")}
-                onClick={() => setDrawer(drawer === "view" ? null : "view")}
-              >
-                <SlidersHorizontal className="size-4" />
-              </Button>
-          </div>
-          <div className="flex items-center gap-1 lg:gap-2">
-              <Button
-                variant={more ? "secondary" : "ghost"}
-                size="icon"
-                className="size-11 text-muted-foreground lg:hidden"
-                aria-expanded={more}
-                aria-label={tr("pane.composer.more")}
-                title={tr("pane.composer.more")}
-                onClick={() => setMore(!more)}
-              >
-                <EllipsisVertical className="size-4" />
-              </Button>
-              {/* Attach image. preventDefault keeps the textarea focused so the picker opens without
-                  the soft keyboard collapsing first. */}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-11 text-muted-foreground"
-                disabled={upload.uploading || locked}
-                onPointerDown={(e) => e.preventDefault()}
-                onClick={() => fileRef.current?.click()}
-                aria-label={tr("pane.attach")}
-                title={tr("pane.attach")}
-              >
-                {upload.uploading ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <ImagePlus className="size-4" />
-                )}
-              </Button>
-              {confirmingSend ? (
-                <Button
-                  variant="destructive"
-                  className="h-11 shrink-0 rounded-sm px-4 text-sm font-semibold"
-                  onClick={onSendClick}
-                  disabled={locked || !input.trim() || sending}
-                  aria-label={tr("pane.send.really")}
-                >
-                  {tr("pane.send.really")}
-                </Button>
-              ) : (
-                <SendButton
-                  label={tr("pane.send")}
-                  stopLabel={tr("pane.stop")}
-                  onClick={onSendClick}
-                  onStop={showStop ? () => pressKeys(["Escape"]) : undefined}
-                  hasContent={input.trim() !== ""}
-                  working={working}
-                  busy={sending}
-                  armed={justSent}
-                  disabled={locked}
-                />
-              )}
-          </div>
         </div>
+        <ChatInput
+          ref={inputRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              onSendClick();
+            }
+          }}
+          onPaste={onPaste}
+          placeholder={
+            gone
+              ? tr("pane.input.gone")
+              : readOnly
+                ? tr("pane.input.readOnly")
+                : isShell
+                  ? tr("pane.input.shell")
+                  : agentName
+                    ? tr("pane.input.replyTo", { name: shortName(agentName) })
+                    : tr("pane.input.reply")
+          }
+          aria-label={agentName ? tr("pane.input.replyTo", { name: agentName }) : tr("pane.input.reply")}
+          disabled={locked}
+          rows={1}
+          left={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-11 shrink-0 rounded-full bg-muted text-muted-foreground"
+              aria-haspopup="dialog"
+              aria-label={tr("pane.composer.more")}
+              title={tr("pane.composer.more")}
+              onClick={() => setDrawer("plus")}
+            >
+              {upload.uploading ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-5" />}
+            </Button>
+          }
+          chip={
+            <>
+              {(agentName || agent) &&
+                (onSwitchPane ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11 min-w-0 shrink rounded-full bg-muted px-4 text-sm"
+                    title={tr("pane.switch")}
+                    onClick={onSwitchPane}
+                  >
+                    <span className="truncate">{agentName || agent}</span>
+                  </Button>
+                ) : (
+                  <span className="min-w-0 truncate rounded-full bg-muted px-4 py-2.5 text-sm">{agentName || agent}</span>
+                ))}
+              {/* A physical keyboard is the norm only from `lg` up. */}
+              <span className="hidden text-[11px] text-muted-foreground lg:inline">{tr("pane.input.hint", { mod: SEND_MOD })}</span>
+            </>
+          }
+          send={
+            confirmingSend ? (
+              <Button
+                variant="destructive"
+                className="h-11 shrink-0 rounded-full px-4 text-sm font-semibold"
+                onClick={onSendClick}
+                disabled={locked || !input.trim() || sending}
+                aria-label={tr("pane.send.really")}
+              >
+                {tr("pane.send.really")}
+              </Button>
+            ) : (
+              <SendButton
+                label={tr("pane.send")}
+                stopLabel={tr("pane.stop")}
+                onClick={onSendClick}
+                onStop={showStop ? () => pressKeys(["Escape"]) : undefined}
+                hasContent={input.trim() !== ""}
+                working={working}
+                busy={sending}
+                armed={justSent}
+                disabled={locked}
+              />
+            )
+          }
+        />
       </div>
+
+      {/* « + »: every secondary action of the reply box, at most two taps away. */}
+      <BottomSheet open={drawer === "plus"} onClose={closeDrawer} title={tr("pane.composer.more")}>
+        <ActionRow
+          icon={<ImagePlus className={ROW_ICON} />}
+          label={tr("pane.attach")}
+          disabled={upload.uploading || locked}
+          onClick={() => {
+            closeDrawer();
+            fileRef.current?.click();
+          }}
+        />
+        <ActionRow icon={<Keyboard className={ROW_ICON} />} label={tr("pane.keys")} disabled={locked} onClick={() => setDrawer("keys")} />
+        <ActionRow icon={<Zap className={ROW_ICON} />} label={tr("pane.quick")} disabled={locked} onClick={() => setDrawer("quick")} />
+        {commands.length > 0 && (
+          <ActionRow icon={<Slash className={ROW_ICON} />} label={tr("pane.agent")} disabled={locked} onClick={() => setDrawer("cmd")} />
+        )}
+        {onSwitchPane && (
+          <ActionRow
+            icon={<PanelsTopLeft className={ROW_ICON} />}
+            label={tr("pane.switch")}
+            onClick={() => {
+              closeDrawer();
+              onSwitchPane();
+            }}
+          />
+        )}
+        {/* Display prefs stay in the sheet itself, so each is one tap past « + ». Never gated on
+            `locked` — a view preference, not a write to the pane. */}
+        <SectionLabel className="mt-3 px-3">{tr("pane.view")}</SectionLabel>
+        <div className="flex flex-wrap items-center gap-2 p-3">
+          <Button
+            variant={prefs.rawTerminal ? "secondary" : "ghost"}
+            size="icon"
+            className="size-11"
+            onClick={() => setRawTerminal(!prefs.rawTerminal)}
+            aria-label={
+              prefs.rawTerminal ? tr("pane.view.rawOn") : tr("pane.view.rawOff")
+            }
+            aria-pressed={prefs.rawTerminal}
+            title={tr("pane.view.rawTitle")}
+          >
+            <Terminal className="size-4" />
+          </Button>
+          <Button
+            variant={prefs.wrap ? "secondary" : "ghost"}
+            size="icon"
+            className="size-11"
+            onClick={() => setWrap(!prefs.wrap)}
+            aria-label={prefs.wrap ? tr("pane.view.wrapOn") : tr("pane.view.wrapOff")}
+            aria-pressed={prefs.wrap}
+            title={tr("pane.view.wrapTitle")}
+          >
+            <WrapText className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11"
+            disabled={prefs.fontSize <= 9}
+            onClick={() => stepFontSize(-1)}
+            aria-label={tr("pane.view.smaller")}
+            title={tr("pane.view.smallerTitle")}
+          >
+            <AArrowDown className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11"
+            disabled={prefs.fontSize >= 16}
+            onClick={() => stepFontSize(1)}
+            aria-label={tr("pane.view.larger")}
+            title={tr("pane.view.largerTitle")}
+          >
+            <AArrowUp className="size-4" />
+          </Button>
+          {/* Copies the mirror's displayed buffer. Disabled (not hidden),
+              disabled only when neither the clipboard API nor the legacy copy command exists. */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11"
+            disabled={!canCopyMirror || !mirrorText}
+            onClick={() => copyMirror(mirrorText)}
+            aria-label={mirrorCopied ? tr("pane.copy.done") : tr("pane.view.copy")}
+            title={canCopyMirror ? tr("pane.view.copy") : copyUnavailableTitle()}
+          >
+            {mirrorCopied ? (
+              <Check className="size-4 text-status-working" />
+            ) : (
+              <Copy className="size-4" />
+            )}
+          </Button>
+        </div>
+      </BottomSheet>
 
       {/* Slash-command palette */}
       <CommandPalette
