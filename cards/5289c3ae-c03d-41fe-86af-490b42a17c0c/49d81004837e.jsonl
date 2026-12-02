@@ -2,3 +2,4 @@
 {"v":1,"hlc":"1796230197378.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Dictée : plus de gros stop rouge, le texte se valide à chaque pause, arrêt auto après un long silence","status":"backlog"},"ts":1796230192838}}
 {"v":1,"hlc":"1796230197379.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"cfb8b71e-8617-4fac-864e-d76dba9f4c85"}}
 {"v":1,"hlc":"1796230197379.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"phase_id":"f0ad28f0-9cd8-4db0-ae17-d9425eb13cfa"}}
+{"v":1,"hlc":"1796230743097.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
