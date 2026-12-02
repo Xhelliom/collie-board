@@ -17,6 +17,18 @@ description: >-
 
 # Collie Board — cards over the local HTTP API
 
+## Aider un utilisateur
+
+Quand on te demande **comment utiliser l'app** (« comment je fais X dans Collie Board ? »), lis le guide
+**avant** de répondre : `docs/usage/guide/README.md` (index par tâche), puis la page de la tâche. Via le
+board : `GET /api/docs/file?repo=<chemin du dépôt collie-board>&path=docs/usage/guide/<page>.md`
+(`read_project_docs` en MCP) ; ou le fichier dans le dossier d'installation du plugin.
+Réponds en **français**, en donnant le **chemin dans l'app** (ex. « Réglages → Système → Dictée →
+Télécharger ») avec les noms exacts des écrans et boutons. Si le guide ne couvre pas la question, dis-le
+plutôt que d'inventer. **Ne fais jamais à la place de l'utilisateur** un geste qui lui est réservé
+(télécharger un modèle, enregistrer une clé OpenAI, lancer ou valider un lot, appairer une machine) :
+l'API répond `403` à un pane — explique où appuyer.
+
 The bridge already exposes everything. There is no CLI: use `curl`. (An MCP server, `bridge/mcp.ts`, wraps this same API for
 MCP clients; same guards, `HERDR_PANE_ID` (or hc's `HC_TERMINAL_ID`) relayed as `x-collie-pane`. Its `message_orchestrator(repoPath, text)` types `[vocal] <text>` into the live orchestrator's pane — a message from the operator by voice; it starts nothing if none lives. `notify` is offered only to a client with a pane. `project_roadmap(repoPath, format?, phase?)` reads the roadmap — `md` or `steps`, clipped — then the cards of the open phases, or of one, with status, flow and lot.) Works **only on the machine running the bridge** — the API is bound to
 loopback, and a loopback request with no `Origin` header is what the gate lets
@@ -975,7 +987,7 @@ briefed with the whole output of the failed update and the command that failed. 
 is made from that peer's own Settings, so the agent runs there. If you are that agent: redo the update with
 `bun scripts/ctl.ts update`, diagnose and work around, push nothing, and if it is a Collie bug say so and propose a card.
 
-## Dictation (operator's mic button — not for agents)
+## Dictation (operator's mic button — the operator's gestures; guide an agent's user with `docs/usage/guide/10-dictee-lecture.md`)
 
 `GET /api/transcribe` → `{available, engine}` (`available:false` without `whisper-cli`/`whisper-cpp` in PATH or the ggml model — `COLLIE_BOARD_WHISPER_MODEL`, default `large-v3-turbo`, in `~/.local/share/collie-board/models/`). `POST /api/transcribe[?final=1]` with a 16 kHz mono WAV body → `{text}`; 503 when unavailable. Local whisper.cpp, no outbound request ([ADR 0065](../../.adr/0065-la-dictee-lance-whisper-cli-en-argv-depuis-transcribe-ts.md)).
 

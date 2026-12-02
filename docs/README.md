@@ -7,6 +7,7 @@ place : ils sont **mappés** ici (bloc `doc-paths` en bas), pas déplacés.
 | Je cherche… | Fichier |
 |---|---|
 | Ce que fait Collie Board, l'installer, le premier usage | [`README.md`](../README.md) |
+| Comment faire X dans l'app (guide par tâche, en français) | [`usage/guide/README.md`](./usage/guide/README.md) |
 | Les règles du dépôt pour un agent, les pièges de build | [`CLAUDE.md`](../CLAUDE.md) |
 | Comment on travaille : tests, versions, hooks, outillage | [`dev/README.md`](./dev/README.md) |
 | Comment c'est construit, les pièges vérifiés | [`ARCHITECTURE.md`](../ARCHITECTURE.md) |
