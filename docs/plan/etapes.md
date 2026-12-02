@@ -315,3 +315,65 @@ Séparer ce qui attend l'opérateur (phases à valider) de la suite, alléger le
   - [x] un appui sur une phase y mène
   - [x] aucun défilement horizontal de la page sur téléphone
   - [x] aucun nouveau poll
+
+## Phase 63 — Dictée vocale
+
+Un bouton micro dans les champs de saisie : transcription Whisper locale par défaut, OpenAI en streaming en option, texte provisoire en grisé pendant qu on parle.
+
+### Lot — Dictée vocale · micro local puis OpenAI (launched)
+
+- **Dictée vocale : option OpenAI en streaming** — done
+  - after: Dictée vocale : bouton micro + Whisper local (whisper.cpp)
+
+  Suite de la carte « bouton micro + Whisper local » (même bouton, même affichage grisé).
+  
+  Ajouter un second moteur de transcription : OpenAI Realtime transcription en streaming (WebSocket wss://api.openai.com/v1/realtime?intent=transcription, modèle gpt-live-transcribe par défaut — c'est celui qu'utilise le loquivox de l'opérateur, voir xhelliom/loquivox src/loquivox/transcription/openai_realtime_backend.py). Le bridge relaie : le navigateur n'a jamais la clé et ne parle qu'au bridge (CSP connect-src 'self' inchangée). Les deltas de transcription alimentent le texte grisé en direct, le texte « completed » le remplace.
+  
+  Activation : désactivé par défaut. La clé OpenAI se saisit dans les Réglages de Collie Board (champ « Clé OpenAI », en écriture seule : jamais renvoyée au navigateur, l'UI affiche seulement « configurée » + Effacer). Stockée côté bridge dans un fichier de l'état local en 0600, jamais dans le journal partagé ni le dépôt ; la route d'écriture est réservée à l'opérateur (403 à un pane, comme les réglages du dépôt). OPENAI_API_KEY dans l'env reste accepté en secours. Plus un interrupteur dans les Réglages « Dictée : OpenAI en streaming (payant) ». Si OpenAI échoue (clé absente, réseau), repli silencieux sur le moteur local avec un toast court.
+  
+  Comme le copilote, c'est le quota de l'opérateur : jamais activé à la mise à jour d'une install existante.
+  
+  Clé OpenAI (demande de l'opérateur) : elle se saisit dans les Réglages de Collie Board, champ « Clé OpenAI » en écriture seule — jamais renvoyée au navigateur ni à un agent ; l'UI affiche seulement « configurée » + Effacer. Stockée côté bridge dans un fichier de l'état local en 0600, jamais dans le journal partagé ni dans le dépôt. La route d'écriture est réservée à l'opérateur (403 à un pane, comme les réglages du dépôt). OPENAI_API_KEY dans l'env du service reste accepté en secours.
+
+  - [x] Interrupteur dans les Réglages, désactivé par défaut
+  - [x] Avec OpenAI activé, le texte grisé apparaît mot à mot pendant qu on parle
+  - [x] La clé reste côté bridge, jamais envoyée au navigateur
+  - [x] Repli sur Whisper local si OpenAI échoue
+  - [x] Clé OpenAI saisissable dans les Réglages, jamais relue par le navigateur ni par un agent
+- **Dictée vocale : bouton micro + Whisper local (whisper.cpp)** — done
+
+  Ajouter la dictée vocale dans les champs de saisie de l'app (web/src/components/ui/chat/chat-input.tsx et web/src/components/composer.tsx — tous ceux qui utilisent ChatInput).
+  
+  Un seul bouton micro. Appui = enregistre (getUserMedia + MediaRecorder ou AudioWorklet en PCM 16 kHz mono), ré-appui ou relâche = fin. Pendant qu'on parle, le texte provisoire s'affiche EN GRISÉ dans le champ (après le texte déjà saisi) ; à la fin il devient du texte normal, éditable, non envoyé automatiquement.
+  
+  Moteur local par défaut, gratuit : whisper.cpp via le binaire `whisper-cli` (le chercher dans PATH, noms whisper-cli / whisper-cpp ; voir comment le dépôt xhelliom/loquivox le fait : src/loquivox/transcription/whispercpp_backend.py). Modèle ggml dans ~/.local/share/collie-board/models/ (réutiliser ~/.local/share/loquivox/models/ s'il y est), modèle par défaut large-v3-turbo (réglable par env COLLIE_BOARD_WHISPER_MODEL). Pour le texte provisoire en local : retranscrire le tampon audio accumulé toutes les ~1,5 s (un seul calcul à la fois, on saute un tick si le précédent tourne), puis une passe finale à la fin.
+  
+  Bridge : nouveau fichier (ex. bridge/transcribe.ts, pas dans server.ts sauf le hook de route) ; l'exécution de whisper-cli passe par le même modèle que bridge/git.ts (argv, jamais de shell) — si la règle « git.ts/gate.ts sont les seuls à exécuter » bloque, écrire l'ADR qui ajoute cette exception. Transport audio : WebSocket same-origin ou POST de morceaux, au choix le plus simple ; respecter checkAccess, la CSP (connect-src 'self') et ajouter si besoin Permissions-Policy microphone=(self). Une route GET dit si la dictée est disponible (binaire + modèle présents) : sinon le bouton n'apparaît pas. Documenter la/les routes dans skills/collie-board/SKILL.md (bridge/skill.test.ts l'exige).
+  
+  Vocabulaire : passer un --prompt « git, pull request, merge, lot, carte, Collie » pour les noms propres. Langue : autodétection.
+  
+  Le bouton doit être prévu pour un second moteur (carte suivante : OpenAI en streaming) — une simple interface côté bridge suffit, pas de framework.
+
+  - [x] Bouton micro dans les champs de saisie, absent si whisper-cli ou le modèle manquent
+  - [x] Texte provisoire grisé pendant la parole, texte normal éditable à la fin, rien envoyé tout seul
+  - [x] Transcription 100 % locale par whisper.cpp, aucune requête réseau sortante
+  - [x] Route(s) documentée(s) dans le skill, tests verts, fragment changes/ présent
+  - [x] Aucun téléchargement automatique : le modèle local se télécharge depuis les Réglages, à la demande
+
+### Lot — Dictée vocale · lecture des réponses (planned)
+
+- **Lire à voix haute une réponse d agent** — backlog
+  - after: Dictée vocale : option OpenAI en streaming
+
+  Un petit haut-parleur à côté de chaque réponse d'agent (web/src/components/agent-chat.tsx et transcript-view.tsx), comme Claude Desktop : appui = lecture, ré-appui = stop. Une seule lecture à la fois.
+  
+  Texte lu = version « pour l'oreille », jamais le markdown brut :
+  1. Toujours, sans appel réseau (fonction pure, testée) : les blocs de code deviennent « (bloc de code) », le code en ligne court est gardé, les chemins de fichiers longs → leur nom seul, les ids/hash/UUID et URL sont retirés (un lien garde son texte), tableaux → « (tableau) », listes et titres lus comme des phrases, emojis retirés.
+  2. Option « Résumer pour l'oral » (Réglages, section Dictée et voix, désactivée par défaut) : si la clé OpenAI est configurée (carte « option OpenAI en streaming »), un petit modèle réécrit la réponse en 2-4 phrases parlées avant lecture.
+  
+  Voix : par défaut speechSynthesis du navigateur (gratuit, sur l'appareil, voix fr choisie si dispo). Option « Voix OpenAI » si la clé est configurée (gpt-4o-mini-tts, relayé par le bridge : la clé ne quitte jamais le bridge, CSP inchangée). Repli sur speechSynthesis si OpenAI échoue. Routes documentées dans skills/collie-board/SKILL.md.
+
+  - [ ] Haut-parleur à côté de chaque réponse d agent, lecture et stop
+  - [ ] Le code, les ids et les chemins ne sont pas épelés : fonction de nettoyage testée
+  - [ ] Voix du navigateur par défaut, voix OpenAI et résumé oral en option dans les Réglages
+  - [ ] La clé OpenAI ne quitte jamais le bridge
