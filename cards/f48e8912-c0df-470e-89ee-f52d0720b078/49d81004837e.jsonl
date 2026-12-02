@@ -2,3 +2,4 @@
 {"v":1,"hlc":"1796223272501.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Agent « Aide » dans l app","status":"backlog"},"ts":1796223272361}}
 {"v":1,"hlc":"1796223272503.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"9e1a11e1-4e97-4ac2-bbfb-159ba740c8ea"}}
 {"v":1,"hlc":"1796223272503.0003.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"phase_id":"8ddcbcfe-4f16-41c2-bccd-c17fa5da6a59"}}
+{"v":1,"hlc":"1796224284922.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
