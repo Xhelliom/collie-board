@@ -72,3 +72,38 @@
 - **Prise en main** — validated 2026-12-02, 3 steps
 - **Zone de saisie façon Claude** — validated 2026-12-02, 2 steps
 - **Reprise autonome fiable** — validated 2026-12-02, 2 steps
+
+## Phase 67 — Conversation vocale en direct (GPT Live)
+
+Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live écoute et parle, l agent Claude réfléchit ; coût maîtrisé.
+
+### Lot — GPT Live · appel avec l'orchestrateur (launched)
+
+- **Parler en direct avec l'orchestrateur (GPT Live)** — done
+
+  Utilise le skill frontend-design pour la partie interface.
+  
+  But : parler en direct avec l'orchestrateur du projet depuis le téléphone. La voix est GPT-Live d'OpenAI (PAS l'API Realtime : endpoints /v1/live/…, modèle gpt-live-1.1), l'orchestrateur Claude réfléchit.
+  
+  Docs à lire d'abord (en entier, y compris les parties non lues par l'orchestrateur) : https://developers.openai.com/api/docs/guides/live , /guides/live-conversations , /guides/live-delegation , /guides/voice-webrtc?api=live , /guides/voice-server-controls?api=live , page tarifs. Ne pas confondre avec /v1/realtime/* (autre produit).
+  
+  Ce que l'orchestrateur a compris (à vérifier dans la doc) :
+  - WebRTC : le navigateur fait une offre SDP et la POSTe au bridge ; le bridge appelle POST /v1/live/sessions avec la clé (body session + transport {type:"webrtc", sdp}) et renvoie la réponse SDP. Pas de jeton éphémère : la clé OpenAI reste côté bridge (déjà stockée en écriture seule, mode 0600, celle de la dictée — bridge/transcribe-openai.ts), jamais au navigateur. Canal de données « oai-events ».
+  - Délégation en mode client (session.delegation type "client") : la voix émet session.delegation.created ; on lit la demande via les transcripts (session.input_transcript.delta) ; on répond avec session.commentary.append (dit par la voix, ≤500 tokens) et l'avancement avec session.thinking.append. La voix continue de parler pendant ce temps.
+  - Voix par défaut marin (comme la lecture à voix haute), français.
+  
+  À faire :
+  1. Bridge, nouveau fichier (pas dans server.ts, hook seulement) : route qui crée la session GPT-Live (relais SDP), instructions de la voix en français (« tu es la voix de l'orchestrateur de <projet> ; pour toute question sur le projet ou toute action, délègue ; réponses courtes »). Refusée sans clé configurée (message clair). Route par laquelle la délégation arrive : le navigateur transmet la demande, le bridge la tape dans le pane de l'orchestrateur du dépôt préfixée [vocal] via promptAndConfirm (jamais agent.prompt direct). Route par laquelle l'orchestrateur répond (texte court à dire + avancement), que le navigateur relaie en commentary/thinking. Pas de nouvelle boucle de poll : branche-toi sur l'existant (engine.onUpdate, polling front existant).
+  2. Documenter dans skills/collie-board/SKILL.md : comment l'orchestrateur reconnaît un message [vocal] et y répond par la route (réponse orale courte, sans id ni code) — bridge/skill.test.ts l'exige.
+  3. Front : dans la pilule de saisie (web/src/components/composer.tsx), comme Claude : quand le champ est VIDE, le bouton d'envoi devient un bouton rond « conversation » (icône onde audio, lucide AudioLines), à côté du micro de dictée ; dès qu'on écrit du texte il redevient le bouton d'envoi classique. Visible seulement si la clé OpenAI est configurée, et pour l'instant seulement dans la vue de l'orchestrateur (lot 2 : tous les agents). Pendant l'appel : vue d'appel simple (onde qui bouge quand quelqu'un parle, transcript en direct en grisé, bouton raccrocher), interruptible en parlant.
+  4. Vérifier si la CSP (bridge/server.ts:107) doit changer pour WebRTC vers OpenAI ; si oui, le minimum, et le dire.
+  5. ADR : ce qui part chez OpenAI (audio, transcripts, réponses de l'orchestrateur), ce qui reste local (clé), pourquoi le bridge relaie le SDP. Fragment changes/ bump minor.
+  6. Tests : bun (construction de la requête de session, refus sans clé, relais de délégation) et Vitest (le bouton passe d'onde à envoi quand on tape ; caché sans clé).
+  
+  Hors périmètre (lots suivants) : autres agents que l'orchestrateur, veille/minutes/plafond de coût.
+
+  - [x] Champ vide dans la vue orchestrateur : un bouton onde à côté du micro ; dès qu'on tape, il redevient le bouton d'envoi
+  - [x] Un tap ouvre un appel GPT-Live (gpt-live-1.1) en français ; on peut couper la parole à la voix
+  - [x] Une question sur le projet arrive dans le pane de l'orchestrateur marquée [vocal], et sa réponse est dite par la voix
+  - [x] La clé OpenAI ne quitte jamais le bridge ; sans clé le bouton n'apparaît pas
+  - [x] ADR écrite, skill documenté, tests bun et Vitest verts
