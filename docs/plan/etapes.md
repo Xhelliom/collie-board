@@ -107,3 +107,30 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] Une question sur le projet arrive dans le pane de l'orchestrateur marquée [vocal], et sa réponse est dite par la voix
   - [x] La clé OpenAI ne quitte jamais le bridge ; sans clé le bouton n'apparaît pas
   - [x] ADR écrite, skill documenté, tests bun et Vitest verts
+
+### Lot — GPT Live · coût puis tous les agents (launched)
+
+- **GPT Live : parler avec n'importe quel agent** — done
+  - after: GPT Live : coût maîtrisé (veille, minutes, plafond)
+
+  Suite du lot 1 (PR #598, ADR 0067). Aujourd'hui le bouton onde (champ vide, à côté du micro) n'existe que dans la vue de l'orchestrateur, et la délégation [vocal] va au pane de l'orchestrateur.
+  
+  À faire : le même bouton dans la vue de N'IMPORTE QUEL agent (carte ou session hors projet). La délégation va alors au pane de cet agent (promptAndConfirm, préfixe [vocal]), et les instructions de la voix nomment cet agent et sa carte au lieu de l'orchestrateur. La réponse revient par la même route que l'orchestrateur (POST /api/voice/reply) — vérifier qu'elle accepte un pane d'agent et documenter dans skills/collie-board/SKILL.md qu'un agent de carte qui reçoit [vocal] répond pareil (réponse orale courte, sans id ni code). Un agent occupé (working) reçoit le message comme une réponse tapée aujourd'hui. Mettre à jour l'ADR 0067 si son périmètre disait « orchestrateur seulement ». Fragment changes/ (minor). Tests bun + Vitest (bouton présent dans une vue agent, délégation routée vers le bon pane).
+
+  - [x] Le bouton onde apparaît dans la vue de tout agent quand le champ est vide
+  - [x] Une question dite arrive dans le pane de cet agent marquée [vocal], et sa réponse est dite par la voix
+  - [x] Skill et ADR à jour, tests verts
+- **GPT Live : coût maîtrisé (veille, minutes, plafond)** — done
+
+  Suite du lot 1 (PR #598, ADR 0067 ; code de l'appel dans le fichier bridge de la voix et web/src/hooks/use-voice-call*). GPT-Live coûte 0,05 $/min actif, 0,02 $/min en veille (à revérifier sur la page tarifs OpenAI).
+  
+  1. Veille : passer session.idle_timeout_s (5-60 s, voir /guides/live-conversations, wake_policy speech) à 20 s par défaut ; l'appel reste ouvert et reprend quand on parle. Afficher « en veille » dans la vue d'appel (événements session.paused / session.resumed).
+  2. Minutes : le bridge compte la durée de chaque appel (actif / veille) à la fermeture et l'ajoute à « Ce que coûte le travail » (bridge/cost*, même vue que le reste) en minutes et en dollars estimés, rattaché au dépôt.
+  3. Plafond : un plafond de minutes par jour, réglable dans Réglages à côté de la clé OpenAI (défaut 30 min). Au-delà, le bridge refuse d'ouvrir un appel avec un message clair, et raccroche un appel en cours quand le plafond est atteint (la voix le dit avant).
+  4. Raccrocher seul après 5 min passées en veille sans reprise.
+  Pas de nouvelle boucle de poll côté bridge. Fragment changes/ (minor). Tests bun (comptage, plafond) + Vitest (réglage, « en veille »).
+
+  - [x] Après 20 s de silence l'appel passe en veille et reprend quand on parle
+  - [x] Les minutes d'appel apparaissent dans le coût du projet
+  - [x] Un plafond par jour se règle dans Réglages et bloque l'appel au-delà, avec un message clair
+  - [x] Tests verts
