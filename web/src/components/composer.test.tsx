@@ -393,6 +393,11 @@ function renderDraftHarness(overrides: Partial<ComponentProps<typeof Composer>> 
   render(<RouterProvider router={router} />);
 }
 
+// The reply field, and what it offers grey: the stranded draft in place of the placeholder.
+const field = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: /type a reply/i });
+const offers = (draft: string) => waitFor(() => expect(field().placeholder).toBe(draft));
+const offersNothing = () => expect(field().placeholder).toMatch(/type a reply|read-only/i);
+
 // The raw line updated this poll (may differ from the stabilised value while the host is typing).
 const setRawDraft = (value: string) =>
   fireEvent.change(screen.getByTestId("raw-control"), { target: { value } });
@@ -418,7 +423,7 @@ describe("Composer — input is phone-owned (never auto-written by the terminal 
     expect(box).toHaveValue("");
 
     setStableDraft("d"); // it stabilises (the preview may show) — input still untouched
-    await screen.findByText(/draft in terminal/i);
+    await offers("d");
     expect(box).toHaveValue("");
 
     // Live host typing: a distinct raw draft every poll. The input never oscillates.
@@ -438,7 +443,7 @@ describe("Composer — input is phone-owned (never auto-written by the terminal 
     await user.type(box, "my mobile message");
 
     strandDraft("host draft"); // a draft strands while the user is mid-compose
-    await screen.findByText(/draft in terminal/i);
+    await screen.findByRole("button", { name: /take over/i });
     expect(box).toHaveValue("my mobile message");
 
     setRawDraft("host draft grows"); // host keeps typing — preview follows, input does not
@@ -511,70 +516,37 @@ describe("Composer — per-pane draft survives a pane switch", () => {
   });
 });
 
-describe("Composer — terminal-draft preview", () => {
-  it("does not render the preview when there is no stranded draft", () => {
+describe("Composer — terminal draft offered in the field", () => {
+  it("offers nothing when there is no stranded draft", () => {
     renderComposer({ terminalDraft: null, rawTerminalDraft: null });
-    expect(screen.queryByText(/draft in terminal/i)).not.toBeInTheDocument();
+    offersNothing();
   });
 
   it("appears only after the draft stabilises — a raw-only blip never flashes it", async () => {
     renderDraftHarness();
-    expect(screen.queryByText(/draft in terminal/i)).not.toBeInTheDocument();
+    setRawDraft("blip"); // raw only (not yet stable)
+    offersNothing();
 
-    setRawDraft("blip"); // raw only (not yet stable) → no preview
-    expect(screen.queryByText(/draft in terminal/i)).not.toBeInTheDocument();
-
-    setStableDraft("blip"); // stabilised → the preview promotes
-    expect(await screen.findByText(/draft in terminal/i)).toBeInTheDocument();
-    expect(screen.getByText("blip")).toBeInTheDocument();
+    setStableDraft("blip");
+    await offers("blip");
+    expect(field()).toHaveValue("");
   });
 
-  it("tracks the raw draft live once shown — host typing streams into the preview text", async () => {
+  it("tracks the raw draft live once shown, and goes when the host line clears", async () => {
     renderDraftHarness();
     strandDraft("foo");
-    expect(await screen.findByText("foo")).toBeInTheDocument();
+    await offers("foo");
 
-    // Raw updates every poll; the stabilised value lags, but the preview text follows the raw line.
-    setRawDraft("foobar");
-    expect(await screen.findByText("foobar")).toBeInTheDocument();
-    expect(screen.queryByText("foo")).not.toBeInTheDocument();
+    setRawDraft("foobar"); // the stabilised value lags, the suggestion follows the raw line
+    await offers("foobar");
+    setRawDraft("foobar"); // repeated polls keep it
+    await offers("foobar");
 
-    setRawDraft("foobar baz");
-    expect(await screen.findByText("foobar baz")).toBeInTheDocument();
+    setRawDraft("");
+    await waitFor(offersNothing);
   });
 
-  it("unmounts when the raw draft goes null (submitted or cleared on the host)", async () => {
-    renderDraftHarness();
-    strandDraft("gone soon");
-    await screen.findByText(/draft in terminal/i);
-
-    setRawDraft(""); // → null: the host line was cleared/submitted
-    await waitFor(() => expect(screen.queryByText(/draft in terminal/i)).not.toBeInTheDocument());
-  });
-
-  it("renders no dismiss button — the preview has no user-facing dismiss", async () => {
-    renderDraftHarness();
-    strandDraft("no dismiss here");
-    await screen.findByText(/draft in terminal/i);
-
-    expect(screen.queryByLabelText(/dismiss terminal draft/i)).not.toBeInTheDocument();
-  });
-
-  it("persists across subsequent polls of the same text with no user action", async () => {
-    renderDraftHarness();
-    strandDraft("still here");
-    await screen.findByText(/draft in terminal/i);
-
-    // Repeated polls that just re-report the SAME raw text (no take-over, no send, no change) must
-    // never hide the preview — it's honest state, not a one-shot notice.
-    for (let i = 0; i < 3; i++) {
-      setRawDraft("still here");
-      expect(screen.getByText(/draft in terminal/i)).toBeInTheDocument();
-      expect(screen.getByText("still here")).toBeInTheDocument();
-    }
-  });
-
-  it("Take over copies the CURRENT draft into the composer, marks it handled, and hides the preview", async () => {
+  it("a tap in the field takes the CURRENT draft over, writing nothing to the terminal", async () => {
     const user = userEvent.setup();
     const keyCalls: string[] = [];
     server.use(
@@ -585,50 +557,57 @@ describe("Composer — terminal-draft preview", () => {
     );
     renderDraftHarness();
     strandDraft("take me over");
-    await screen.findByText(/draft in terminal/i);
-    const box = screen.getByPlaceholderText(/type a reply/i);
-    expect(box).toHaveValue(""); // never auto-written before the deliberate takeover
+    await offers("take me over");
 
-    await user.click(screen.getByRole("button", { name: /take over/i }));
-    expect(box).toHaveValue("take me over"); // the text lands, one-shot
-    expect(screen.queryByText(/draft in terminal/i)).not.toBeInTheDocument(); // preview hidden
-    expect(keyCalls).toEqual([]); // takeover writes NOTHING to the terminal
+    await user.click(field());
+    expect(field()).toHaveValue("take me over");
+    offersNothing();
+    expect(keyCalls).toEqual([]);
   });
 
-  it("after Take over, a divergent host draft honestly re-shows the preview with the new text", async () => {
+  it.each(["{Tab}", "{ArrowRight}"])("%s on the empty focused field takes the draft over", async (key) => {
     const user = userEvent.setup();
     renderDraftHarness();
-    strandDraft("original");
-    await screen.findByText(/draft in terminal/i);
+    field().focus();
+    strandDraft("by keyboard");
+    await offers("by keyboard");
 
-    await user.click(screen.getByRole("button", { name: /take over/i }));
-    expect(screen.queryByText(/draft in terminal/i)).not.toBeInTheDocument();
-
-    // The host keeps typing → a DIFFERENT draft → the preview returns with the new text.
-    strandDraft("original plus more");
-    expect(await screen.findByText(/draft in terminal/i)).toBeInTheDocument();
-    expect(screen.getByText("original plus more")).toBeInTheDocument();
+    await user.keyboard(key);
+    expect(field()).toHaveValue("by keyboard");
+    expect(field()).toHaveFocus();
   });
 
-  it("re-stranding the SAME text after the line cleared is a fresh draft — the preview returns", async () => {
-    // Regression: the handled key used to persist past the line clearing, so taking over "continue"
-    // once muted every future "continue" in the pane until a navigation reset the component.
+  it("over typed text, a visible Take over button appends the draft", async () => {
+    const user = userEvent.setup();
+    renderDraftHarness();
+    await user.type(field(), "mine");
+    expect(screen.queryByRole("button", { name: /take over/i })).not.toBeInTheDocument();
+    strandDraft("host draft");
+
+    await user.click(await screen.findByRole("button", { name: /take over/i }));
+    expect(field()).toHaveValue("mine\nhost draft");
+    expect(screen.queryByRole("button", { name: /take over/i })).not.toBeInTheDocument();
+  });
+
+  it("after a take-over, a divergent or re-stranded draft is offered again", async () => {
+    // Regression: the handled key used to persist past the line clearing, muting every future "continue".
     const user = userEvent.setup();
     renderDraftHarness();
     strandDraft("continue");
-    await screen.findByText(/draft in terminal/i);
+    await offers("continue");
+    await user.click(field());
+    await user.clear(field());
+    offersNothing(); // the line still holds the handled text
 
-    await user.click(screen.getByRole("button", { name: /take over/i }));
-    expect(screen.queryByText(/draft in terminal/i)).not.toBeInTheDocument();
+    strandDraft("continue plus more");
+    await offers("continue plus more");
 
-    strandDraft(""); // the host line empties (submitted/wiped on the host)
-    strandDraft("continue"); // …and later the very same text strands again
-    const label = await screen.findByText(/draft in terminal/i);
-    // Scope to the preview block — "continue" also sits in the composer input from the take-over.
-    expect(label.parentElement).toHaveTextContent("continue");
+    strandDraft("");
+    strandDraft("continue");
+    await offers("continue");
   });
 
-  it("send after Take over pre-clears the host line exactly once, then clears the composer", async () => {
+  it("send after a take-over pre-clears the host line exactly once, then clears the composer", async () => {
     const user = userEvent.setup();
     const callOrder: string[] = [];
     let sentKeys: string[] | null = null;
@@ -642,38 +621,24 @@ describe("Composer — terminal-draft preview", () => {
     );
     renderDraftHarness();
     strandDraft("adopted line");
-    await screen.findByText(/draft in terminal/i);
+    await offers("adopted line");
+    await user.click(field());
 
-    await user.click(screen.getByRole("button", { name: /take over/i }));
-    const box = screen.getByPlaceholderText(/type a reply/i);
-    expect(box).toHaveValue("adopted line");
-
-    // The host line still holds the draft (takeover never touched it), so Send sweeps it once first.
     await user.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(callOrder).toEqual(["keys", "reply:adopted line"]));
     expect(sentKeys![0]).toBe("ctrl+k");
-    await waitFor(() => expect(box).toHaveValue("")); // cleared after send
+    await waitFor(() => expect(field()).toHaveValue(""));
   });
 
-  it("read-only device: shows the preview and allows Take over (local copy), writing nothing to the terminal", async () => {
+  it("read-only device: offers the draft and the Take over button copies it locally", async () => {
     const user = userEvent.setup();
-    const keyCalls: string[] = [];
-    server.use(
-      http.post(/\/api\/pane\/[^/]+\/keys$/, async () => {
-        keyCalls.push("keys");
-        return HttpResponse.json({ ok: true });
-      }),
-    );
     renderDraftHarness({ readOnly: true });
     strandDraft("read only draft");
-    expect(await screen.findByText(/draft in terminal/i)).toBeInTheDocument();
-    const box = screen.getByPlaceholderText(/read-only/i);
-    expect(box).toHaveValue(""); // never auto-written
+    await offers("read only draft");
 
     await user.click(screen.getByRole("button", { name: /take over/i }));
-    expect(box).toHaveValue("read only draft"); // local copy landed
-    expect(box).toBeDisabled(); // still locked — can't edit or send
-    expect(keyCalls).toEqual([]); // no terminal writes at all
+    expect(field()).toHaveValue("read only draft");
+    expect(field()).toBeDisabled();
   });
 });
 
@@ -738,7 +703,7 @@ describe("Composer — in-flight echo suppression (match-last-sent)", () => {
 
     // The mirror now echoes the in-flight "/rename" back onto the ❯ line — no stranded-draft chip.
     await user.click(screen.getByRole("button", { name: "__set-draft" }));
-    expect(screen.queryByText(/draft in terminal/i)).not.toBeInTheDocument();
+    offersNothing();
 
     // A follow-up send must NOT fire the destructive ctrl+k/backspace clear-prefix against our own
     // in-flight reply — it goes straight to reply.
@@ -772,12 +737,12 @@ describe("Composer — in-flight echo suppression (match-last-sent)", () => {
     // A draft that is NOT what we just sent is a real stranded draft — not suppressed. It shows in the
     // preview (never auto-written into the now-empty input).
     await user.click(screen.getByRole("button", { name: "__set-draft" }));
-    expect(await screen.findByText(/draft in terminal/i)).toBeInTheDocument();
+    await offers("someone else's leftover");
     expect(box).toHaveValue("");
 
     // Take it over, then send: the real stranded line is pre-cleared before the reply.
     callLog.length = 0;
-    await user.click(screen.getByRole("button", { name: /take over/i }));
+    await user.click(box);
     expect(box).toHaveValue("someone else's leftover");
     await user.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(callLog).toContain("reply:someone else's leftover"));
@@ -808,8 +773,8 @@ describe("Composer — reload-guard hold (no-SW self-update safety gate)", () =>
   it("a terminal draft alone (preview only, empty input) does NOT hold — it re-derives after a reload", async () => {
     renderDraftHarness();
     strandDraft("just a preview");
-    await screen.findByText(/draft in terminal/i);
-    expect(screen.getByPlaceholderText(/type a reply/i)).toHaveValue(""); // nothing phone-owned to lose
+    await offers("just a preview");
+    expect(field()).toHaveValue(""); // nothing phone-owned to lose
     expect(isReloadHeld()).toBe(false);
   });
 

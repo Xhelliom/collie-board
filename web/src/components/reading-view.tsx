@@ -246,19 +246,17 @@ export function ReadingView({
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      {/* Phone: in the flow, above the scroller — laid over it, it hid the answer scrolling under it.
-          Its slot is ALWAYS there, even empty: a slot that came and went resized the scroller, which
-          moved the rows, which moved the turn at the edge, which toggled the pin — it shook.
-          Desktop lays it over the thread (lg:absolute), same fixed height: the edge is measured off it. */}
+      {/* Laid over the thread, under the header: in the flow it left an empty band above the conversation.
+          A fixed height even when empty: the edge is measured off its bottom, so the pin can't move it. */}
       <div
         ref={slotRef}
         data-slot="prompt-pin-slot"
-        className="mx-auto h-15 w-full max-w-[784px] shrink-0 px-3 pt-1 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:z-10"
+        className="pointer-events-none absolute inset-x-0 top-(--head-h,0px) z-10 mx-auto h-15 w-full max-w-[784px] px-3 pt-1"
       >
         {pin && <PromptPin pin={pin} onTap={backToPrompt} />}
       </div>
       <div className="relative min-h-0 min-w-0 flex-1">
-        <ChatMessageList ref={listRef} dep={entries} className="px-3 py-3">
+        <ChatMessageList ref={listRef} dep={entries} className="scroll-pt-[calc(var(--head-h,0px)+3.75rem)] px-3 py-3">
           {/* A reading column (~80 characters), centred: a full-width line on a wide screen is unreadable. */}
           <div className="mx-auto w-full max-w-[760px]">
           {entries.length === 0 ? (
@@ -311,8 +309,8 @@ export function ReadingView({
               ) : null}
             </div>
           )}
-          {/* A draft on the terminal's "❯" line is NOT repeated here: the composer's own
-              "Draft in terminal" chip is mounted above the input in both modes, so showing it a
+          {/* A draft on the terminal's "❯" line is NOT repeated here: the composer's field
+              offers it grey in both modes, so showing it a
               second time inside the conversation body was a duplicate, not a second piece of
               information. */}
           {working && !dialogBlock && (

@@ -55,6 +55,8 @@ const ChatMessageList = React.forwardRef<ChatMessageListHandle, ChatMessageListP
           )}
           {...props}
         >
+          {/* Room for a header laid over the list's top (agent-chat sets --head-h; 0 elsewhere). */}
+          <div aria-hidden className="h-(--head-h,0px)" />
           {children}
           {/* Room for a composer floating over the list's foot (agent-chat sets --float-h; 0 elsewhere).
               A child, so useAutoScroll's observer re-pins when it grows. */}

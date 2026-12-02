@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { useT } from "@/i18n";
+import { cn } from "@/lib/utils";
 
 import { HelpMenu } from "@/components/help-control";
 import { NotificationBell } from "@/components/notification-bell";
@@ -35,6 +36,7 @@ interface AppHeaderProps {
   /** Full-width takeover of the row (the pane's find bar). Still lives inside this one shell so the
    *  sticky/safe-area bar is never copy-pasted. */
   override?: ReactNode;
+  className?: string;
 }
 
 // The contextual toolbar every screen mounts below the nav (AppNav). It used to carry the Collie mark
@@ -53,10 +55,11 @@ export function AppHeader({
   rightTrail,
   machineOnPhone = true,
   override,
+  className,
 }: AppHeaderProps) {
   const t = useT();
   return (
-    <header className="sticky top-0 z-20 flex min-h-14 flex-none items-center gap-3 border-b border-border bg-background px-4 [padding-top:calc(env(safe-area-inset-top)_+_0.5rem)] lg:px-5">
+    <header className={cn("sticky top-0 z-20 flex min-h-14 flex-none items-center gap-3 border-b border-border bg-background px-4 [padding-top:calc(env(safe-area-inset-top)_+_0.5rem)] lg:px-5", className)}>
       {override ?? (
         <>
           {onBack && (
