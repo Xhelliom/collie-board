@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import { apiRequest } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { startLiveCall, type Line, type LiveCall, type VoiceTarget } from "@/lib/voice-live";
 
 /** The OpenAI key is configured on the bridge (never the key itself). Asked once, only for a voice-capable view. */
@@ -96,11 +97,11 @@ export function useVoiceCall(): { start: (target: VoiceTarget) => void; busy: bo
   return { start, busy: call !== null, view };
 }
 
-/** The pill's round « talk live » button, in place of Send while the field is empty. Stateless: the call lives in useVoiceCall. */
-export function VoiceCallButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+/** The pill's round « talk live » button; `quiet` (the mic's tone) beside Stop. Stateless: the call lives in useVoiceCall. */
+export function VoiceCallButton({ onClick, disabled, quiet = false }: { onClick: () => void; disabled?: boolean; quiet?: boolean }) {
   const tr = useT();
   return (
-    <Button type="button" variant="brand" className="size-11 shrink-0 rounded-full px-0" disabled={disabled} onClick={onClick} aria-label={tr("pane.voice.call")} title={tr("pane.voice.call")}>
+    <Button type="button" variant={quiet ? "ghost" : "brand"} className={cn("size-11 shrink-0 rounded-full px-0", quiet && "bg-muted")} disabled={disabled} onClick={onClick} aria-label={tr("pane.voice.call")} title={tr("pane.voice.call")}>
       <AudioLines className="size-5" />
     </Button>
   );
@@ -113,7 +114,7 @@ function CallView({ call, live, standby, lines, title, onHangUp }: { call: LiveC
   const tr = useT();
   const wave = useWave(call);
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex flex-col bg-background px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+    <div role="dialog" aria-modal="true" aria-label={title} style={{ pointerEvents: "auto" }} className="fixed inset-0 z-50 flex flex-col bg-background px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
       <p className="text-center text-sm text-muted-foreground">{title}</p>
       <p className="mt-1 text-center text-xs text-muted-foreground/70" aria-live="polite">
         {!live ? tr("pane.voice.connecting") : standby ? tr("pane.voice.standby") : tr("pane.voice.hint")}

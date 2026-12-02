@@ -3,13 +3,17 @@ import { setPreference } from "@/i18n";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider, useLoaderData } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OrchestratorPanel } from "@/components/orchestrator-panel";
 import type { OrchestratorMemory, OrchestratorState } from "@/lib/board";
 import type { TranscriptEntry } from "@/lib/types";
 import { server } from "@/test/setup";
+import { BottomSheet } from "@/components/ui/sheet";
+import { startLiveCall } from "@/lib/voice-live";
 import { __resetDrafts } from "@/hooks/use-pane-draft";
+
+vi.mock("@/lib/voice-live", () => ({ startLiveCall: vi.fn() }));
 
 const turn = (text: string, role: "user" | "assistant" = "assistant"): TranscriptEntry => ({
   uuid: text,
@@ -295,5 +299,56 @@ describe("OrchestratorPanel", () => {
     expect(screen.queryByRole("link", { name: "Autonomie" })).toBeNull();
     expect(screen.queryByText("Lui demander de noter")).toBeNull();
     expect(screen.queryByText("Mémoire")).toBeNull();
+  });
+});
+
+describe("OrchestratorPanel — live voice", () => {
+  const hangUp = vi.fn();
+  beforeEach(() => {
+    hangUp.mockReset();
+    vi.mocked(startLiveCall).mockReset().mockResolvedValue({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp });
+    server.use(http.get("/api/transcribe/openai", () => HttpResponse.json({ keyConfigured: true })));
+  });
+  const wave = () => screen.findByRole("button", { name: "Parler en direct" });
+
+  it("offers the wave in an empty field, and Send as soon as text is typed", async () => {
+    mount("/g/app", { paneId: "w1:p2", running: true });
+    await wave();
+    expect(screen.queryByRole("button", { name: "Envoyer" })).toBeNull();
+    await userEvent.type(screen.getByLabelText("Message à l'orchestrateur"), "bonjour");
+    expect(screen.queryByRole("button", { name: "Parler en direct" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Envoyer" })).toBeEnabled();
+  });
+
+  it("during a turn, offers both the wave and Stop, and calls the repo's orchestrator", async () => {
+    mount("/g/app", { paneId: "w1:p2", running: true, working: true });
+    const button = await wave();
+    expect(screen.getByRole("button", { name: /arrêter l'agent/i })).toBeInTheDocument();
+    await userEvent.click(button);
+    expect(vi.mocked(startLiveCall).mock.lastCall![0]).toEqual({ repo: "/g/app" });
+    await userEvent.click(screen.getByRole("button", { name: "Raccrocher" }));
+  });
+
+  it("inside its sheet: Hang up is clickable without closing the sheet, and closing the panel hangs up", async () => {
+    const onClose = vi.fn();
+    const router = createMemoryRouter([
+      {
+        path: "/",
+        element: (
+          <BottomSheet open onClose={onClose} title="x">
+            <OrchestratorPanel repo="/g/app" state={{ paneId: "w1:p2", running: true }} entries={[]} />
+          </BottomSheet>
+        ),
+      },
+    ]);
+    const { unmount } = render(<RouterProvider router={router} />);
+    await userEvent.click(await wave());
+    await userEvent.click(await screen.findByRole("button", { name: "Raccrocher" }));
+    expect(hangUp).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(await wave());
+    await screen.findByRole("button", { name: "Raccrocher" });
+    unmount();
+    expect(hangUp).toHaveBeenCalledTimes(2);
   });
 });

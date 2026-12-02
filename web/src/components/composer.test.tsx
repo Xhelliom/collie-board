@@ -1169,6 +1169,14 @@ describe("Composer — live voice with the orchestrator", () => {
     await user.click(screen.getByRole("button", { name: "Hang up" })); // its spinner must not outlive the test
   });
 
+  it("during a turn with an empty field, offers both the wave and Stop", async () => {
+    key(true);
+    renderComposer({ voiceTarget: { repo: "/g/app" }, working: true });
+    const wave = await screen.findByRole("button", { name: "Talk live" });
+    const stop = screen.getByRole("button", { name: "Stop the agent (Esc)" });
+    expect(wave.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // wave on the left
+  });
+
   it("is hidden without a target", async () => {
     key(true);
     renderComposer();
@@ -1218,7 +1226,7 @@ describe("Composer — the live call outlives its button", () => {
     await user.click(await screen.findByRole("button", { name: "Talk live" }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     act(() => setWorking(true));
-    expect(screen.queryByRole("button", { name: "Talk live" })).toBeNull(); // Stop took the button's place
+    expect(screen.getByRole("button", { name: "Talk live" })).toBeDisabled(); // one call at a time
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Hang up" }));
     expect(hangUp).toHaveBeenCalledTimes(1);
