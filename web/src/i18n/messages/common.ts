@@ -11,6 +11,8 @@ export const common = defineMessages({
     en: { one: "Show {count} more", other: "Show {count} more" },
     fr: { one: "Voir {count} autre", other: "Voir les {count} autres" },
   },
+  "dictation.start": { en: "Dictate", fr: "Dicter" },
+  "dictation.stop": { en: "Stop dictation", fr: "Arrêter la dictée" },
   "common.back": { en: "Back", fr: "Retour" },
   "common.close": { en: "Close", fr: "Fermer" },
   "common.saved": { en: "Saved ✓", fr: "Enregistré ✓" },

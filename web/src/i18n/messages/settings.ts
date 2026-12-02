@@ -127,6 +127,16 @@ export const settings = defineMessages({
   "settings.resume.accept": { en: "Restart from the handoff", fr: "Repartir du handoff" },
   "settings.resume.decline": { en: "Continue here", fr: "Continuer ici" },
 
+  "settings.dictation.title": { en: "Dictation", fr: "Dictée" },
+  "settings.dictation.hint": {
+    en: "Local voice dictation (whisper.cpp). Pick a model and download it; the mic button appears once one is installed.",
+    fr: "Dictée vocale locale (whisper.cpp). Choisissez un modèle et téléchargez-le ; le bouton micro apparaît dès qu'un modèle est installé.",
+  },
+  "settings.dictation.size": { en: "{mb} MB", fr: "{mb} Mo" },
+  "settings.dictation.download": { en: "Download", fr: "Télécharger" },
+  "settings.dictation.delete": { en: "Delete", fr: "Supprimer" },
+  "settings.dictation.installed": { en: "installed", fr: "installé" },
+  "settings.dictation.failed": { en: "Couldn't reach the model list.", fr: "Liste des modèles inaccessible." },
   "settings.backup.title": { en: "Backup", fr: "Sauvegarde" },
   "settings.backup.hint": {
     en: "Download your cards, history and preferences as one JSON file — or restore from one.",

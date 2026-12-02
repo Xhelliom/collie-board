@@ -6,6 +6,7 @@ import { AboutControl } from "@/components/about-control";
 import { AppHeader } from "@/components/app-header";
 import { AutoHandoffControl } from "@/components/auto-handoff";
 import { BackupControl } from "@/components/backup-control";
+import { DictationControl } from "@/components/dictation-control";
 import { BuildStamp } from "@/components/build-stamp";
 import { UpdateBanner } from "@/components/update-banner";
 import { ConnectionInfo } from "@/components/connection-info";
@@ -193,6 +194,8 @@ export function SettingsRoute() {
           <>
             {/* On-demand upstream update check (independent of push) — drives the footer UpdateBanner. */}
             <UpdateCheckControl />
+
+            <DictationControl device={root?.device} />
 
             <BackupControl device={root?.device} restartCommand={root?.update?.restartCommand} />
 
