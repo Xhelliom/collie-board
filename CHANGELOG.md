@@ -9,6 +9,12 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.388.0] - 2026-12-02
+
+### Added
+
+- Parler en direct (GPT Live) depuis la vue de n'importe quel agent, pas seulement l'orchestrateur (1ffe1cf)
+
 ## [0.387.0] - 2026-12-02
 
 ### Added
