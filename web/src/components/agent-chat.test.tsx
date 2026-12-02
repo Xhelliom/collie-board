@@ -701,12 +701,14 @@ describe("AgentChat — pane-switcher button", () => {
 
   it("is hidden when this is the only pane", () => {
     renderChat({ agents: [fixtureAgents[0]!], shellPanes: [] });
+    fireEvent.click(screen.getByRole("button", { name: "More reply tools" }));
     expect(trigger()).not.toBeInTheDocument();
   });
 
   it("opens the switcher sheet on a plain tap once a second pane exists", async () => {
     const user = userEvent.setup();
     renderChat({ agents: [fixtureAgents[0]!, fixtureAgents[1]!], shellPanes: [] });
+    await user.click(screen.getByRole("button", { name: "More reply tools" }));
     await user.click(trigger()!);
     expect(await screen.findByRole("dialog", { name: /switch pane/i })).toBeInTheDocument();
   });

@@ -338,7 +338,6 @@ export function OrchestratorPanel({
       <ImagePreviewSheet upload={upload} />
       <AttachedImages upload={upload} />
       <form
-        className="flex items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
@@ -358,6 +357,31 @@ export function OrchestratorPanel({
           onPaste={upload.onPaste}
           rows={1}
           placeholder={t("orch.placeholder")}
+          left={
+            <Button
+              type="button"
+              variant="ghost"
+              className="size-11 shrink-0 rounded-full bg-muted px-0 text-muted-foreground"
+              disabled={upload.uploading || !state?.paneId}
+              onClick={() => fileRef.current?.click()}
+              aria-label={t("pane.attach")}
+            >
+              {upload.uploading ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
+            </Button>
+          }
+          send={
+            <SendButton
+              type="submit"
+              label={t("orch.send")}
+              stopLabel={t("pane.stop")}
+              hasContent={draft.trim() !== ""}
+              working={!!state?.working}
+              busy={busy}
+              onStop={() => {
+                if (state?.paneId) void sendKeys(state.paneId, ["Escape"]).then(() => revalidator.revalidate());
+              }}
+            />
+          }
         />
         <input
           ref={fileRef}
@@ -368,27 +392,6 @@ export function OrchestratorPanel({
             const file = e.target.files?.[0];
             e.target.value = ""; // allow re-picking the same file
             if (file) upload.pick(file);
-          }}
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          className="size-11 shrink-0 px-0 text-muted-foreground"
-          disabled={upload.uploading || !state?.paneId}
-          onClick={() => fileRef.current?.click()}
-          aria-label={t("pane.attach")}
-        >
-          {upload.uploading ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
-        </Button>
-        <SendButton
-          type="submit"
-          label={t("orch.send")}
-          stopLabel={t("pane.stop")}
-          hasContent={draft.trim() !== ""}
-          working={!!state?.working}
-          busy={busy}
-          onStop={() => {
-            if (state?.paneId) void sendKeys(state.paneId, ["Escape"]).then(() => revalidator.revalidate());
           }}
         />
       </form>

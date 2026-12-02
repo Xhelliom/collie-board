@@ -1704,14 +1704,14 @@ export function PromptBox({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div>
       <ChatInput
         value={text}
         onChange={(e) => setText(e.target.value)}
-        rows={2}
+        rows={1}
         placeholder={placeholder ?? t("card.prompt.placeholder")}
+        send={<SendButton onClick={send} hasContent={text.trim() !== ""} busy={sending} label={sendLabel ?? t("card.prompt.send")} />}
       />
-      <SendButton onClick={send} hasContent={text.trim() !== ""} busy={sending} label={sendLabel ?? t("card.prompt.send")} className="self-end" />
     </div>
   );
 }

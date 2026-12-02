@@ -103,7 +103,6 @@ function HelpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
               )}
             </div>
             <form
-              className="flex items-end gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 void send();
@@ -120,15 +119,17 @@ function HelpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
                 }}
                 rows={1}
                 placeholder={t("aide.placeholder")}
-              />
-              <SendButton
-                type="submit"
-                label={t("aide.send")}
-                stopLabel={t("pane.stop")}
-                hasContent={draft.trim() !== ""}
-                working={!!view.state?.working}
-                busy={busy}
-                onStop={() => void sendKeys(paneId, ["Escape"]).then(refresh)}
+                send={
+                  <SendButton
+                    type="submit"
+                    label={t("aide.send")}
+                    stopLabel={t("pane.stop")}
+                    hasContent={draft.trim() !== ""}
+                    working={!!view.state?.working}
+                    busy={busy}
+                    onStop={() => void sendKeys(paneId, ["Escape"]).then(refresh)}
+                  />
+                }
               />
             </form>
           </>

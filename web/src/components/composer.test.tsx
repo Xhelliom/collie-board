@@ -104,6 +104,41 @@ function renderComposerWithStatus(overrides: Partial<ComponentProps<typeof Compo
   return props;
 }
 
+/** A reply-box action, from the pill's « + » sheet. */
+async function fromPlus(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole("button", { name: "More reply tools" }));
+  await user.click(await screen.findByRole("button", { name }));
+}
+
+describe("Composer — floating pill", () => {
+  it("is one row at rest, two while writing, and the chip opens the pane switcher", async () => {
+    const user = userEvent.setup();
+    const onSwitchPane = vi.fn();
+    renderComposer({ onSwitchPane, agentName: "Refonte" });
+    const box = screen.getByRole("textbox");
+    const pill = box.closest('[data-slot="chat-pill"]')!;
+    expect(pill).toHaveAttribute("data-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Refonte" })).toBeNull();
+
+    await user.click(box);
+    expect(pill).toHaveAttribute("data-expanded", "true");
+    await user.click(screen.getByRole("button", { name: "Refonte" }));
+    expect(onSwitchPane).toHaveBeenCalledTimes(1);
+    expect(box).toHaveFocus(); // a pill button never blurs the field: the keyboard stays up
+  });
+
+  it("keeps every action of the reply box in the « + » sheet", async () => {
+    const user = userEvent.setup();
+    renderComposer({ onSwitchPane: vi.fn() });
+    await user.click(screen.getByRole("button", { name: "More reply tools" }));
+    for (const name of ["Attach image", "Keys", "Quick", "Agent", "Switch pane", "Copy terminal buffer", "Increase font size", "Decrease font size"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("button", { name: /^Raw terminal/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Wrap/ })).toBeInTheDocument();
+  });
+});
+
 describe("Composer — send", () => {
   // #34: a dialog owns the TUI's keyboard. Sending free text at one loses the message AND makes the
   // submit key answer the dialog, approving whatever was highlighted. Nothing may leave the phone.
@@ -804,19 +839,10 @@ describe("Composer — reload-guard hold (no-SW self-update safety gate)", () =>
 });
 
 describe("Composer — quick keys / image attach", () => {
-  it("shows the attach button on the reply-input row without the quick-key strip being visible", async () => {
+  it("offers Attach image in the « + » sheet", async () => {
     const user = userEvent.setup();
     renderComposer();
-
-    // The quick-key strip only renders once composerFocused && keyboardOpen — keyboardOpen defaults
-    // to false in jsdom (no visualViewport resize fires), so none of its keys are present here.
-    expect(screen.queryByRole("button", { name: "Esc" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Tab" })).not.toBeInTheDocument();
-
-    // The attach button now lives on the always-visible reply-input row instead of the strip.
-    const attach = screen.getByRole("button", { name: "Attach image" });
-    expect(attach).toBeEnabled();
-    await user.click(attach); // clickable without throwing (opens the hidden file input)
+    await fromPlus(user, "Attach image"); // clickable without throwing (opens the hidden file input)
   });
 
   it("does not render digit shortcut buttons in the composer (they live on the Keys dock's 123 tab)", () => {
@@ -860,37 +886,25 @@ describe("Composer — clipboard image paste", () => {
 });
 
 describe("Composer — keys dock (in-flow, not an overlay)", () => {
-  it("tapping Keys docks the NavTray in the normal flow (no fixed overlay) and toggles it closed", async () => {
+  it("picking Keys docks the NavTray in the normal flow (no fixed overlay)", async () => {
     const user = userEvent.setup();
     renderComposer();
-
-    const keys = screen.getByRole("button", { name: "Keys" });
-    expect(keys).toHaveAttribute("aria-expanded", "false");
-    // Closed by default — the tray isn't mounted.
+    // Closed by default.
     expect(screen.queryByRole("button", { name: "Esc" })).not.toBeInTheDocument();
 
-    await user.click(keys);
-    expect(keys).toHaveAttribute("aria-expanded", "true");
+    await fromPlus(user, "Keys");
 
-    // The NavTray is now mounted (its Esc key is a good witness)…
-    const esc = screen.getByRole("button", { name: "Esc" });
-    expect(esc).toBeInTheDocument();
-    // …and it is IN-FLOW, not inside a fixed overlay/dialog (the BottomSheet's covering role="dialog").
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(esc.closest('[aria-modal="true"]')).toBeNull();
-    expect(esc.closest(".fixed")).toBeNull();
-
-    // Tapping Keys again closes the dock (single-valued drawer toggle).
-    await user.click(keys);
-    expect(keys).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("button", { name: "Esc" })).not.toBeInTheDocument();
+    const witness = screen.getByRole("button", { name: "Esc" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(witness.closest('[aria-modal="true"]')).toBeNull();
+    expect(witness.closest(".fixed")).toBeNull();
   });
 
   it("the dock's own X close button dismisses it", async () => {
     const user = userEvent.setup();
     renderComposer();
 
-    await user.click(screen.getByRole("button", { name: "Keys" }));
+    await fromPlus(user, "Keys");
     expect(screen.getByRole("button", { name: "Esc" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Close Keys" }));
@@ -909,7 +923,7 @@ describe("Composer — keys dock (in-flow, not an overlay)", () => {
     );
     renderComposer();
 
-    await user.click(screen.getByRole("button", { name: "Keys" }));
+    await fromPlus(user, "Keys");
     await user.click(screen.getByRole("button", { name: "Esc" }));
 
     await waitFor(() => expect(sentKeys).toEqual(["Escape"]));
@@ -917,40 +931,28 @@ describe("Composer — keys dock (in-flow, not an overlay)", () => {
 });
 
 describe("Composer — quick dock (in-flow, matches the keys dock)", () => {
-  it("tapping Quick docks the reply grids in the normal flow (no fixed overlay) and toggles it closed", async () => {
+  it("picking Quick docks the reply grids in the normal flow (no fixed overlay)", async () => {
     const user = userEvent.setup();
     renderComposer();
-
-    const quick = screen.getByRole("button", { name: "Quick" });
-    expect(quick).toHaveAttribute("aria-expanded", "false");
-    // Closed by default — none of the quick replies are mounted.
+    // Closed by default.
     expect(screen.queryByRole("button", { name: "yes" })).not.toBeInTheDocument();
 
-    await user.click(quick);
-    expect(quick).toHaveAttribute("aria-expanded", "true");
+    await fromPlus(user, "Quick");
 
-    // The reply grid is now mounted ("yes" is a good witness)…
-    const yes = screen.getByRole("button", { name: "yes" });
-    expect(yes).toBeInTheDocument();
-    // …and it is IN-FLOW like the keys dock, not inside a BottomSheet's covering role="dialog".
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(yes.closest('[aria-modal="true"]')).toBeNull();
-    expect(yes.closest(".fixed")).toBeNull();
-
-    // Tapping Quick again closes the dock (single-valued drawer toggle).
-    await user.click(quick);
-    expect(quick).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("button", { name: "yes" })).not.toBeInTheDocument();
+    const witness = screen.getByRole("button", { name: "yes" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(witness.closest('[aria-modal="true"]')).toBeNull();
+    expect(witness.closest(".fixed")).toBeNull();
   });
 
   it("opening Quick closes an open Keys dock (shared single-valued drawer)", async () => {
     const user = userEvent.setup();
     renderComposer();
 
-    await user.click(screen.getByRole("button", { name: "Keys" }));
+    await fromPlus(user, "Keys");
     expect(screen.getByRole("button", { name: "Esc" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Quick" }));
+    await fromPlus(user, "Quick");
     // Keys unmounts, Quick mounts — only one dock at the single placement site.
     expect(screen.queryByRole("button", { name: "Esc" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "yes" })).toBeInTheDocument();
@@ -960,7 +962,7 @@ describe("Composer — quick dock (in-flow, matches the keys dock)", () => {
     const user = userEvent.setup();
     renderComposer();
 
-    await user.click(screen.getByRole("button", { name: "Quick" }));
+    await fromPlus(user, "Quick");
     expect(screen.getByRole("button", { name: "yes" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Close Quick" }));
@@ -973,7 +975,7 @@ describe("Composer — quick dock (in-flow, matches the keys dock)", () => {
     server.use(replyHandler((typed) => (replyText = typed)));
     const props = renderComposer();
 
-    await user.click(screen.getByRole("button", { name: "Quick" }));
+    await fromPlus(user, "Quick");
     await user.click(screen.getByRole("button", { name: "continue" }));
 
     await waitFor(() => expect(replyText).toBe("continue"));
@@ -989,7 +991,7 @@ describe("Composer — quick dock (in-flow, matches the keys dock)", () => {
     const onHandoff = vi.fn().mockResolvedValue(undefined);
     renderComposer({ onHandoff });
 
-    await user.click(screen.getByRole("button", { name: "Quick" }));
+    await fromPlus(user, "Quick");
     await user.click(screen.getByRole("button", { name: /Hand off to a fresh session/ }));
 
     expect(onHandoff).toHaveBeenCalledTimes(1);
@@ -1003,7 +1005,7 @@ describe("Composer — quick dock (in-flow, matches the keys dock)", () => {
     const user = userEvent.setup();
     renderComposer();
 
-    await user.click(screen.getByRole("button", { name: "Quick" }));
+    await fromPlus(user, "Quick");
     expect(screen.getByRole("button", { name: "yes" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Hand off/ })).not.toBeInTheDocument();
   });
@@ -1025,7 +1027,7 @@ describe("Composer — View row copy button (UI_AUDIT §6.4)", () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
 
     renderComposer({ text: "live loader text", mirrorText: "frozen mirror buffer" });
-    await user.click(screen.getByRole("button", { name: "View" }));
+    await user.click(screen.getByRole("button", { name: "More reply tools" }));
 
     const copyBtn = screen.getByRole("button", { name: "Copy terminal buffer" });
     expect(copyBtn).toBeEnabled();
@@ -1040,7 +1042,7 @@ describe("Composer — View row copy button (UI_AUDIT §6.4)", () => {
     Object.defineProperty(window, "isSecureContext", { configurable: true, value: false });
 
     renderComposer();
-    await user.click(screen.getByRole("button", { name: "View" }));
+    await user.click(screen.getByRole("button", { name: "More reply tools" }));
 
     expect(screen.getByRole("button", { name: "Copy terminal buffer" })).toBeDisabled();
   });
@@ -1054,7 +1056,7 @@ describe("Composer — View row copy button (UI_AUDIT §6.4)", () => {
     });
 
     renderComposer({ mirrorText: "" });
-    await user.click(screen.getByRole("button", { name: "View" }));
+    await user.click(screen.getByRole("button", { name: "More reply tools" }));
 
     expect(screen.getByRole("button", { name: "Copy terminal buffer" })).toBeDisabled();
   });
@@ -1086,7 +1088,7 @@ describe("Composer — slash-command type-ahead", () => {
     const user = userEvent.setup();
     renderComposer();
 
-    await user.click(screen.getByRole("button", { name: "Agent" }));
+    await fromPlus(user, "Agent");
 
     expect(await screen.findByPlaceholderText(/Search \d+ commands/)).toBeInTheDocument();
   });

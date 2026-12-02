@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n";
-import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
+import type { MouseEvent as ReactMouseEvent, ReactNode, CSSProperties } from "react";
 import { useNavigate, useRevalidator } from "react-router";
 import {
   ArrowUpToLine,
@@ -42,6 +42,7 @@ import { adapterFor } from "@/lib/harness";
 import { ActionRow, DestructiveActionRow } from "@/components/action-sheet-rows";
 import { FindBar } from "@/components/find-bar";
 import { ABOVE_TAB_BAR } from "@/components/app-nav";
+import { useHeight } from "@/hooks/use-height";
 import { Composer, type ComposerHandle } from "@/components/composer";
 import { AgentViewIdentity, ContextMeter } from "@/components/agent-view-header";
 import { SubagentsLine } from "@/components/subagents-line";
@@ -181,6 +182,7 @@ export function AgentChat({
   const closeDrawer = () => setDrawer(null);
   const listRef = useRef<ChatMessageListHandle>(null);
   const composerRef = useRef<ComposerHandle>(null);
+  const float = useHeight();
 
   // Close pane — reached from the "⋯" sheet now (redesign §5). Two-tap, same shape as
   // PaneActionsSheet's own close (that sheet is still reached via the pane pill's long-press
@@ -802,7 +804,7 @@ export function AgentChat({
       <h1 className="sr-only">{paneTitle}</h1>
 
       {/* Content region below the header — the mirror inside is the scroller. */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col" style={{ "--float-h": `${float.height}px` } as CSSProperties}>
         {/* Read-only notice when this device isn't allowlisted (the composer below is disabled too). */}
         <ReadOnlyBanner device={device} />
 
@@ -934,14 +936,21 @@ export function AgentChat({
             buttons) — the toasts now float under the header (ui/sonner.tsx). The pane switcher used to
             have a grab-handle band of its own here; it's a button in the composer's action row now
             (see composer.tsx), which costs the mirror nothing. */}
-        <div className="relative">
-
+        {/* Floats over the foot of the conversation: pulled up by its own height, so the scroller runs
+            under it (and pads itself by --float-h). Still in the flex flow: it stays on the keyboard. */}
+        <div
+          ref={float.ref}
+          className={`relative z-10 bg-linear-to-t to-transparent ${reading ? "from-background" : "from-terminal-background"}`}
+          style={{ marginTop: -float.height }}
+        >
+          <div className="bg-background empty:hidden">
           {/* Right above the reply box, at every breakpoint: the reply is what would reload the cache. */}
           {cardId && agent?.handoffReady && <ResumeOffer cardId={cardId} />}
           {/* « En main » (ADR 0058): writing here takes the card by itself; the button is for taking it before, and giving it back. */}
-          {cardId && !orchestrator && <HeldControl cardId={cardId} held={!!agent?.held} className="justify-end border-t border-border/40 px-3 py-1.5" />}
+          {cardId && !orchestrator && <HeldControl cardId={cardId} held={!!agent?.held} className="justify-end px-3 py-1.5" />}
 
           {orchestrator && !reading && <LastTurnButtons paneId={paneId} session={session} poll={revalidator.state} />}
+          </div>
 
           <Composer
             ref={composerRef}
