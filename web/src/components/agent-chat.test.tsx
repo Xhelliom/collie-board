@@ -904,3 +904,10 @@ describe("AgentChat — reading mode, an agent blocked on a terminal screen", ()
     expect(screen.queryByRole("region", { name: /waiting for an answer/i })).not.toBeInTheDocument();
   });
 });
+
+it("puts Take it in the header, and the pill names the agent rather than repeat the card's title", () => {
+  renderChat({ agent: { ...fixtureAgents[0]!, cardId: "c1", cardTitle: "Weak spots per zone" } });
+  const head = document.querySelector<HTMLElement>('[data-slot="agent-head"]')!;
+  expect(within(head).getByRole("button", { name: "I'll take it" })).toBeInTheDocument();
+  expect(within(document.querySelector<HTMLElement>('[data-slot="chat-pill"]')!).queryByText("Weak spots per zone")).toBeNull();
+});

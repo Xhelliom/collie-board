@@ -18,13 +18,16 @@ type Props = React.ComponentProps<"textarea"> & {
   left?: React.ReactNode;
   /** Shown on the pill's second row, while writing: who the message goes to. */
   chip?: React.ReactNode;
+  /** Text offered grey in place of the placeholder; a tap, Tab or → on the empty field asks for it. */
+  suggestion?: string;
+  onAccept?: () => void;
 };
 
 // Auto-growing message composer: a styled textarea plus a mic button (local dictation — hidden when the
 // bridge has no whisper.cpp). Auto-capitalization is off: this drives a terminal (shell commands,
 // slash-commands, agent replies) where a forced leading capital is usually wrong. (Callers can still
 // override via props.)
-function ChatInput({ className, ref, send, left, chip, onFocus, onBlur, ...props }: Props) {
+function ChatInput({ className, ref, send, left, chip, suggestion, onAccept, onFocus, onBlur, onClick, onKeyDown, ...props }: Props) {
   const t = useT();
   const [focused, setFocused] = React.useState(false);
   const inner = React.useRef<HTMLTextAreaElement | null>(null);
@@ -47,7 +50,8 @@ function ChatInput({ className, ref, send, left, chip, onFocus, onBlur, ...props
 
   const pill = send !== undefined;
   // At rest one row; while writing (focus or text) the text takes the whole width above the buttons.
-  const expanded = focused || current + ghost !== "";
+  const offered = current + ghost === "" ? suggestion : undefined;
+  const expanded = focused || !!offered || current + ghost !== "";
   const pad = pill ? cn(BARE, !expanded && "placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap") : dictation.available && "pr-11";
 
   const field = (
@@ -63,6 +67,18 @@ function ChatInput({ className, ref, send, left, chip, onFocus, onBlur, ...props
         spellCheck={false}
         className={cn(FIELD, "block", pad, active && "text-transparent caret-foreground", className)}
         {...props}
+        placeholder={offered ?? props.placeholder}
+        onClick={(e) => {
+          if (offered && !active) onAccept?.();
+          onClick?.(e);
+        }}
+        onKeyDown={(e) => {
+          if (offered && !active && (e.key === "Tab" || e.key === "ArrowRight") && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            onAccept?.();
+          }
+          onKeyDown?.(e);
+        }}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);

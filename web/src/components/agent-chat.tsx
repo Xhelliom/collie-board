@@ -183,6 +183,7 @@ export function AgentChat({
   const listRef = useRef<ChatMessageListHandle>(null);
   const composerRef = useRef<ComposerHandle>(null);
   const float = useHeight();
+  const head = useHeight();
 
   // Close pane — reached from the "⋯" sheet now (redesign §5). Two-tap, same shape as
   // PaneActionsSheet's own close (that sheet is still reached via the pane pill's long-press
@@ -721,6 +722,9 @@ export function AgentChat({
     revalidator.revalidate();
   };
 
+  // The conversation scrolls under the header, as under the pill — except below a banner, which must stay readable.
+  const headHeight = readOnly || (reading && terminalScreenHolds) ? 0 : head.height;
+
   return (
     // ABOVE_TAB_BAR: the mobile tab bar shows on this screen too — the composer, the column's in-flow
     // bottom edge, sits on top of it instead of under it.
@@ -740,17 +744,24 @@ export function AgentChat({
           screen's h1, then the content region (statusline/mirror/composer) — unchanged below this
           point regardless of breakpoint. */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {/* Phone: back to the agents list, then who this is on three short lines (name + state;
-            project, machine, model; the gauge). Everything else this view can do is behind « ⋯ ».
+        {/* Header: identity (phone or desktop), then one slim row of chips and the « Je le prends » button.
+            Translucent over the conversation, like the pill. The blur sits on its own layer: on the
+            wrapper it would trap the header menus' fixed positioning.
+            Phone: back to the agents list, then who this is on three short lines (name; state and
+            context; project, machine, model). Everything else this view can do is behind « ⋯ ».
             Sticky HERE, not only on the header inside: the row's overflow-x-hidden makes it a vertical
             scroller, and when the column overflows (keyboard open) it scrolled the header's first line
             under the status bar — a sticky header in a wrapper its own height never sticks. */}
-        <div className="sticky top-0 z-20 shrink-0 lg:hidden">
+        <div ref={head.ref} data-slot="agent-head" className="sticky top-0 z-20 shrink-0 border-b border-border">
+        <div aria-hidden className="absolute inset-0 -z-10 bg-background/85 backdrop-blur" />
+        <div className="lg:hidden">
           <AppHeader
             onBack={onBack}
             backLabel={tr("pane.backToAgents")}
             override={findOpen ? findBar : undefined}
             rightLead={moreButton}
+            // Tighter than the other screens: the title column pays for every pixel between four buttons.
+            className="static gap-1.5 border-b-0 bg-transparent px-2.5 [&>div]:gap-0 [&>div:first-of-type]:gap-2.5 [&>button:first-child]:-ml-1"
           >
             {agent ? (
               <AgentViewIdentity agent={agent} stale={connecting} phone />
@@ -763,7 +774,7 @@ export function AgentChat({
         {/* Desktop: the same identity on two lines with the gauge beside it, then three actions —
             terminal ⇄ reading, the pin, « ⋯ » — and the bell every screen ends on. No back chevron:
             the nav sidebar is the way back on desktop. */}
-        <div className="hidden min-h-14 flex-none items-center gap-3 border-b border-border px-5 py-2 lg:flex">
+        <div className="hidden min-h-14 flex-none items-center gap-3 px-5 py-2 lg:flex">
           {findOpen ? (
             findBar
           ) : agent ? (
@@ -799,18 +810,25 @@ export function AgentChat({
             <NotificationBell />
           </div>
         </div>
+        <div className="flex min-w-0 items-center gap-3 px-3 pb-1 empty:hidden lg:px-5">
+          <WorkMark agent={agent} className="min-h-9 shrink-0 rounded-full bg-muted px-3" />
+          {/* Phone: the sub-agents the desktop header names on its second line. */}
+          <SubagentsLine subagents={agent?.subagents} className="lg:hidden" />
+          {/* « En main » (ADR 0058): writing in the pill takes the card by itself; the button is for taking it before, and giving it back. */}
+          {cardId && !orchestrator && <HeldControl cardId={cardId} held={!!agent?.held} className="ml-auto shrink-0" />}
+        </div>
+        </div>
 
       {/* The screen's one h1, for the sheets' headings to hang off. */}
       <h1 className="sr-only">{paneTitle}</h1>
 
       {/* Content region below the header — the mirror inside is the scroller. */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col" style={{ "--float-h": `${float.height}px` } as CSSProperties}>
+      <div
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
+        style={{ "--float-h": `${float.height}px`, "--head-h": `${headHeight}px`, marginTop: -headHeight } as CSSProperties}
+      >
         {/* Read-only notice when this device isn't allowlisted (the composer below is disabled too). */}
         <ReadOnlyBanner device={device} />
-
-        {/* Phone: the sub-agents the desktop header names on its second line. */}
-        <SubagentsLine subagents={agent?.subagents} className="shrink-0 border-b border-border/60 px-3 py-1 lg:hidden" />
-        <WorkMark agent={agent} className="shrink-0 border-b border-border/60 px-3 py-1" />
 
         {/* The screen's body: the terminal mirror, or the reading view over the same conversation.
             Everything below (statusline, gauge, composer) belongs to both and doesn't move. */}
@@ -946,9 +964,6 @@ export function AgentChat({
           <div className="bg-background empty:hidden">
           {/* Right above the reply box, at every breakpoint: the reply is what would reload the cache. */}
           {cardId && agent?.handoffReady && <ResumeOffer cardId={cardId} />}
-          {/* « En main » (ADR 0058): writing here takes the card by itself; the button is for taking it before, and giving it back. */}
-          {cardId && !orchestrator && <HeldControl cardId={cardId} held={!!agent?.held} className="justify-end px-3 py-1.5" />}
-
           {orchestrator && !reading && <LastTurnButtons paneId={paneId} session={session} poll={revalidator.state} />}
           </div>
 
@@ -977,6 +992,8 @@ export function AgentChat({
             onHandoff={cardId ? () => runHandoff(cardId) : undefined}
             working={agent?.status === "working"}
             agentName={agent ? paneTitle : undefined}
+            // The header already says the card's title (and herdr labels its pane with it): the pill names the agent.
+            chipName={agent?.cardTitle ? agent.agent.charAt(0).toUpperCase() + agent.agent.slice(1) : undefined}
           />
         </div>
       </div>
