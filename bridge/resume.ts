@@ -5,7 +5,7 @@ import type { BoardDb, BoardEvent, Run } from "./db.ts";
 import { openGoalOf } from "./goal-mode.ts";
 import { EXTERNAL_BLOCK } from "./lead.ts";
 import { findOrchestrator } from "./orchestrator.ts";
-import { heldHalts } from "./run.ts";
+import { heldHalts, PANE_GONE } from "./run.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 
 /** Autonomous resumes per lot; past it, the operator's gesture again. */
@@ -30,6 +30,8 @@ export function mechanicalHalt(p: { reason?: unknown; leadSilent?: unknown }): b
   const reason = typeof p.reason === "string" ? p.reason : "";
   // The lead's `blocked` verdict: lifted once the operator says the outside cause is dealt with. Before DECISION — the prefix is the board's, not a quote.
   if (reason.startsWith(EXTERNAL_BLOCK)) return true;
+  // The pane vanished (Collie, Herdr or the machine stopped). Before DECISION too: it may name the next role.
+  if (reason.startsWith(PANE_GONE)) return true;
   if (DECISION.test(reason)) return false;
   return p.leadSilent === true || MECHANICAL.some((re) => re.test(reason));
 }

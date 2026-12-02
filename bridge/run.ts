@@ -289,12 +289,15 @@ export function stepFor(
   return after(landing(events), pr) ? { kind: "file" } : { kind: "land" };
 }
 
+/** How {@link orphanedHalt}'s reasons open: infrastructure, which resume.ts reads as mechanical. */
+export const PANE_GONE = "its agent's pane is gone";
+
 /**
  * Why an orphaned member cannot go on without its worker, or null when what is left — fold, PR, land,
  * file — needs none. Pure.
  */
 export function orphanedHalt(runId: string, events: BoardEvent[], ctx: { next?: AgentTemplate | null; reviewing: boolean }): string | null {
-  const why = (stage: string) => `its agent's pane is gone (Collie, Herdr or the machine stopped) ${stage} — relaunch the card`;
+  const why = (stage: string) => `${PANE_GONE} (Collie, Herdr or the machine stopped) ${stage} — relaunch the card`;
   const landed = newest(events, (e) => e.type === "card.status" && (e.payload as { to?: string }).to === "review");
   const decision = newest(events, (e) => e.type === "run.decision" && isRun(e, runId) && isVerdict(e));
   if (!landed) return why("while it was working");
