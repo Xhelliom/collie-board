@@ -134,3 +134,57 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] Les minutes d'appel apparaissent dans le coût du projet
   - [x] Un plafond par jour se règle dans Réglages et bloque l'appel au-delà, avec un message clair
   - [x] Tests verts
+
+### Lot — Voix · dictée lisible et pré-écoute (launched)
+
+- **Choisir et pré-écouter la voix de l'appel en direct** — done
+
+  Utilise le skill frontend-design.
+  
+  Aujourd'hui la voix de l'appel GPT-Live est codée en dur (bridge/voice-live.ts:38, marin) et Réglages › Dictée ne propose que les voix de la lecture à voix haute (marin, cedar, coral, sage, ash, nova — /api/transcribe/openai voices). Les voix GPT-Live sont un autre catalogue (doc https://developers.openai.com/api/docs/guides/live-conversations : marin par défaut, pearl, quartz, …, françaises brise et sillage).
+  
+  Comme dans loquivox (repo xhelliom/loquivox), l'opérateur veut pouvoir PRÉ-ÉCOUTER une voix avant de la choisir :
+  1. Réglages › Dictée : un choix de voix pour l'appel en direct (catalogue GPT-Live, voix françaises en tête), distinct de la voix de lecture ; chaque voix a un bouton ▶ Écouter. Faire pareil pour la voix de lecture à voix haute si c'est simple (TTS existant, bridge/speech.ts).
+  2. Pré-écoute GPT-Live : il n'existe pas d'échantillon à télécharger ; le bridge génère un court extrait avec une phrase fixe en français (« Bonjour, je suis la voix de ton orchestrateur. ») via l'API GPT-Live (session courte côté bridge, WebSocket si la doc le permet ; sinon une autre voie documentée), puis le met en cache sur disque par voix (sous le state dir du bridge) : une voix n'est générée qu'une fois. Lire la doc pour la manière la moins coûteuse ; dire dans le PR ce que coûte une génération.
+  3. La voix choisie est utilisée par voice-live.ts à l'ouverture d'un appel.
+  La clé reste côté bridge. Nouvelles routes documentées dans skills/collie-board/SKILL.md (bridge/skill.test.ts). Fragment changes/ (minor). Tests bun (cache : 2e écoute sans appel OpenAI ; voix choisie passée à la session) + Vitest (bouton Écouter).
+
+  - [x] Réglages › Dictée : on choisit la voix de l'appel en direct parmi le catalogue GPT-Live
+  - [x] Chaque voix a un bouton Écouter qui joue une phrase d'exemple en français
+  - [x] Un extrait n'est généré qu'une fois par voix (cache)
+  - [x] L'appel utilise la voix choisie
+  - [x] Tests verts
+- **Dictée : vibration, micro bien visible, le texte suit** — done
+
+  Utilise le skill frontend-design.
+  
+  Retours de l'opérateur sur la dictée au téléphone (web/src/components/dictation-control.tsx, web/src/hooks/use-dictation.ts, web/src/components/ui/chat/chat-input.tsx, web/src/components/composer.tsx) :
+  1. Une courte vibration (navigator.vibrate, ~30 ms, ignorée si absent) quand on touche le micro et que l'enregistrement commence vraiment (pas au simple tap si la permission échoue). Pareil, plus discret, à l'arrêt.
+  2. L'icône micro de dictée est trop légère : on a du mal à savoir qu'on enregistre. Pendant l'enregistrement, un état net et visible d'un coup d'œil (fond plein coloré, pulsation déjà existante conservée/renforcée, éventuellement libellé court « J'écoute »), sans revenir au gros bouton stop rouge qu'on a retiré. Au repos, icône plus lisible.
+  3. Au-delà de ~5 lignes (max-h-32/max-h-40 du textarea), le texte dicté ou tapé ne défile pas : on ne voit plus ce qu'on écrit. Faire défiler le textarea pour garder la fin du texte (et le curseur) visible à chaque ajout de dictée et à la frappe.
+  Fragment changes/ (patch). Tests Vitest : vibrate appelé au démarrage effectif, scrollTop suit l'ajout de texte au-delà de la hauteur max.
+
+  - [x] Le téléphone vibre brièvement quand l'enregistrement démarre
+  - [x] On voit d'un coup d'œil que la dictée enregistre
+  - [x] Au-delà de 5 lignes, le champ défile et montre le texte en cours
+  - [x] Tests Vitest verts
+
+### Lot — Voix · appel pendant un tour (planned)
+
+- **Appel en direct : depuis le tiroir de l orchestrateur et pendant un tour** — backlog
+  - after: Dictée : vibration, micro bien visible, le texte suit
+
+  Utilise le skill frontend-design.
+  
+  Constat : l'opérateur ne voit jamais le bouton onde (appel GPT-Live) dans la vue de l'orchestrateur, parce que l'orchestrateur est presque toujours en train de travailler quand il le regarde, et web/src/components/composer.tsx (~l.665) cache l'onde dès que « working && showStop » : le bouton Stop prend sa place. Vérifié : l'onde s'affiche bien sur un orchestrateur au repos.
+  
+  À faire : champ vide pendant un tour, afficher l'onde ET Stop (onde à gauche de Stop, même taille que le micro), pour qu'on puisse appeler un agent occupé — la délégation [vocal] lui arrive comme une réponse tapée. Au repos, comportement inchangé (onde à la place d'Envoyer, Envoyer dès qu'on tape). Rien d'autre ne bouge dans la pilule. Fragment changes/ (patch). Test Vitest : working + champ vide → onde et Stop présents.
+  
+  AUSSI (le plus important pour l'opérateur) : le tiroir de l'orchestrateur (web/src/components/orchestrator-panel.tsx, ~l.346-380) a sa propre zone de saisie (ChatInput + SendButton) SANS le bouton onde : c'est là que l'opérateur parle à l'orchestrateur, et il ne voit donc jamais l'appel en direct. Y ajouter le même bouton, avec les mêmes règles (champ vide ; visible aussi pendant un tour, à côté de Stop ; caché sans clé), en réutilisant useVoiceAvailable / useVoiceCall / VoiceCallButton de web/src/components/voice-call.tsx et la cible { repo } de l'orchestrateur, comme agent-chat.tsx. L'appel doit survivre au bouton (vue d'appel tenue par le panneau, raccroche à la fermeture du tiroir). Test Vitest : onde présente dans le tiroir, champ vide.
+  
+  DRY (demande de l'opérateur) : ne pas recopier la logique dans le tiroir. Le choix du bouton de droite (onde quand champ vide / Envoyer quand on écrit / Stop pendant un tour, onde à côté de Stop) est aujourd'hui inline dans composer.tsx. L'extraire dans UN composant partagé (ex. web/src/components/reply-send-slot.tsx) qui prend le texte, working, onSend, onStop et la cible voix, et que composer.tsx ET orchestrator-panel.tsx utilisent tous deux. Toute zone de saisie qui parle à un agent l'aura ainsi d'office.
+
+  - [ ] Pendant que l'agent travaille, champ vide : l'onde et Stop sont tous deux visibles
+  - [ ] Au repos, comportement inchangé
+  - [ ] Test Vitest vert
+  - [ ] Le tiroir de l orchestrateur a le bouton onde, champ vide, y compris pendant un tour

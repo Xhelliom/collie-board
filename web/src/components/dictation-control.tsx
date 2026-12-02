@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Download, Loader2, Mic, Trash2 } from "lucide-react";
+import { Download, Loader2, Mic, Play, Square, Trash2 } from "lucide-react";
 
 import { Switch } from "@/components/ui/switch";
 
@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { getLocale, useT } from "@/i18n";
 import { apiRequest } from "@/lib/api";
 import { PAUSE_CHOICES, setDictationPrefs, STOP_CHOICES, useDictationPrefs } from "@/lib/dictation-vad";
-import { setSpeechPrefs, useSpeechPrefs } from "@/lib/speak";
+import { previewVoice, setSpeechPrefs, useIsPreparing, useIsSpeaking, useSpeechPrefs } from "@/lib/speak";
 import { isReadOnly, type DeviceAuth } from "@/lib/types";
 
 // Settings → Dictation: the whisper.cpp models. Nothing is fetched on its own — a download is this
@@ -27,7 +27,60 @@ interface OpenAi {
   keyConfigured: boolean;
   voice: string;
   voices: string[];
+  liveVoice: string;
+  liveVoices: { id: string; lang?: string }[];
   liveCapMin: number;
+}
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function ListenButton({ kind, voice, disabled, onResult }: { kind: "live" | "tts"; voice: string; disabled: boolean; onResult: (ok: boolean) => void }) {
+  const t = useT();
+  const active = useIsSpeaking(`voice:${kind}:${voice}`);
+  const preparing = useIsPreparing(`voice:${kind}:${voice}`);
+  const label = t(active ? "settings.voice.stop" : "settings.voice.listen", { voice: capital(voice) });
+  return (
+    <Button size="icon" variant={active ? "default" : "outline"} className="shrink-0 rounded-full" disabled={disabled} aria-label={label} title={label} aria-busy={preparing} onClick={() => void previewVoice(kind, voice).then(onResult)}>
+      {preparing ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : active ? <Square className="size-3.5 fill-current" /> : <Play className="size-4 fill-current" />}
+    </Button>
+  );
+}
+
+// The live call's voice. French ones, the default and the chosen one stay in sight; the rest of the catalogue folds.
+function LiveVoiceBlock({ state, disabled, onPick }: { state: OpenAi; disabled: boolean; onPick: (voice: string) => void }) {
+  const t = useT();
+  const [failed, setFailed] = useState(false);
+  // Decided once per mount from the stored choice, so a pick never makes a row jump out from under the thumb.
+  const [pinned] = useState(state.liveVoice);
+  const shown = (v: { id: string; lang?: string }) => v.lang === "fr" || v.id === "marin" || v.id === pinned;
+  const languages = new Intl.DisplayNames([getLocale()], { type: "language" });
+  const row = (v: { id: string; lang?: string }) => (
+    <li key={v.id} className="flex items-center gap-3">
+      <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm">
+        <input type="radio" name="live-voice" value={v.id} checked={state.liveVoice === v.id} disabled={disabled} onChange={() => onPick(v.id)} className="size-4 shrink-0 accent-primary" />
+        <span className="min-w-0">
+          <span className={state.liveVoice === v.id ? "font-medium" : undefined}>{capital(v.id)}</span>
+          {v.lang && <span className="block text-xs text-muted-foreground">{capital(languages.of(v.lang) ?? v.lang)}</span>}
+        </span>
+      </label>
+      <ListenButton kind="live" voice={v.id} disabled={disabled} onResult={(ok) => setFailed(!ok)} />
+    </li>
+  );
+  const rest = state.liveVoices.filter((v) => !shown(v));
+  return (
+    <fieldset className="border-t p-4">
+      <legend className="float-left w-full text-sm font-medium">{t("settings.voice.live")}</legend>
+      <p className="clear-left text-sm text-muted-foreground">{t("settings.voice.liveHint")}</p>
+      {failed && <p role="alert" className="text-sm text-destructive">{t("settings.voice.failed")}</p>}
+      <ul className="mt-2 space-y-1">{state.liveVoices.filter(shown).map(row)}</ul>
+      {rest.length > 0 && (
+        <details>
+          <summary className="cursor-pointer py-2 text-sm text-muted-foreground">{t("settings.voice.others", { n: rest.length })}</summary>
+          <ul className="space-y-1">{rest.map(row)}</ul>
+        </details>
+      )}
+    </fieldset>
+  );
 }
 
 // The OpenAI streaming engine: off by default, the key is write-only (the bridge never sends it back).
@@ -37,12 +90,13 @@ function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
   const [key, setKey] = useState("");
   const [error, setError] = useState(false);
   useEffect(() => void apiRequest<OpenAi>("/api/transcribe/openai").then(setState, () => setError(true)), []);
-  const save = (body: { enabled?: boolean; key?: string | null; voice?: string; liveCapMin?: number }) =>
+  const save = (body: { enabled?: boolean; key?: string | null; voice?: string; liveVoice?: string; liveCapMin?: number }) =>
     apiRequest<OpenAi>("/api/transcribe/openai", { method: "POST", body: JSON.stringify(body) }).then(
       (r) => (setState(r), setKey(""), setError(false)),
       () => setError(true),
     );
   const speech = useSpeechPrefs();
+  const [ttsFailed, setTtsFailed] = useState(false);
   if (!state) return null;
   return (
     <>
@@ -98,6 +152,7 @@ function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
       </label>
       {error && <p className="text-sm text-destructive">{t("settings.dictation.failed")}</p>}
     </div>
+    {state.liveVoices && <LiveVoiceBlock state={state} disabled={readOnly || !state.keyConfigured} onPick={(liveVoice) => void save({ liveVoice })} />}
     <div className="space-y-3 border-t p-4">
       <div className="font-medium text-sm">{t("settings.speech.title")}</div>
       {(
@@ -114,9 +169,10 @@ function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
           <Switch checked={(speech[k] ?? state.enabled) && state.keyConfigured} disabled={!state.keyConfigured} onCheckedChange={(v) => setSpeechPrefs({ [k]: v })} aria-label={t(label)} />
         </div>
       ))}
-      <label className="flex items-center justify-between gap-3 text-sm">
-        <span>{t("settings.speech.voice")}</span>
+      <div className="flex items-center gap-3 text-sm">
+        <span className="min-w-0 flex-1">{t("settings.speech.voice")}</span>
         <select
+          aria-label={t("settings.speech.voice")}
           value={state.voice}
           disabled={readOnly || !state.keyConfigured}
           onChange={(e) => void save({ voice: e.target.value })}
@@ -128,7 +184,9 @@ function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
             </option>
           ))}
         </select>
-      </label>
+        <ListenButton kind="tts" voice={state.voice} disabled={readOnly || !state.keyConfigured} onResult={(ok) => setTtsFailed(!ok)} />
+      </div>
+      {ttsFailed && <p role="alert" className="text-sm text-destructive">{t("settings.voice.failed")}</p>}
     </div>
     </>
   );
