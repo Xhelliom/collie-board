@@ -3,3 +3,9 @@
 {"v":1,"hlc":"1796219753048.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"42c3d57e-f5fb-49d8-bc12-9193b50c9aa0"}}
 {"v":1,"hlc":"1796219753048.0002.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"phase_id":"f0ad28f0-9cd8-4db0-ae17-d9425eb13cfa"}}
 {"v":1,"hlc":"1796219753038.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796219763233.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/dictee-vocale-bouton-micro-whisper-local-whisper"}}
+{"v":1,"hlc":"1796219763233.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796219763233.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796219756672}}
+{"v":1,"hlc":"1796219763233.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":4293},"ts":1796219759863}}
+{"v":1,"hlc":"1796219763233.0004.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796219763233.0005.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796219762776}}
