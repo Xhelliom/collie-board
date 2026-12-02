@@ -806,7 +806,8 @@ code.
   halted and not finished, and again after a bridge restart if you never heard it. It stops the moment
   the lot is resumed. No orchestrator: only the user's bell.
   **Except (ADR 0055)**: with autonomy on — or the repo's objective active — **the repo's orchestrator** may resume it itself when the
-  halt is mechanical — a PR not up to date with its base, a red pre-push, a silent lead, uncommitted
+  halt is mechanical — a PR not up to date with its base, a red pre-push, a network drop or GitHub 5xx on
+  push/PR/merge, a silent lead, uncommitted
   work, a failed start, a vanished pane (`its agent's pane is gone …`: relaunch the card with
   `POST /api/cards/<id>/start` — a resume alone halts again at once and spends one of the 3), a gate that could not run (timed out — a red gate is not one), or the lead's **`blocked outside the code: <why> — operator: <what to do>`**
   (a full disk, an absent emulator, a missing secret, a refused access: the lead stops the lot at
