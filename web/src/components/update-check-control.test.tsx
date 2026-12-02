@@ -160,6 +160,28 @@ describe("UpdateCheckControl", () => {
       expect(screen.getByRole("button", { name: /updating to 0\.12\.0/i })).toBeDisabled();
     });
 
+    it("follows the update's steps under the button, through a missed request and a late failure", async () => {
+      let answer = () => HttpResponse.json({ rows: [{ id: "version", state: "todo", key: "updating", vars: { step: "fetch" } }] });
+      server.use(
+        http.post("/api/update/apply", () => HttpResponse.error()),
+        http.get("/api/about", () => answer()),
+      );
+      const user = userEvent.setup();
+      renderControl(newer);
+      await user.click(await screen.findByRole("button", { name: /update to 0\.12\.0/i }));
+      const steps = await screen.findByRole("list", { name: /update steps/i }, { timeout: 4000 });
+      const current = () => steps.querySelector('[aria-current="step"]')?.textContent;
+      expect(current()).toBe("fetching");
+      answer = () => HttpResponse.error(); // the bridge is restarting: the last step stays
+      await new Promise((r) => setTimeout(r, 2100));
+      expect(current()).toBe("fetching");
+      answer = () => HttpResponse.json({ rows: [{ id: "version", state: "down", key: "failed", vars: { step: "build", reason: "exit 1" } }] });
+      expect(await screen.findByText("exit 1", {}, { timeout: 4000 })).toBeInTheDocument();
+      expect(current()).toBe("building");
+      expect(screen.getByRole("button", { name: /have an agent fix it/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /update to 0\.12\.0/i })).not.toBeDisabled();
+    }, 15_000);
+
     it("shows why an update failed, and lets it be tried again", async () => {
       server.use(
         http.post("/api/update/apply", () =>
