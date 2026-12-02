@@ -1,38 +1,25 @@
 import { formatTokens } from "@/components/card-cost";
 import { useCallback, useEffect, useState } from "react";
-import { Check, Loader2, RotateCw, X } from "lucide-react";
+import { Loader2, RotateCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { fetchAbout, UpdateSteps, useFollowUpdate, type AboutRow } from "@/components/update-steps";
 import { useT, type MessageKey } from "@/i18n";
 import { Rich } from "@/i18n/rich";
-import { apiRequest } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 // Settings → About (bridge/about.ts): one line per moving part, a coloured state, and — when it is
 // not green — what to do. The bridge sends codes; every sentence is ours to translate.
-type AboutState = "ok" | "todo" | "down" | "off";
-interface AboutRow {
-  id: string;
-  state: AboutState;
-  key: string;
-  vars?: Record<string, string | number>;
-}
-
-// The update's steps, in order (bridge/update-progress.ts); the version row carries the current one.
-const STEPS = ["fetch", "build", "restart"] as const;
 const UPDATE_KEYS = new Set(["updating", "failed", "failedNoReason"]);
-const POLL_MS = 2_000;
 
-const fetchAbout = () => apiRequest<{ rows: AboutRow[] }>("/api/about");
-
-const DOT: Record<AboutState, string> = {
+const DOT: Record<AboutRow["state"], string> = {
   ok: "bg-status-done",
   todo: "bg-status-blocked",
   down: "bg-destructive",
   off: "bg-status-idle/60",
 };
-const TINT: Record<AboutState, string> = {
+const TINT: Record<AboutRow["state"], string> = {
   ok: "",
   todo: "bg-status-blocked/5",
   down: "bg-destructive/5",
@@ -50,13 +37,8 @@ export function AboutControl() {
       .catch(() => setError(true));
   }, []);
   useEffect(load, [load]);
-  // While an update runs, follow it. A miss is the restart dropping the request: keep the last rows.
-  const updating = rows?.some((r) => r.id === "version" && r.key === "updating");
-  useEffect(() => {
-    if (!updating) return;
-    const id = setInterval(() => fetchAbout().then((r) => setRows(r.rows), () => {}), POLL_MS);
-    return () => clearInterval(id);
-  }, [updating]);
+  // While an update runs, follow it.
+  useFollowUpdate(rows?.some((r) => r.id === "version" && r.key === "updating"), setRows);
 
   return (
     <Card className="gap-0 overflow-hidden py-0">
@@ -111,37 +93,4 @@ export function AboutControl() {
 /** The version row's step code, said in words. */
 function stepParams(r: AboutRow, t: ReturnType<typeof useT>): AboutRow["vars"] {
   return r.vars?.step ? { ...r.vars, step: t(`about.step.${r.vars.step}` as MessageKey) } : r.vars;
-}
-
-// Fetch → build → restart: what is behind, where it is, and — when it stopped — where.
-function UpdateSteps({ current, failed }: { current: string; failed: boolean }) {
-  const t = useT();
-  const at = STEPS.indexOf(current as (typeof STEPS)[number]);
-  return (
-    <ol aria-label={t("about.steps")} className="flex flex-wrap items-center gap-1.5 text-xs">
-      {STEPS.map((step, i) => {
-        const now = i === at;
-        return (
-          <li key={step} aria-current={now ? "step" : undefined}>
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5",
-                i < at && "border-transparent text-muted-foreground",
-                now && !failed && "border-status-blocked/50 text-foreground",
-                now && failed && "border-destructive/60 text-destructive",
-                i > at && "border-dashed border-border text-muted-foreground/70",
-              )}
-            >
-              {i < at ? (
-                <Check className="size-3 text-status-done" />
-              ) : now ? (
-                failed ? <X className="size-3" /> : <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
-              ) : null}
-              {t(`about.step.${step}` as MessageKey)}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
 }
