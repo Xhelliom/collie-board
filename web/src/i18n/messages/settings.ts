@@ -144,9 +144,10 @@ export const settings = defineMessages({
   "settings.speech.title": { en: "Reading aloud", fr: "Lecture à voix haute" },
   "settings.speech.openaiVoice": { en: "OpenAI voice (paid)", fr: "Voix OpenAI (payant)" },
   "settings.speech.openaiVoiceHint": {
-    en: "Needs the OpenAI key above. Falls back to the browser's voice on failure.",
-    fr: "Demande la clé OpenAI ci-dessus. Repli sur la voix du navigateur en cas d'échec.",
+    en: "Needs the OpenAI key above; on by default while OpenAI is switched on. Falls back to the browser's voice.",
+    fr: "Demande la clé OpenAI ci-dessus ; active par défaut quand OpenAI est activé. Repli sur la voix du navigateur.",
   },
+  "settings.speech.voice": { en: "OpenAI voice used", fr: "Timbre de la voix OpenAI" },
   "settings.speech.summarize": { en: "Summarise for speech (paid)", fr: "Résumer pour l'oral (payant)" },
   "settings.speech.summarizeHint": {
     en: "A small OpenAI model rewrites each reply as 2–4 spoken sentences before reading.",

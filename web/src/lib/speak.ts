@@ -1,7 +1,7 @@
 // Read-aloud: one playback at a time, module-scoped. The browser's speechSynthesis by default (free, on
 // the device); the bridge's OpenAI voice / spoken summary when this device asks for them AND a key exists.
-// The key never reaches here — the bridge relays (bridge/speech.ts). Audio is decoded with Web Audio, not
-// an <audio blob:> element: the CSP's `default-src 'self'` would refuse it.
+// The key never reaches here — the bridge relays (bridge/speech.ts). The audio is raw PCM scheduled on Web
+// Audio as it arrives, not an <audio blob:> element: the CSP's `default-src 'self'` would refuse it.
 import { useSyncExternalStore } from "react";
 import { apiRequest } from "@/lib/api";
 import { getLocale } from "@/i18n";
@@ -9,14 +9,15 @@ import { speechText, type SpeechLabels } from "@/lib/speech-text";
 
 const KEY = "collie-board.speech";
 export interface SpeechPrefs {
-  openaiVoice: boolean;
+  /** Unset = never chosen on this device: the bridge decides (on when the OpenAI engine is). */
+  openaiVoice?: boolean;
   summarize: boolean;
 }
 const read = (): SpeechPrefs => {
   try {
-    return { openaiVoice: false, summarize: false, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    return { summarize: false, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
   } catch {
-    return { openaiVoice: false, summarize: false };
+    return { summarize: false };
   }
 };
 let prefs = read();
@@ -55,23 +56,68 @@ function browserSpeak(text: string, done: () => void) {
   speechSynthesis.speak(u);
 }
 
-async function openaiSpeak(text: string, done: () => void, alive: () => boolean): Promise<boolean> {
-  try {
-    const res = await fetch("/api/speech/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }), credentials: "same-origin" });
-    if (!res.ok) return false;
-    const ctx = new AudioContext();
-    const buf = await ctx.decodeAudioData(await res.arrayBuffer());
-    if (!alive()) return void ctx.close(), true;
-    const src = ctx.createBufferSource();
+const PCM_RATE = 24_000; // OpenAI's `pcm`: 16-bit little-endian mono
+const MIN_CHUNK = PCM_RATE * 0.4; // bytes (0.2 s) — tinier buffers click at their seams
+
+async function openaiSpeak(ac: AudioContext, text: string, done: () => void): Promise<boolean> {
+  const abort = new AbortController();
+  const close = () => void (ac.state !== "closed" && ac.close());
+  stopCurrent = () => (abort.abort(), close());
+  let at = 0;
+  let queued = 0;
+  let complete = false;
+  const finish = () => complete && !queued && !abort.signal.aborted && (close(), done());
+  const play = (bytes: Uint8Array) => {
+    const view = new DataView(bytes.buffer, bytes.byteOffset);
+    const samples = new Float32Array(bytes.length >> 1);
+    for (let i = 0; i < samples.length; i++) samples[i] = view.getInt16(i * 2, true) / 32768;
+    const buf = ac.createBuffer(1, samples.length, PCM_RATE);
+    buf.copyToChannel(samples, 0);
+    const src = ac.createBufferSource();
     src.buffer = buf;
-    src.connect(ctx.destination);
-    src.onended = () => (void ctx.close(), done());
-    stopCurrent = () => (src.onended = null, src.stop(), void ctx.close());
-    src.start();
-    return true;
+    src.connect(ac.destination);
+    src.onended = () => (queued--, finish());
+    at = Math.max(at, ac.currentTime + 0.05);
+    queued++;
+    src.start(at);
+    at += buf.duration;
+  };
+  try {
+    const res = await fetch("/api/speech/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, auto: prefs.openaiVoice === undefined }), credentials: "same-origin", signal: abort.signal });
+    if (!res.ok || !res.body) return close(), false;
+    const reader = res.body.getReader();
+    let pending = new Uint8Array(0);
+    for (;;) {
+      const { done: end, value } = await reader.read();
+      if (value) {
+        const joined = new Uint8Array(pending.length + value.length);
+        joined.set(pending);
+        joined.set(value, pending.length);
+        pending = joined;
+      }
+      if (pending.length >= (end ? 2 : MIN_CHUNK)) {
+        const even = pending.length & ~1; // a chunk may split a sample
+        play(pending.subarray(0, even));
+        pending = pending.slice(even);
+      }
+      if (end) break;
+    }
   } catch {
-    return false; // the caller falls back to the browser's voice
+    // Stopped, or the stream broke: see below — a reply already half heard is not read again.
   }
+  if (abort.signal.aborted) return true;
+  if (!at) return close(), false; // nothing played: the caller falls back to the browser's voice
+  complete = true;
+  finish();
+  return true;
+}
+
+/** Created inside the tap, before any await: iOS only starts audio from a user gesture. */
+function audioContext(): AudioContext | null {
+  if (prefs.openaiVoice === false || typeof AudioContext === "undefined") return null;
+  const ac = new AudioContext();
+  void ac.resume();
+  return ac;
 }
 
 /** Tap = read, tap again = stop; starting another reply stops this one. `raw` is the reply's markdown. */
@@ -80,6 +126,9 @@ export async function toggleSpeak(id: string, raw: string, labels: SpeechLabels)
   stopSpeaking();
   playing = id;
   emit();
+  const ac = audioContext();
+  const drop = () => void (ac && ac.state !== "closed" && ac.close());
+  stopCurrent = drop;
   const alive = () => playing === id;
   const done = () => alive() && stopSpeaking();
   let text = speechText(raw, labels);
@@ -90,6 +139,6 @@ export async function toggleSpeak(id: string, raw: string, labels: SpeechLabels)
     if (!alive()) return;
   }
   if (!text) return done();
-  if (prefs.openaiVoice && (await openaiSpeak(text, done, alive))) return;
+  if (ac && (await openaiSpeak(ac, text, done))) return;
   if (alive()) browserSpeak(text, done);
 }

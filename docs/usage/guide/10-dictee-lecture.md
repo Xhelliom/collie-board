@@ -17,7 +17,7 @@ Se règle dans **Réglages → Système → Dictée** (carte **Dictée** puis **
 1. Sur platform.openai.com, crée une **clé restreinte** (*Restricted*) avec seulement : **Realtime** et **Model capabilities** (celle-ci couvre la voix et le résumé oral).
 2. Fixe une **limite de dépense** mensuelle sur le projet OpenAI de cette clé.
 3. Réglages → **Dictée : OpenAI en streaming (payant)** → colle la clé dans **Clé OpenAI** → **Enregistrer** (**Effacer** la retire ; la clé n'est jamais réaffichée) → active l'interrupteur.
-4. Lecture : **Voix OpenAI (payant)** et **Résumer pour l'oral (payant)** (2 à 4 phrases parlées) — ils demandent la clé et se règlent **par appareil**.
+4. Lecture : **Voix OpenAI (payant)** et **Résumer pour l'oral (payant)** (2 à 4 phrases parlées) — ils demandent la clé et se règlent **par appareil** ; **Voix OpenAI** est active par défaut tant que l'interrupteur OpenAI l'est. **Timbre de la voix OpenAI** (marin par défaut, cedar, coral, sage, ash, nova) vaut pour tous les appareils. La lecture démarre pendant que l'audio arrive.
 
 **Ce qu'on doit voir** : les mots apparaissent pendant que tu parles. Échec OpenAI → « Dictée OpenAI en échec — moteur local », et la voix du navigateur remplace la voix OpenAI.
 
