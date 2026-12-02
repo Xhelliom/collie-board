@@ -360,9 +360,9 @@ Un bouton micro dans les champs de saisie : transcription Whisper locale par dé
   - [x] Route(s) documentée(s) dans le skill, tests verts, fragment changes/ présent
   - [x] Aucun téléchargement automatique : le modèle local se télécharge depuis les Réglages, à la demande
 
-### Lot — Dictée vocale · lecture des réponses (planned)
+### Lot — Dictée vocale · lecture des réponses (launched)
 
-- **Lire à voix haute une réponse d agent** — backlog
+- **Lire à voix haute une réponse d agent** — done
   - after: Dictée vocale : option OpenAI en streaming
 
   Un petit haut-parleur à côté de chaque réponse d'agent (web/src/components/agent-chat.tsx et transcript-view.tsx), comme Claude Desktop : appui = lecture, ré-appui = stop. Une seule lecture à la fois.
@@ -373,7 +373,42 @@ Un bouton micro dans les champs de saisie : transcription Whisper locale par dé
   
   Voix : par défaut speechSynthesis du navigateur (gratuit, sur l'appareil, voix fr choisie si dispo). Option « Voix OpenAI » si la clé est configurée (gpt-4o-mini-tts, relayé par le bridge : la clé ne quitte jamais le bridge, CSP inchangée). Repli sur speechSynthesis si OpenAI échoue. Routes documentées dans skills/collie-board/SKILL.md.
 
-  - [ ] Haut-parleur à côté de chaque réponse d agent, lecture et stop
-  - [ ] Le code, les ids et les chemins ne sont pas épelés : fonction de nettoyage testée
-  - [ ] Voix du navigateur par défaut, voix OpenAI et résumé oral en option dans les Réglages
-  - [ ] La clé OpenAI ne quitte jamais le bridge
+  - [x] Haut-parleur à côté de chaque réponse d agent, lecture et stop
+  - [x] Le code, les ids et les chemins ne sont pas épelés : fonction de nettoyage testée
+  - [x] Voix du navigateur par défaut, voix OpenAI et résumé oral en option dans les Réglages
+  - [x] La clé OpenAI ne quitte jamais le bridge
+
+## Phase 64 — Prise en main
+
+Un nouvel utilisateur peut demander à un agent comment utiliser Collie Board et obtenir une réponse juste.
+
+### Lot — Prise en main · guide puis agent Aide (planned)
+
+- **Agent « Aide » dans l app** — backlog
+  - after: Guide d utilisation par tâche + skill qui y renvoie
+
+  Un bouton « Aide » (icône ?) ouvre une conversation avec un agent qui connaît le guide docs/usage/guide/ (carte précédente) et répond aux questions d'usage de l'app.
+  
+  - Où : dans le menu « ⋯ » de l'en-tête et en haut des Réglages (pas de nouvelle icône permanente dans l'en-tête, voir refonte sans perte).
+  - Mécanique : réutiliser celle de l'orchestrateur (démarrage par le geste de l'opérateur, une seule instance par machine, panneau de conversation existant). Passer par launchAgent()/promptAndConfirm(), jamais agent.start direct. Dossier de travail : le dossier d'installation de Collie Board (là où sont docs/usage/guide et le skill), pas un projet de l'utilisateur.
+  - Modèle léger (Sonnet par défaut, réglable) : il ne code pas. Il s'arrête seul après 30 min sans échange (accroché à engine.onUpdate, pas de nouvelle boucle).
+  - Son brief : lire le guide avant de répondre, répondre court en français, donner le chemin exact dans l'app ; il peut ouvrir le bon écran comme « Me préparer le test » ; il ne fait jamais les gestes réservés à l'opérateur (réglages, clés, lancement de lot, validation) et ne modifie aucun fichier ni carte.
+  - Nouvelle sorte d'agent : écrire l'ADR qui la décrit (ce qu'il peut, ce qu'il ne peut pas). Nouvelles routes documentées dans le skill.
+
+  - [ ] Entrée « Aide » dans le menu ⋯ et dans les Réglages
+  - [ ] Démarre un agent léger dans le dossier d installation, une seule instance
+  - [ ] Répond depuis le guide, indique le chemin dans l app, ne fait aucun geste réservé
+  - [ ] S arrête seul après 30 min d inactivité
+  - [ ] ADR + routes documentées, tests verts
+- **Guide d utilisation par tâche + skill qui y renvoie** — backlog
+
+  Un nouvel utilisateur doit pouvoir demander à n'importe quel agent « comment je fais X dans Collie Board ? » et obtenir une réponse juste. Aujourd'hui docs/usage/ couvre l'installation et l'exploitation (anglais), pas l'usage de l'app.
+  
+  1. Écrire docs/usage/guide/ en français, une page courte par tâche, rédigée depuis l'interface réelle (lire web/src, les routes et les i18n web/src/i18n/messages/ pour nommer les écrans et boutons exactement comme l'app) : premiers pas (ajouter un projet, démarrer l'orchestrateur), cartes (créer, démarrer, suivre, répondre à un agent, prendre la main), phases / lots / feuille de route, recette (tester, KO + suivi), discussion et mentions, notifications, dictée vocale et lecture à voix haute (moteur local whisper.cpp à installer + modèle à télécharger depuis Réglages, OpenAI avec clé restreinte Realtime + Model capabilities et limite de dépense), réglages, plusieurs machines / plusieurs personnes. Chaque page : où appuyer, ce qu'on doit voir, pièges fréquents. Une page index docs/usage/guide/README.md qui liste les tâches. Respecter docs/conventions/DOC_CONVENTION.md.
+  2. Dans skills/collie-board/SKILL.md, une section courte « Aider un utilisateur » en tête de fichier : quand on demande comment utiliser l'app, lire le guide (GET /api/docs/file?repo=<dépôt collie-board>&path=docs/usage/guide/… ou le fichier dans le dossier d'installation du plugin) AVANT de répondre ; répondre en indiquant le chemin dans l'app ; ne jamais faire à la place de l'utilisateur les gestes réservés (403). Retirer la mention « not for agents » de la section Dictation si elle empêche de guider.
+  3. Pas de code applicatif. bridge/skill.test.ts reste vert.
+
+  - [ ] docs/usage/guide/ en français, une page par tâche, noms d écrans et boutons identiques à l app
+  - [ ] Le skill renvoie au guide pour toute question d usage
+  - [ ] Dictée et lecture couvertes (installation whisper.cpp, téléchargement manuel du modèle, clé OpenAI restreinte)
+  - [ ] Tests verts
