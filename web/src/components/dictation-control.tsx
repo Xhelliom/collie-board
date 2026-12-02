@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useT } from "@/i18n";
 import { apiRequest } from "@/lib/api";
+import { setSpeechPrefs, useSpeechPrefs } from "@/lib/speak";
 import { isReadOnly, type DeviceAuth } from "@/lib/types";
 
 // Settings → Dictation: the whisper.cpp models. Nothing is fetched on its own — a download is this
@@ -37,8 +38,10 @@ function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
       (r) => (setState(r), setKey(""), setError(false)),
       () => setError(true),
     );
+  const speech = useSpeechPrefs();
   if (!state) return null;
   return (
+    <>
     <div className="space-y-2 border-t p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 text-sm">
@@ -69,6 +72,24 @@ function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
       </div>
       {error && <p className="text-sm text-destructive">{t("settings.dictation.failed")}</p>}
     </div>
+    <div className="space-y-3 border-t p-4">
+      <div className="font-medium text-sm">{t("settings.speech.title")}</div>
+      {(
+        [
+          ["openaiVoice", "settings.speech.openaiVoice", "settings.speech.openaiVoiceHint"],
+          ["summarize", "settings.speech.summarize", "settings.speech.summarizeHint"],
+        ] as const
+      ).map(([k, label, hint]) => (
+        <div key={k} className="flex items-center justify-between gap-3">
+          <div className="min-w-0 text-sm">
+            <div>{t(label)}</div>
+            <p className="text-muted-foreground">{t(hint)}</p>
+          </div>
+          <Switch checked={speech[k] && state.keyConfigured} disabled={!state.keyConfigured} onCheckedChange={(v) => setSpeechPrefs({ [k]: v })} aria-label={t(label)} />
+        </div>
+      ))}
+    </div>
+    </>
   );
 }
 
