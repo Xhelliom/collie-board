@@ -2,3 +2,9 @@
 {"v":1,"hlc":"1796241811513.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Mettre à jour : suivre les étapes sous le bouton","status":"backlog"},"ts":1796241806007}}
 {"v":1,"hlc":"1796241811514.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"8e947515-f694-4fd6-90e7-48abb35fe675"}}
 {"v":1,"hlc":"1796241811501.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796241824046.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/mettre-a-jour-suivre-les-etapes-sous-le-bouton"}}
+{"v":1,"hlc":"1796241824047.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796241824047.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796241814772}}
+{"v":1,"hlc":"1796241824047.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":3376},"ts":1796241818152}}
+{"v":1,"hlc":"1796241824047.0003.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796241824047.0004.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796241821070}}
