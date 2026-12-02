@@ -10,6 +10,7 @@ import { DEFAULT_BUDGET } from "./goal-routes.ts";
 import { LeadSilent } from "./lead.ts";
 import { orchestratorLabel } from "./orchestrator.ts";
 import { MAX_AUTO_RESUMES, mechanicalHalt } from "./resume.ts";
+import { orphanedHalt } from "./run.ts";
 
 describe("mechanicalHalt (ADR 0055)", () => {
   it.each([
@@ -19,6 +20,7 @@ describe("mechanicalHalt (ADR 0055)", () => {
     "PR: the card's checkout has uncommitted work — commit it from the agent's pane first, or it will not be integrated",
     "start failed: herdr is not answering",
     NO_AGENT_REASON,
+    orphanedHalt("r", [], { reviewing: false })!, // its agent's pane is gone
     "gate could not run: timed out after 30 min",
     "PR: pull request create failed: HTTP 502: 502 Bad Gateway (https://api.github.com/graphql)",
     "PR: remote: Internal Server Error\nTo github.com:x/y.git\n ! [remote rejected] board/a -> board/a (Internal Server Error)",

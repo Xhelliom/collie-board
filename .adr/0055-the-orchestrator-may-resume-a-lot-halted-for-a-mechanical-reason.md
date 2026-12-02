@@ -20,7 +20,7 @@ pas lui-même), quand **chaque** halt qu'elle lèverait est mécanique.
 du `run.halted` :
 
 - mécanique : PR refusée « not up to date / out of date / behind », push refusé (pre-push, `failed to
-  push`), `uncommitted work`, `start failed:`, aucun agent venu dans le pane, une porte qui n'a pas pu tourner
+  push`), `uncommitted work`, `start failed:`, aucun agent venu dans le pane, le pane d'un agent disparu (`PANE_GONE`, run.ts — la carte reste à relancer), une porte qui n'a pas pu tourner
   (`gate could not run:`, dont le timeout — une porte rouge, elle, n'arrête pas : elle compte un tour),
   une panne serveur de GitHub sur PR/push/merge (`HTTP 5xx`, `502 Bad Gateway`, `remote: Internal Server
   Error`, `[remote rejected] … (failed)`) — un refus qui est une règle (branche protégée, review requise,
