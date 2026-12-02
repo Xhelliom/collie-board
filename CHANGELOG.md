@@ -9,6 +9,14 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.378.0] - 2026-12-02
+
+### Added
+
+- Dictée : moteur OpenAI Realtime en streaming (texte grisé mot à mot), relayé par le bridge ; désactivé par défaut (d78f323)
+- Réglages → Dictée : interrupteur « OpenAI en streaming (payant) » et champ « Clé OpenAI » en écriture seule (0600, jamais renvoyée ; 403 à un pane) (d78f323)
+- Repli sur Whisper local avec un toast si OpenAI échoue (d78f323)
+
 ## [0.377.0] - 2026-12-02
 
 ### Added
