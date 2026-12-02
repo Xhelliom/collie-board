@@ -67,6 +67,7 @@ import { gatesRunning, gatesWaiting, parseGate } from "./gate.ts";
 import { HELD_ERROR, hold, release, writerOf } from "./held.ts";
 import { recordOperatorSaid } from "./operator-said.ts";
 import { handleOrchestratorRoute } from "./orchestrator-routes.ts";
+import { handleHelpRoute } from "./help-routes.ts";
 import { handleOpenRoute } from "./open-routes.ts";
 import { handleUpdateRepairRoute } from "./update-repair.ts";
 import { handleTidyRoute } from "./tidy.ts";
@@ -203,7 +204,7 @@ const CARD_ROUTE =
  * can't be written, tested through `handleBoardRoute`, and still be answered with the SPA's HTML by
  * the real server (which is what happened to phases, the roadmap and `/api/runs/:id`).
  */
-const BOARD_PREFIXES = ["/api/cards", "/api/cost", "/api/repos", "/api/board", "/api/backup", "/api/runs", "/api/phases", "/api/roadmap", "/api/orchestrator", "/api/project", "/api/templates", "/api/flows", "/api/tidy", "/api/recette", "/api/docs", "/api/goals", "/api/profile", "/api/transcribe", "/api/speech", "/api/people", "/api/panes/migrate-hc", "/api/update/repair"];
+const BOARD_PREFIXES = ["/api/cards", "/api/cost", "/api/repos", "/api/board", "/api/backup", "/api/runs", "/api/phases", "/api/roadmap", "/api/orchestrator", "/api/help", "/api/project", "/api/templates", "/api/flows", "/api/tidy", "/api/recette", "/api/docs", "/api/goals", "/api/profile", "/api/transcribe", "/api/speech", "/api/people", "/api/panes/migrate-hc", "/api/update/repair"];
 // ^ MIGRATE_HC_ROUTE and UPDATE_REPAIR_ROUTE, spelled out: importing it here would read it before their files (which import us) has set it.
 export const isBoardPath = (pathname: string): boolean =>
   BOARD_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -479,6 +480,8 @@ async function route(
   if (project) return project;
   const orchestrator = await handleOrchestratorRoute(pathname, req, ctx);
   if (orchestrator) return orchestrator;
+  const help = await handleHelpRoute(pathname, req, ctx);
+  if (help) return help;
   const migrated = await handleMigrateHcRoute(pathname, req, ctx);
   if (migrated) return migrated;
   const comments = await handleCommentRoute(pathname, req, ctx, req.headers.get(PANE_HEADER)?.trim() || null);

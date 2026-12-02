@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { useT } from "@/i18n";
 
+import { HelpMenu } from "@/components/help-control";
 import { NotificationBell } from "@/components/notification-bell";
 import { MachineSwitcher } from "@/components/machine-switcher";
 
@@ -99,6 +100,7 @@ export function AppHeader({
                 it, and the screen's own controls (which change from screen to screen anyway) shift
                 instead of pushing the bell around. */}
             <NotificationBell />
+            <HelpMenu />
           </div>
         </>
       )}

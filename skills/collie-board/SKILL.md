@@ -514,6 +514,11 @@ The project tab's **orchestrator** is this same skill running in a pane the user
 /api/orchestrator?repo=` says whether it lives). You do not start it yourself — it spends the
 user's quota — and its pane id is what `$HERDR_PANE_ID` carries when it plans.
 
+The **help agent** (« Aide ») is the other agent the user starts: `POST /api/help` (refused to an agent
+pane) from the header's « ⋯ » or the top of Settings; `GET /api/help` says whether it lives. It answers
+usage questions from `docs/usage/guide/`, in the install folder; it stops itself after 30 min without an
+exchange. It acts on nothing — no setting, no key, no lot, no card, no file (ADR 0066).
+
 - **Roadmap** — intents, not cards: a `vision` and ordered `items`
   (`name`, `goal`, `status`: `planned` | `active` | `done` | `dropped` | `later`). Turn an item into a
   phase only when the user gets to it; do not file forty cards ahead. `later` is the far horizon: an

@@ -35,6 +35,7 @@ import { findOrchestrator, isOrchestratorAgent } from "./orchestrator.ts";
 import { lotHoldsPush } from "./lot-push.ts";
 import { GoalWatch, openGoalOf } from "./goal-mode.ts";
 import { OrchestratorNudger } from "./orchestrator-nudge.ts";
+import { HelpIdleStopper } from "./help-agent.ts";
 import { HaltedWaker } from "./halted-wake.ts";
 import { MentionWaker } from "./mention-wake.ts";
 import { StuckCards } from "./stuck-card.ts";
@@ -419,6 +420,9 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
     const nudger = new OrchestratorNudger(board, herdr, notifyLog);
     engine.onUpdate((snap) => nudger.update(snap), "nudger");
     audit.listeners.push((e) => nudger.heard(e)); // the operator's gestures, told on the next tick
+    // The « Aide » agent stops by itself after 30 min without an exchange (ADR 0066).
+    const helpIdle = new HelpIdleStopper(herdr);
+    engine.onUpdate((snap) => void helpIdle.update(snap), "helpIdle");
     // …and of a halted lot, until it hears it or someone resumes the lot — a restart re-announces it.
     const haltedWaker = new HaltedWaker(board, herdr);
     engine.onUpdate((snap) => haltedWaker.update(snap), "haltedWaker");

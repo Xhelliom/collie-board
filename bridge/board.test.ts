@@ -2501,6 +2501,7 @@ describe("Copilot.ensurePane — adoption", () => {
       boardCopilot: true,
       boardAgentKind: "claude",
       boardCopilotKind: "",
+      helpModel: "sonnet",
       boardCopilotWorkspace: label,
     } as Config;
     // Tiny deadline: these tests are about which panes get adopted, not about waiting for an answer
