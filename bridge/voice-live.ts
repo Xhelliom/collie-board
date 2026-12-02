@@ -26,7 +26,7 @@ const KEPT = 20;
 export const VOCAL_MARK = "[vocal]";
 
 /** `agent`: how the voice names the agent it speaks for; without it, the repo's orchestrator. */
-export function liveSessionBody(repo: string, sdp: string, agent?: string) {
+export function liveSessionBody(repo: string, sdp: string, agent?: string, voice = "marin") {
   const who = agent ?? `l'orchestrateur de ${basename(repo)}`;
   return {
     session: {
@@ -35,7 +35,7 @@ export function liveSessionBody(repo: string, sdp: string, agent?: string) {
         `Tu es la voix de ${who}. Tu parles français, avec des réponses courtes et naturelles. ` +
         "Tu ne sais rien du projet par toi-même : pour toute question sur le projet ou le travail en cours, ou toute action, délègue, puis dis la réponse qu'on te transmet, en la reformulant brièvement. " +
         "Ne lis jamais d'identifiant, de chemin ni de code.",
-      audio: { output: { voice: "marin" } },
+      audio: { output: { voice } },
       delegation: { type: "client" },
       // Standby after 20 s of silence, woken by speech: standby bills less than half (voice-calls.ts).
       wake_policy: { type: "speech" },
@@ -124,7 +124,7 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
   const { repo } = to;
 
   if (pathname === "/api/voice/session") {
-    const { key, liveCapMin } = await openAiSpeech(ctx);
+    const { key, liveCapMin, liveVoice } = await openAiSpeech(ctx);
     if (!key) return ctx.text("clé OpenAI non configurée : ajoutez-la dans Réglages › Dictée", 503);
     const sdp = typeof b.sdp === "string" ? b.sdp : "";
     if (!sdp || sdp.length > MAX_SDP) return ctx.text("sdp required", 400);
@@ -132,7 +132,7 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     const upstream = await fetch(LIVE_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify(liveSessionBody(repo, sdp, to.agent)),
+      body: JSON.stringify(liveSessionBody(repo, sdp, to.agent, liveVoice)),
       signal: AbortSignal.timeout(20_000),
     }).catch(() => null);
     const made = upstream?.ok ? ((await upstream.json().catch(() => null)) as { session?: { id?: string }; transport?: { sdp?: string } } | null) : null;

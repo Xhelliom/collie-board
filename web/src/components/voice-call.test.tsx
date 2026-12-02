@@ -53,3 +53,26 @@ describe("réglage du plafond d'appel", () => {
     await waitFor(() => expect(posted).toEqual([{ liveCapMin: 45 }]));
   });
 });
+
+describe("choix de la voix", () => {
+  it("choisit la voix de l'appel et écoute un extrait", async () => {
+    const posted: unknown[] = [];
+    const heard: unknown[] = [];
+    const view = { enabled: false, keyConfigured: true, voice: "marin", voices: ["marin"], liveVoice: "marin", liveVoices: [{ id: "brise", lang: "fr" }, { id: "marin" }, { id: "pearl", lang: "en-AU" }], liveCapMin: 30 };
+    vi.stubGlobal("AudioContext", class { state = "running"; resume = async () => {}; close = async () => {}; });
+    server.use(
+      http.get("/api/transcribe/models", () => HttpResponse.json({ models: [] })),
+      http.get("/api/transcribe/openai", () => HttpResponse.json(view)),
+      http.post("/api/transcribe/openai", async ({ request }) => (posted.push(await request.json()), HttpResponse.json({ ...view, liveVoice: "brise" }))),
+      http.post("/api/voice/preview", async ({ request }) => (heard.push(await request.json()), new HttpResponse(null, { status: 502 }))),
+    );
+    const user = userEvent.setup();
+    render(<DictationControl device={undefined} />);
+    await user.click(await screen.findByRole("button", { name: "Listen to Brise" }));
+    await waitFor(() => expect(heard).toEqual([{ kind: "live", voice: "brise" }]));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/No sample/);
+    await user.click(screen.getByRole("radio", { name: /Brise/ }));
+    await waitFor(() => expect(posted).toEqual([{ liveVoice: "brise" }]));
+    vi.unstubAllGlobals();
+  });
+});

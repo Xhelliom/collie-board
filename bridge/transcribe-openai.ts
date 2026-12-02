@@ -16,10 +16,21 @@ const COMMIT_WAIT_MS = 8000;
 const IDLE_MS = 5 * 60_000;
 export const VOICES = ["marin", "cedar", "coral", "sage", "ash", "nova"];
 
+/** GPT-Live's own catalogue (live-conversations guide, 2026-12-02), French first. `lang`: how the voice speaks; marin, the default, is undocumented. */
+export const LIVE_VOICES: { id: string; lang?: string }[] = [
+  ["brise", "fr"], ["sillage", "fr"], ["marin"],
+  ["pearl", "en-AU"], ["quartz", "en-AU"], ["ripple", "en-AU"], ["halo", "en-GB"], ["vesper", "en-GB"], ["willow", "en-IE"], ["stone", "en-IE"],
+  ["gleam", "en-US"], ["meridian", "en-US"], ["delta", "en-US"], ["cinder", "en-US"], ["beacon", "en-PH"], ["bossa", "pt-BR"], ["tempo", "pt-BR"],
+  ["calandria", "es-AR"], ["compas", "es-AR"], ["hornero", "es-AR"], ["luciernaga", "es-MX"], ["destello", "es-MX"],
+  ["nuri", "de"], ["juni", "de"], ["flitz", "de"], ["nira", "hi"], ["harema", "ja"], ["shida", "ja"], ["noeul", "ko"],
+].map(([id, lang]) => ({ id: id!, ...(lang && { lang }) }));
+export const isLiveVoice = (v: unknown): v is string => LIVE_VOICES.some((x) => x.id === v);
+
 interface Settings {
   enabled?: boolean;
   key?: string;
   voice?: string;
+  liveVoice?: string;
   /** Minutes of live call allowed per day (voice-calls.ts). */
   liveCapMin?: number;
 }
@@ -41,12 +52,13 @@ const keyOf = (s: Settings) => s.key || process.env.OPENAI_API_KEY || "";
 /** The key for the other OpenAI relays (bridge/speech.ts) — same store, same write-only rule. */
 export const openAiSpeech = async (ctx: Ctx) => {
   const s = await load(ctx);
-  return { key: keyOf(s), enabled: !!s.enabled, voice: voiceOf(s), liveCapMin: capOf(s) };
+  return { key: keyOf(s), enabled: !!s.enabled, voice: voiceOf(s), liveVoice: liveVoiceOf(s), liveCapMin: capOf(s) };
 };
+const liveVoiceOf = (s: Settings) => (isLiveVoice(s.liveVoice) ? s.liveVoice : "marin");
 const voiceOf = (s: Settings) => (VOICES.includes(s.voice ?? "") ? s.voice! : VOICES[0]!);
 const capOf = (s: Settings) => s.liveCapMin ?? DEFAULT_CAP_MIN;
 // Booleans only about the key: whether one exists, never what it is.
-const view = (s: Settings) => ({ enabled: !!s.enabled, keyConfigured: !!keyOf(s), ready: !!s.enabled && !!keyOf(s), voice: voiceOf(s), voices: VOICES, liveCapMin: capOf(s) });
+const view = (s: Settings) => ({ enabled: !!s.enabled, keyConfigured: !!keyOf(s), ready: !!s.enabled && !!keyOf(s), voice: voiceOf(s), voices: VOICES, liveVoice: liveVoiceOf(s), liveVoices: LIVE_VOICES, liveCapMin: capOf(s) });
 
 interface Session {
   ws: WebSocket;
@@ -129,7 +141,7 @@ export async function handleOpenAiRoute(pathname: string, req: Request, ctx: Ctx
     const denied = ctx.guard("write");
     if (denied) return denied;
     if (req.headers.get(PANE_HEADER)?.trim()) return ctx.text("the OpenAI dictation key is the operator's setting — an agent pane may not change it", 403);
-    const body = (await req.json().catch(() => ({}))) as { enabled?: unknown; key?: unknown; voice?: unknown; liveCapMin?: unknown };
+    const body = (await req.json().catch(() => ({}))) as { enabled?: unknown; key?: unknown; voice?: unknown; liveVoice?: unknown; liveCapMin?: unknown };
     const s = await load(ctx);
     if (typeof body.enabled === "boolean") s.enabled = body.enabled;
     if (body.key === null || body.key === "") delete s.key;
@@ -140,6 +152,10 @@ export async function handleOpenAiRoute(pathname: string, req: Request, ctx: Ctx
     if (body.voice !== undefined) {
       if (typeof body.voice !== "string" || !VOICES.includes(body.voice)) return ctx.text("bad voice", 400);
       s.voice = body.voice;
+    }
+    if (body.liveVoice !== undefined) {
+      if (!isLiveVoice(body.liveVoice)) return ctx.text("bad liveVoice", 400);
+      s.liveVoice = body.liveVoice;
     }
     if (body.liveCapMin !== undefined) {
       const n = body.liveCapMin;

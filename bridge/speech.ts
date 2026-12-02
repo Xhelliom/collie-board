@@ -8,11 +8,11 @@ import { openAiSpeech } from "./transcribe-openai.ts";
 
 type Ctx = Pick<BoardContext, "guard" | "json" | "text" | "cfg">;
 const API = "https://api.openai.com/v1";
-const ttsModel = () => process.env.COLLIE_BOARD_OPENAI_TTS_MODEL || "gpt-4o-mini-tts";
+export const ttsModel = () => process.env.COLLIE_BOARD_OPENAI_TTS_MODEL || "gpt-4o-mini-tts";
 const summaryModel = () => process.env.COLLIE_BOARD_OPENAI_SUMMARY_MODEL || "gpt-4o-mini";
 const MAX_TEXT = 4000; // the TTS endpoint refuses more than 4096 characters
 const TIMEOUT_MS = 30_000;
-const TTS_INSTRUCTIONS = "Parle en français naturel, ton posé et chaleureux, débit normal.";
+export const TTS_INSTRUCTIONS = "Parle en français naturel, ton posé et chaleureux, débit normal.";
 
 const SUMMARY_PROMPT =
   "Réécris ce message d'un agent de code en 2 à 4 phrases courtes, faites pour être LUES À VOIX HAUTE : " +

@@ -146,6 +146,15 @@ export const settings = defineMessages({
   "settings.dictation.keyConfigured": { en: "configured — paste to replace", fr: "configurée — collez pour remplacer" },
   "settings.dictation.keySave": { en: "Save", fr: "Enregistrer" },
   "settings.dictation.keyClear": { en: "Clear", fr: "Effacer" },
+  "settings.voice.live": { en: "Live call voice (OpenAI)", fr: "Voix de l'appel en direct (OpenAI)" },
+  "settings.voice.liveHint": {
+    en: "Used from the next call. The first listen of a voice takes a few seconds and costs about a cent; after that it is free.",
+    fr: "Prise à partir du prochain appel. La première écoute d'une voix prend quelques secondes et coûte environ un centime ; ensuite elle est gratuite.",
+  },
+  "settings.voice.others": { en: "Other voices ({n})", fr: "Autres voix ({n})" },
+  "settings.voice.listen": { en: "Listen to {voice}", fr: "Écouter {voice}" },
+  "settings.voice.stop": { en: "Stop {voice}", fr: "Arrêter {voice}" },
+  "settings.voice.failed": { en: "No sample: check the OpenAI key, then try again.", fr: "Pas d'extrait : vérifiez la clé OpenAI, puis réessayez." },
   "settings.speech.title": { en: "Reading aloud", fr: "Lecture à voix haute" },
   "settings.speech.openaiVoice": { en: "OpenAI voice (paid)", fr: "Voix OpenAI (payant)" },
   "settings.speech.openaiVoiceHint": {

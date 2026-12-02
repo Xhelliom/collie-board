@@ -22,6 +22,7 @@ const read = (): SpeechPrefs => {
 };
 let prefs = read();
 let playing: string | null = null;
+let loading = false;
 let stopCurrent: (() => void) | null = null;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
@@ -29,6 +30,24 @@ const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 
 export const useSpeechPrefs = () => useSyncExternalStore(subscribe, () => prefs);
 export const useIsSpeaking = (id: string) => useSyncExternalStore(subscribe, () => playing === id);
+export const useIsPreparing = (id: string) => useSyncExternalStore(subscribe, () => loading && playing === id);
+
+/** A voice's sample sentence (bridge/voice-preview.ts): tap = listen, tap again = stop. False: it could not be had. */
+export async function previewVoice(kind: "live" | "tts", voice: string): Promise<boolean> {
+  const id = `voice:${kind}:${voice}`;
+  if (playing === id) return stopSpeaking(), true;
+  stopSpeaking();
+  if (typeof AudioContext === "undefined") return false;
+  const ac = new AudioContext(); // inside the tap, before any await (iOS)
+  void ac.resume();
+  playing = id;
+  loading = true; // a first listen generates the sample: several seconds of silence
+  emit();
+  const done = () => void (playing === id && stopSpeaking());
+  const ok = await openaiSpeak(ac, "/api/voice/preview", { kind, voice }, done, () => ((loading = false), emit()));
+  if (!ok) done();
+  return ok;
+}
 export function setSpeechPrefs(patch: Partial<SpeechPrefs>) {
   prefs = { ...prefs, ...patch };
   try {
@@ -41,6 +60,7 @@ export function stopSpeaking() {
   stopCurrent?.();
   stopCurrent = null;
   playing = null;
+  loading = false;
   emit();
 }
 
@@ -59,7 +79,7 @@ function browserSpeak(text: string, done: () => void) {
 const PCM_RATE = 24_000; // OpenAI's `pcm`: 16-bit little-endian mono
 const MIN_CHUNK = PCM_RATE * 0.4; // bytes (0.2 s) — tinier buffers click at their seams
 
-async function openaiSpeak(ac: AudioContext, text: string, done: () => void): Promise<boolean> {
+async function openaiSpeak(ac: AudioContext, url: string, body: object, done: () => void, onStart?: () => void): Promise<boolean> {
   const abort = new AbortController();
   const close = () => void (ac.state !== "closed" && ac.close());
   stopCurrent = () => (abort.abort(), close());
@@ -78,12 +98,12 @@ async function openaiSpeak(ac: AudioContext, text: string, done: () => void): Pr
     src.connect(ac.destination);
     src.onended = () => (queued--, finish());
     at = Math.max(at, ac.currentTime + 0.05);
-    queued++;
+    if (!queued++) onStart?.();
     src.start(at);
     at += buf.duration;
   };
   try {
-    const res = await fetch("/api/speech/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, auto: prefs.openaiVoice === undefined }), credentials: "same-origin", signal: abort.signal });
+    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin", signal: abort.signal });
     if (!res.ok || !res.body) return close(), false;
     const reader = res.body.getReader();
     let pending = new Uint8Array(0);
@@ -139,6 +159,6 @@ export async function toggleSpeak(id: string, raw: string, labels: SpeechLabels)
     if (!alive()) return;
   }
   if (!text) return done();
-  if (ac && (await openaiSpeak(ac, text, done))) return;
+  if (ac && (await openaiSpeak(ac, "/api/speech/tts", { text, auto: prefs.openaiVoice === undefined }, done))) return;
   if (alive()) browserSpeak(text, done);
 }
