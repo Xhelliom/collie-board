@@ -14,7 +14,7 @@ function Harness() {
   const call = useVoiceCall();
   return (
     <>
-      <button onClick={() => call.start("/g/app")}>go</button>
+      <button onClick={() => call.start({ repo: "/g/app" })}>go</button>
       {call.view}
     </>
   );

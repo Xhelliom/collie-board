@@ -7,34 +7,34 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import { apiRequest } from "@/lib/api";
-import { startLiveCall, type Line, type LiveCall } from "@/lib/voice-live";
+import { startLiveCall, type Line, type LiveCall, type VoiceTarget } from "@/lib/voice-live";
 
 /** The OpenAI key is configured on the bridge (never the key itself). Asked once, only for a voice-capable view. */
-export function useVoiceAvailable(repo: string | undefined): boolean {
+export function useVoiceAvailable(wanted: boolean): boolean {
   const [ok, setOk] = useState(false);
   useEffect(() => {
-    if (!repo) return;
+    if (!wanted) return;
     let live = true;
     apiRequest<{ keyConfigured?: boolean }>("/api/transcribe/openai").then(
       (r) => live && setOk(!!r.keyConfigured),
       () => {},
     );
     return () => void (live = false);
-  }, [repo]);
-  return !!repo && ok;
+  }, [wanted]);
+  return wanted && ok;
 }
 
 /**
  * The call and its view, owned by a component that stays mounted while the pill's button comes and goes
- * (a [vocal] turn flips the orchestrator to `working`, text lands in the field…). Unmounting the owner —
+ * (a [vocal] turn flips the agent to `working`, text lands in the field…). Unmounting the owner —
  * pane switch, navigation — hangs up, even mid-connection.
  */
-export function useVoiceCall(): { start: (repo: string) => void; busy: boolean; view: ReactNode } {
+export function useVoiceCall(): { start: (target: VoiceTarget) => void; busy: boolean; view: ReactNode } {
   const tr = useT();
   const [call, setCall] = useState<LiveCall | "connecting" | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [live, setLive] = useState(false);
-  const [project, setProject] = useState("");
+  const [title, setTitle] = useState("");
   const [standby, setStandby] = useState(false);
   // The attempt in flight: `cancelled` hangs up a connection that resolves after a hang-up or an unmount.
   const current = useRef<{ cancelled: boolean; call?: LiveCall } | null>(null);
@@ -49,15 +49,19 @@ export function useVoiceCall(): { start: (repo: string) => void; busy: boolean; 
     [],
   );
 
-  const start = (repo: string) => {
+  const start = (target: VoiceTarget) => {
     const attempt: { cancelled: boolean; call?: LiveCall } = { cancelled: false };
     current.current = attempt;
     setLines([]);
     setLive(false);
     setStandby(false);
-    setProject(repo.split(/[\\/]/).filter(Boolean).at(-1) ?? repo);
+    setTitle(
+      "pane" in target
+        ? tr("pane.voice.titleAgent", { name: target.name })
+        : tr("pane.voice.title", { project: target.repo.split(/[\\/]/).filter(Boolean).at(-1) ?? target.repo }),
+    );
     setCall("connecting");
-    startLiveCall(repo, {
+    startLiveCall(target, {
       onLive: () => setLive(true),
       onStandby: setStandby,
       // Deltas of one speaker grow the last line; a change of speaker starts a new one.
@@ -88,7 +92,7 @@ export function useVoiceCall(): { start: (repo: string) => void; busy: boolean; 
   };
 
   const view =
-    call !== null && createPortal(<CallView call={call === "connecting" ? null : call} live={live} standby={standby} lines={lines} project={project} onHangUp={hangUp} />, document.body);
+    call !== null && createPortal(<CallView call={call === "connecting" ? null : call} live={live} standby={standby} lines={lines} title={title} onHangUp={hangUp} />, document.body);
   return { start, busy: call !== null, view };
 }
 
@@ -105,12 +109,12 @@ export function VoiceCallButton({ onClick, disabled }: { onClick: () => void; di
 // The wave's five bars, tallest in the middle — the AudioLines glyph, alive.
 const BAR_WEIGHTS = [0.45, 0.75, 1, 0.75, 0.45];
 
-function CallView({ call, live, standby, lines, project, onHangUp }: { call: LiveCall | null; live: boolean; standby: boolean; lines: Line[]; project: string; onHangUp: () => void }) {
+function CallView({ call, live, standby, lines, title, onHangUp }: { call: LiveCall | null; live: boolean; standby: boolean; lines: Line[]; title: string; onHangUp: () => void }) {
   const tr = useT();
   const wave = useWave(call);
   return (
-    <div role="dialog" aria-modal="true" aria-label={tr("pane.voice.title", { project })} className="fixed inset-0 z-50 flex flex-col bg-background px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
-      <p className="text-center text-sm text-muted-foreground">{tr("pane.voice.title", { project })}</p>
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex flex-col bg-background px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <p className="text-center text-sm text-muted-foreground">{title}</p>
       <p className="mt-1 text-center text-xs text-muted-foreground/70" aria-live="polite">
         {!live ? tr("pane.voice.connecting") : standby ? tr("pane.voice.standby") : tr("pane.voice.hint")}
       </p>

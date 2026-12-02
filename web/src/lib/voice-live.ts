@@ -1,11 +1,13 @@
-// A live call with the project's orchestrator (ADR 0067). The browser holds the WebRTC connection to
+// A live call with the project's orchestrator, or any agent (ADR 0067). The browser holds the WebRTC connection to
 // OpenAI GPT-Live; the bridge only relays the SDP offer (it holds the key). A delegation the voice opens
-// is sent to the bridge as text and typed into the orchestrator's pane; the orchestrator's answer rides
+// is sent to the bridge as text and typed into that agent's pane; its answer rides
 // the app's poll tick back here and is handed to the voice — no poll of its own.
 
 import { apiRequest } from "@/lib/api";
 import { addTickPull } from "@/lib/tick";
 
+/** A repo's orchestrator, or one agent's pane (`name`: what the call view calls it). */
+export type VoiceTarget = { repo: string } | { pane: string; name: string };
 export type Speaker = "you" | "voice";
 export interface Line {
   who: Speaker;
@@ -29,7 +31,8 @@ interface Handlers {
 // beat before reading them. A turn-complete marker in GPT-Live would replace this.
 const SETTLE_MS = 700;
 
-export async function startLiveCall(repo: string, h: Handlers): Promise<LiveCall> {
+export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<LiveCall> {
+  const to: Record<string, string> = "pane" in target ? { pane: target.pane } : { repo: target.repo };
   const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   const pc = new RTCPeerConnection();
   for (const t of mic.getTracks()) pc.addTrack(t, mic);
@@ -48,7 +51,7 @@ export async function startLiveCall(repo: string, h: Handlers): Promise<LiveCall
   let delegation: string | null = null;
   let stopPull = () => {};
   let call = ""; // the bridge's handle on this session
-  const replies = (after?: number) => `/api/voice/replies?repo=${encodeURIComponent(repo)}&call=${encodeURIComponent(call)}${after === undefined ? "" : `&after=${after}`}`;
+  const replies = (after?: number) => `/api/voice/replies?${new URLSearchParams(to)}&call=${encodeURIComponent(call)}${after === undefined ? "" : `&after=${after}`}`;
   const send = (type: string, content: string) => {
     if (dc.readyState === "open") dc.send(JSON.stringify({ type, event_id: crypto.randomUUID(), delegation_id: delegation, content }));
   };
@@ -86,8 +89,8 @@ export async function startLiveCall(repo: string, h: Handlers): Promise<LiveCall
         const text = heard.trim();
         heard = "";
         if (!text || ended) return;
-        apiRequest("/api/voice/ask", { method: "POST", body: JSON.stringify({ repo, text }) }).catch((err: unknown) =>
-          send("session.commentary.append", `Je n'ai pas pu transmettre la question à l'orchestrateur (${err instanceof Error ? err.message : "erreur"}).`),
+        apiRequest("/api/voice/ask", { method: "POST", body: JSON.stringify({ ...to, text }) }).catch((err: unknown) =>
+          send("session.commentary.append", `Je n'ai pas pu transmettre la question à l'agent (${err instanceof Error ? err.message : "erreur"}).`),
         );
       }, SETTLE_MS);
     } else if (ev.type === "session.closed")
@@ -103,12 +106,12 @@ export async function startLiveCall(repo: string, h: Handlers): Promise<LiveCall
   try {
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    const { sdp, call: id } = await apiRequest<{ sdp: string; call: string }>("/api/voice/session", { method: "POST", body: JSON.stringify({ repo, sdp: offer.sdp }) }, 25_000);
+    const { sdp, call: id } = await apiRequest<{ sdp: string; call: string }>("/api/voice/session", { method: "POST", body: JSON.stringify({ ...to, sdp: offer.sdp }) }, 25_000);
     call = id;
     // Hung up while the bridge was opening the session: it still has to be told.
     if (ended) void apiRequest("/api/voice/hangup", { method: "POST", body: JSON.stringify({ call }) }).catch(() => {});
     await pc.setRemoteDescription({ type: "answer", sdp });
-    // The orchestrator's answers since the call began, on each poll tick.
+    // The agent's answers since the call began, on each poll tick.
     let cursor = (await apiRequest<{ cursor: number }>(replies())).cursor;
     stopPull = addTickPull(async () => {
       const r = await apiRequest<{ cursor: number; replies: { say: string; thinking: string }[]; ended?: string }>(replies(cursor)).catch(() => null);

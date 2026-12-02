@@ -1142,7 +1142,7 @@ describe("Composer — live voice with the orchestrator", () => {
   it("shows the wave in an empty field, and the send button as soon as text is typed", async () => {
     key(true);
     const user = userEvent.setup();
-    renderComposer({ voiceRepo: "/g/app" });
+    renderComposer({ voiceTarget: { repo: "/g/app" } });
     expect(await screen.findByRole("button", { name: "Talk live" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
     await user.type(screen.getByRole("textbox"), "bonjour");
@@ -1152,13 +1152,24 @@ describe("Composer — live voice with the orchestrator", () => {
 
   it("is hidden without an OpenAI key", async () => {
     key(false);
-    renderComposer({ voiceRepo: "/g/app" });
+    renderComposer({ voiceTarget: { repo: "/g/app" } });
     await waitFor(() => expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument());
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByRole("button", { name: "Talk live" })).toBeNull();
   });
 
-  it("is hidden outside the orchestrator's view", async () => {
+  it("calls the agent of an agent's view, by its pane", async () => {
+    key(true);
+    vi.mocked(startLiveCall).mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    renderComposer({ voiceTarget: { pane: "w1:p1", name: "Fix login" } });
+    await user.click(await screen.findByRole("button", { name: "Talk live" }));
+    expect(vi.mocked(startLiveCall).mock.lastCall![0]).toEqual({ pane: "w1:p1", name: "Fix login" });
+    expect(screen.getByRole("dialog", { name: "On a call with Fix login" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Hang up" })); // its spinner must not outlive the test
+  });
+
+  it("is hidden without a target", async () => {
     key(true);
     renderComposer();
     await new Promise((r) => setTimeout(r, 20));
@@ -1190,7 +1201,7 @@ describe("Composer — the live call outlives its button", () => {
         setRawTerminal={vi.fn()}
         onSent={vi.fn()}
         working={working}
-        voiceRepo="/g/app"
+        voiceTarget={{ repo: "/g/app" }}
       />
     );
   }

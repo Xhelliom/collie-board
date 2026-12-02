@@ -911,3 +911,20 @@ it("puts Take it in the header, and the pill names the agent rather than repeat 
   expect(within(head).getByRole("button", { name: "I'll take it" })).toBeInTheDocument();
   expect(within(document.querySelector<HTMLElement>('[data-slot="chat-pill"]')!).queryByText("Weak spots per zone")).toBeNull();
 });
+
+describe("AgentChat — live voice with any agent", () => {
+  beforeEach(() => server.use(http.get("/api/transcribe/openai", () => HttpResponse.json({ keyConfigured: true }))));
+  // Its own pane id: drafts outlive a test, and the wave only shows in an empty field.
+  const idle = { ...fixtureAgents[0]!, paneId: "w9:p9", status: "idle" as const };
+
+  it("shows the wave in an ordinary agent's view", async () => {
+    renderChat({ agent: idle, paneId: idle.paneId });
+    expect(await screen.findByRole("button", { name: "Talk live" })).toBeInTheDocument();
+  });
+
+  it("not in another herdr session: the bridge's voice routes only see the primary one", async () => {
+    renderChat({ agent: idle, paneId: idle.paneId, session: "other" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("button", { name: "Talk live" })).toBeNull();
+  });
+});
