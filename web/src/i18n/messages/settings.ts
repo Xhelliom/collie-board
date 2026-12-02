@@ -132,6 +132,9 @@ export const settings = defineMessages({
     en: "Local voice dictation (whisper.cpp). Pick a model and download it; the mic button appears once one is installed.",
     fr: "Dictée vocale locale (whisper.cpp). Choisissez un modèle et téléchargez-le ; le bouton micro apparaît dès qu'un modèle est installé.",
   },
+  "settings.dictation.pause": { en: "Validate after a pause of…", fr: "Valider après une pause de…" },
+  "settings.dictation.stopAfter": { en: "Stop after a silence of…", fr: "Arrêter après un silence de…" },
+  "settings.dictation.seconds": { en: "{n} s", fr: "{n} s" },
   "settings.dictation.openai": { en: "Dictation: OpenAI streaming (paid)", fr: "Dictée : OpenAI en streaming (payant)" },
   "settings.dictation.openaiHint": {
     en: "Words appear as you speak. Spends your OpenAI quota; falls back to the local engine on failure.",

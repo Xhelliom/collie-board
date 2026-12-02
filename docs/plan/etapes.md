@@ -146,9 +146,9 @@ Un bouton micro dans les champs de saisie : transcription Whisper locale par dé
   - [x] La lecture démarre avant la fin du téléchargement
   - [x] Voix OpenAI active par défaut quand la clé est configurée
 
-### Lot — Dictée · pauses et arrêt auto (planned)
+### Lot — Dictée · pauses et arrêt auto (launched)
 
-- **Dictée : plus de gros stop rouge, le texte se valide à chaque pause, arrêt auto après un long silence** — backlog
+- **Dictée : plus de gros stop rouge, le texte se valide à chaque pause, arrêt auto après un long silence** — done
 
   Retour de l'opérateur après test : le gros bouton stop rouge pendant la dictée est déroutant. Comportement décidé (web/src/hooks/use-dictation.ts, web/src/components/dictation-control.tsx, les deux moteurs local et OpenAI) :
   
@@ -160,11 +160,11 @@ Un bouton micro dans les champs de saisie : transcription Whisper locale par dé
   
   Tests Vitest pour la logique pause/arrêt (horloge et niveau audio simulés). Recette 3-4 étapes sur téléphone.
 
-  - [ ] Plus de gros stop rouge : le micro s anime et un appui l arrête
-  - [ ] Après une courte pause le gris devient normal et l écoute continue
-  - [ ] Arrêt automatique après un long silence
-  - [ ] Délais réglables dans Réglages → Dictée
-  - [ ] Marche avec le moteur local et OpenAI, tests verts
+  - [x] Plus de gros stop rouge : le micro s anime et un appui l arrête
+  - [x] Après une courte pause le gris devient normal et l écoute continue
+  - [x] Arrêt automatique après un long silence
+  - [x] Délais réglables dans Réglages → Dictée
+  - [x] Marche avec le moteur local et OpenAI, tests verts
 
 ## Phase 64 — Prise en main
 

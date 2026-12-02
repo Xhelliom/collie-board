@@ -9,6 +9,19 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.383.0] - 2026-12-02
+
+### Changed
+
+- Vue d'un agent : en-tête compact (contexte à côté de l'état), la conversation défile dessous, plus de bande vide (ccfa4de)
+- « Je le prends » et les commandes en cours sont dans l'en-tête (ccfa4de)
+- Le brouillon du terminal s'affiche en grisé dans le champ : un appui (Tab ou → au clavier) le reprend (ccfa4de)
+- La pilule nomme l'agent au lieu de répéter le titre de la carte (ccfa4de)
+
+### Fixed
+
+- En-tête : un seul « ⋯ », après la cloche ; « Aide » est une ligne de ce menu (Projet, fiche carte, vue agent, historique, PR, page perso) (1319f98)
+
 ## [0.382.0] - 2026-12-02
 
 ### Added
