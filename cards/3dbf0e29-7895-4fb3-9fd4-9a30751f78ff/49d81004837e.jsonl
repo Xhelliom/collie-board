@@ -2,3 +2,4 @@
 {"v":1,"hlc":"1796246938999.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"phase_id":"0869a9b9-0133-4a65-bdeb-764b22199e53"}}
 {"v":1,"hlc":"1796246938999.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"template_id":"0971bbc3-7bd3-4786-9c53-ba347970f9d4"}}
 {"v":1,"hlc":"1796246938999.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Dictée : vibration, micro bien visible, le texte suit","status":"backlog"},"ts":1796246938827}}
+{"v":1,"hlc":"1796246939366.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"85c1a65d-5094-4742-8e16-26ac3a67c0aa"}}

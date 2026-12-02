@@ -2,3 +2,5 @@
 {"v":1,"hlc":"1796246939000.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"phase_id":"0869a9b9-0133-4a65-bdeb-764b22199e53"}}
 {"v":1,"hlc":"1796246939000.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"template_id":"0971bbc3-7bd3-4786-9c53-ba347970f9d4"}}
 {"v":1,"hlc":"1796246939000.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Choisir et pré-écouter la voix de l'appel en direct","status":"backlog"},"ts":1796246938909}}
+{"v":1,"hlc":"1796246939366.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"85c1a65d-5094-4742-8e16-26ac3a67c0aa"}}
+{"v":1,"hlc":"1796246942335.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
