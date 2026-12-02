@@ -9,6 +9,13 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.389.1] - 2026-12-02
+
+### Fixed
+
+- Le bouton d'appel en direct reste offert pendant un tour, à gauche de Stop (467250c)
+- Le tiroir de l'orchestrateur a lui aussi le bouton d'appel en direct (467250c)
+
 ## [0.389.0] - 2026-12-02
 
 ### Added
