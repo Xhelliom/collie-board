@@ -23,6 +23,7 @@ const PERSISTENCE: Record<string, string> = {
   "db.ts": "board.db — row dump via dump()",
   "deliverables.ts": "deliverables/<cardId>/ under the state dir — walked by collectFiles",
   "git.ts": "a repo's .git/info/exclude — the operator's repo, not Collie state",
+  "transcribe.ts": "a temp dir holding the audio for one whisper run, removed right after — nothing to restore",
   "lean-launch.ts": "lean-launch/*.json under the state dir — derived from repo_pref (in board.db) and Claude's own files, rewritten at each launch",
   "journal.ts": "state dir file (pair-id) — walked by collectFiles",
   "notify-prefs.ts": "state dir file — walked by collectFiles",

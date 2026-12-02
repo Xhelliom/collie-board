@@ -974,3 +974,9 @@ briefed with the whole output of the failed update and the command that failed. 
 409 when no update has failed since the bridge started. The operator's tap only: 403 to any pane. On a peer, the tap
 is made from that peer's own Settings, so the agent runs there. If you are that agent: redo the update with
 `bun scripts/ctl.ts update`, diagnose and work around, push nothing, and if it is a Collie bug say so and propose a card.
+
+## Dictation (operator's mic button — not for agents)
+
+`GET /api/transcribe` → `{available, engine}` (`available:false` without `whisper-cli`/`whisper-cpp` in PATH or the ggml model — `COLLIE_BOARD_WHISPER_MODEL`, default `large-v3-turbo`, in `~/.local/share/collie-board/models/`). `POST /api/transcribe[?final=1]` with a 16 kHz mono WAV body → `{text}`; 503 when unavailable. Local whisper.cpp, no outbound request ([ADR 0065](../../.adr/0065-la-dictee-lance-whisper-cli-en-argv-depuis-transcribe-ts.md)).
+
+Models (Settings → Dictation): `GET /api/transcribe/models` → `{models:[{name,mb,present,bytes,deletable,downloading,progress}]}`; `POST /api/transcribe/models/download` and `POST /api/transcribe/models/delete` with `{name}` (`tiny|base|small|large-v3-turbo`) — the operator's tap only, **403 to any pane**. No model is fetched on its own: until one is present, dictation is unavailable. A model already in `~/.local/share/loquivox/models/` is used as is (and never deleted).

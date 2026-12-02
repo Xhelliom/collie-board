@@ -113,6 +113,8 @@ const CSP =
 const SECURITY_HEADERS: Record<string, string> = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
+  // Dictation records from this origin only (ADR 0065); every other powerful feature stays default.
+  "permissions-policy": "microphone=(self)",
 };
 
 // Loopback Host/Origin forms (with an optional port). A loopback Host is trusted — only tailscaled (or a

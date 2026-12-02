@@ -74,6 +74,7 @@ import { handleFlowRoute } from "./flow-routes.ts";
 import { handleCostRoute, type CostTracker } from "./cost.ts";
 import { handleCommentRoute, unreadCounts } from "./comments.ts";
 import { handleCostSumRoute } from "./cost-routes.ts";
+import { handleTranscribeRoute } from "./transcribe.ts";
 import { handleProfileRoute } from "./profile.ts";
 import { handleDeliverablesRoute, removeCardDeliverables } from "./deliverables.ts";
 import { advancePipeline, nextRole, nextStepOf, pipelineOf, readBilan } from "./pipeline.ts";
@@ -200,7 +201,7 @@ const CARD_ROUTE =
  * can't be written, tested through `handleBoardRoute`, and still be answered with the SPA's HTML by
  * the real server (which is what happened to phases, the roadmap and `/api/runs/:id`).
  */
-const BOARD_PREFIXES = ["/api/cards", "/api/cost", "/api/repos", "/api/board", "/api/backup", "/api/runs", "/api/phases", "/api/roadmap", "/api/orchestrator", "/api/project", "/api/templates", "/api/flows", "/api/tidy", "/api/recette", "/api/docs", "/api/goals", "/api/profile", "/api/people", "/api/panes/migrate-hc", "/api/update/repair"];
+const BOARD_PREFIXES = ["/api/cards", "/api/cost", "/api/repos", "/api/board", "/api/backup", "/api/runs", "/api/phases", "/api/roadmap", "/api/orchestrator", "/api/project", "/api/templates", "/api/flows", "/api/tidy", "/api/recette", "/api/docs", "/api/goals", "/api/profile", "/api/transcribe", "/api/people", "/api/panes/migrate-hc", "/api/update/repair"];
 // ^ MIGRATE_HC_ROUTE and UPDATE_REPAIR_ROUTE, spelled out: importing it here would read it before their files (which import us) has set it.
 export const isBoardPath = (pathname: string): boolean =>
   BOARD_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -498,6 +499,8 @@ async function route(
   if (cost) return cost;
   const costSum = handleCostSumRoute(pathname, req, ctx);
   if (costSum) return costSum;
+  const transcribe = await handleTranscribeRoute(pathname, req, ctx);
+  if (transcribe) return transcribe;
   const profile = await handleProfileRoute(pathname, req, ctx, req.headers.get(PANE_HEADER)?.trim() || null, async () => {
     // A shared repo the sync has not read yet (just after a restart) is read here, or its line would be skipped.
     for (const { path } of ctx.db.sharedRepos()) if (!ctx.db.peerIdentity(path)) ctx.db.setPeerIdentity(path, await gitUserEmail(path));
