@@ -18,7 +18,9 @@ import {
   Search,
   TerminalSquare,
   XCircle,
+  CircleHelp,
 } from "lucide-react";
+import { useHelp } from "@/components/help-control";
 import { useSpaceActions } from "@/hooks/use-spaces";
 import { useDisplayPrefs } from "@/hooks/use-display-prefs";
 import { useStableTerminalDraft } from "@/hooks/use-terminal-draft";
@@ -681,6 +683,7 @@ export function AgentChat({
       onClose={closeFind}
     />
   );
+  const help = useHelp();
   // Where the pane lives sits in the « ⋯ » sheet; when herdr-app can't see it, an orange dot on « ⋯ » says so.
   const placeAlert = !!agent && placeHidden(agent);
   const moreLabel = placeAlert ? `${tr("pane.more")} — ${tr("pane.place.hidden")}` : tr("pane.more");
@@ -759,7 +762,7 @@ export function AgentChat({
             onBack={onBack}
             backLabel={tr("pane.backToAgents")}
             override={findOpen ? findBar : undefined}
-            rightLead={moreButton}
+            more={moreButton}
             // Tighter than the other screens: the title column pays for every pixel between four buttons.
             className="static gap-1.5 border-b-0 bg-transparent px-2.5 [&>div]:gap-0 [&>div:first-of-type]:gap-2.5 [&>button:first-child]:-ml-1"
           >
@@ -805,9 +808,9 @@ export function AgentChat({
               </button>
             )}
             {agent && <PinButton agent={agent} />}
-            {moreButton}
-            {/* The bell, last — same anchored slot it holds in AppHeader, which this toolbar replaces. */}
+            {/* The bell then « ⋯ » — the same two last slots as in AppHeader, which this toolbar replaces. */}
             <NotificationBell />
+            {moreButton}
           </div>
         </div>
         <div className="flex min-w-0 items-center gap-3 px-3 pb-1 empty:hidden lg:px-5">
@@ -1086,6 +1089,7 @@ export function AgentChat({
               }}
             />
           )}
+          {row(<CircleHelp className={rowIcon} />, help.label, help.open)}
           {agent && (
             <DestructiveActionRow
               icon={<XCircle className="size-4 shrink-0" />}
@@ -1099,6 +1103,7 @@ export function AgentChat({
           )}
         </div>
       </BottomSheet>
+      {help.sheet}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { Bot, ChevronDown, Ellipsis, SquareTerminal } from "lucide-react";
+import { Bot, CircleHelp, Ellipsis, SquareTerminal } from "lucide-react";
 
 import { AgentKindPicker } from "@/components/agent-kind-picker";
 import { OpenedNote } from "@/components/pane-place";
@@ -12,12 +12,14 @@ import type { OpenInRepo } from "@/lib/api";
 import { fetchLaunchEngine, repoName } from "@/lib/board";
 import type { CreatedPane, OpenedPlace } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useHelp } from "@/components/help-control";
 
 // An agent or a terminal in the repo's folder, outside any card: hc has no Spaces tab to open one
 // from (ADR 0052), so the gesture lives where the project is. The same gesture under herdr 0.9.
-// « New agent » stays a button; the terminal and the page's rarer gestures (`actions`) sit under « Actions ».
+// « New agent » stays a button; the terminal and the page's rarer gestures (`actions`) sit under the header's « ⋯ ».
 export function ProjectOpen({ repo, actions }: { repo: string; actions?: ReactNode }) {
   const t = useT();
+  const help = useHelp();
   const { openInRepo, enter } = useSpaceActions();
   const [sheet, setSheet] = useState(false);
   const [termSheet, setTermSheet] = useState(false);
@@ -57,9 +59,10 @@ export function ProjectOpen({ repo, actions }: { repo: string; actions?: ReactNo
   const on09 = launch?.engine === "herdr09";
 
   return (
-    <div className="relative flex items-center gap-2">
+    <div className="contents">
+      {/* `contents`: these are the header's own flex items — « New agent » goes first, the « ⋯ » stays last, after the bell. */}
       {/* On a phone « New agent » joins the menu: the project's name beside it needs the room. */}
-      <Button variant="outline" size="sm" disabled={busy} onClick={() => setSheet(true)} className="max-sm:hidden">
+      <Button variant="outline" size="sm" disabled={busy} onClick={() => setSheet(true)} className="-order-1 max-sm:hidden">
         <Bot className="size-4" />
         {t("project.open.agent")}
       </Button>
@@ -74,10 +77,7 @@ export function ProjectOpen({ repo, actions }: { repo: string; actions?: ReactNo
           onKeyDown={(e) => e.key === "Escape" && setMenu(false)}
           aria-label={t("project.actions")}
         >
-          {/* « ⋯ » on a phone: the project's name beside it needs the room. */}
-          <Ellipsis className="size-4 sm:hidden" />
-          <span className="hidden sm:inline">{t("project.actions")}</span>
-          <ChevronDown className={cn("hidden size-3.5 transition-transform sm:block", menu && "rotate-180")} />
+          <Ellipsis className="size-4" />
         </Button>
         {menu && (
           <>
@@ -110,10 +110,23 @@ export function ProjectOpen({ repo, actions }: { repo: string; actions?: ReactNo
                 {t("project.open.terminal")}
               </button>
               {actions}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenu(false);
+                  help.open();
+                }}
+                className="flex h-10 items-center gap-2.5 rounded-lg px-3 text-left font-medium hover:bg-muted/60"
+              >
+                <CircleHelp className="size-4 text-muted-foreground" />
+                {help.label}
+              </button>
             </div>
           </>
         )}
       </span>
+      {help.sheet}
       <BottomSheet
         open={termSheet}
         onClose={() => setTermSheet(false)}

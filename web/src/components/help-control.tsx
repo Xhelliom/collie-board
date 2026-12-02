@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { CircleHelp } from "lucide-react";
 
 import { ButtonsPaneContext } from "@/components/action-buttons";
 import { MENU_ITEM, MoreActions } from "@/components/project-more";
@@ -14,7 +15,7 @@ import { setStatus } from "@/lib/status";
 import { addTickPull } from "@/lib/tick";
 import type { TranscriptEntry } from "@/lib/types";
 
-// The « Aide » agent (ADR 0066). One entry in the header's « ⋯ », one at the top of Settings, one sheet:
+// The « Aide » agent (ADR 0066). One row in the header's one « ⋯ », one at the top of Settings, one sheet:
 // it starts on the operator's tap, then it is a plain conversation. Its state and thread are read on the
 // poll tick while the sheet is open — no timer of its own.
 
@@ -139,18 +140,27 @@ function HelpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-/** The header's « ⋯ »: « Aide » is in it, so the header gains no permanent icon (refonte sans perte). */
-export function HelpMenu() {
+/** « Aide » for a header « ⋯ »: `open` is the row's tap, `sheet` stays mounted outside the menu that closes. */
+export function useHelp() {
   const t = useT();
   const [open, setOpen] = useState(false);
+  return { label: t("aide.menu"), open: () => setOpen(true), sheet: <HelpSheet open={open} onClose={() => setOpen(false)} /> };
+}
+
+/** The header's one « ⋯ »: the screen's own rows (`children`), then « Aide ». */
+export function HelpMenu({ label, children }: { label?: string; children?: ReactNode }) {
+  const t = useT();
+  const help = useHelp();
   return (
     <>
-      <MoreActions label={t("aide.more")}>
-        <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => setOpen(true)}>
-          {t("aide.menu")}
+      <MoreActions label={label ?? t("aide.more")}>
+        {children}
+        <button type="button" role="menuitem" className={MENU_ITEM} onClick={help.open}>
+          <CircleHelp className="size-4" aria-hidden="true" />
+          {help.label}
         </button>
       </MoreActions>
-      <HelpSheet open={open} onClose={() => setOpen(false)} />
+      {help.sheet}
     </>
   );
 }

@@ -124,13 +124,12 @@ export function PrRoute() {
         subtitle={detail.author ? t("pr.by", { author: detail.author, ago: ago(detail.createdAt ?? 0) }) : undefined}
         onBack={back}
         backLabel={t("pr.back")}
-        rightTrail={
-          <MoreActions label={t("prs.more")}>
-            <a role="menuitem" href={detail.url} target="_blank" rel="noreferrer" className={MENU_ITEM}>
-              <ExternalLink className="size-4" />
-              {t("prs.github")}
-            </a>
-          </MoreActions>
+        menuLabel={t("prs.more")}
+        menu={
+          <a role="menuitem" href={detail.url} target="_blank" rel="noreferrer" className={MENU_ITEM}>
+            <ExternalLink className="size-4" />
+            {t("prs.github")}
+          </a>
         }
       />
       <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 pb-24">
