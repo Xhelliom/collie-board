@@ -1,1 +1,2 @@
 {"v":1,"hlc":"1796223260118.0000.49d81004837e","type":"phase.set","by":"stephane.wetterwald@gmail.com","fields":{"name":"Prise en main","goal":"Un nouvel utilisateur peut demander à un agent comment utiliser Collie Board et obtenir une réponse juste.","position":64,"roadmap_item_id":"3b0533c3","closed_at":null,"closed_note":"","template_id":null,"pipeline_id":null,"created_at":1796223252178}}
+{"v":1,"hlc":"1796235428582.0001.49d81004837e","type":"phase.set","by":"stephane.wetterwald@gmail.com","fields":{"closed_at":1796235423994}}
