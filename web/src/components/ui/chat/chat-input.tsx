@@ -48,11 +48,26 @@ function ChatInput({ className, ref, send, left, chip, suggestion, onAccept, onF
   const current = String(props.value ?? "");
   const ghost = dictation.partial ? (current && !/\s$/.test(current) ? " " : "") + dictation.partial : "";
 
+  const shown = active ? current + ghost : props.value;
+  const overlay = React.useRef<HTMLDivElement>(null);
   const pill = send !== undefined;
   // At rest one row; while writing (focus or text) the text takes the whole width above the buttons.
   const offered = current + ghost === "" ? suggestion : undefined;
-  const expanded = focused || !!offered || current + ghost !== "";
+  const expanded = active || focused || !!offered || current + ghost !== "";
   const pad = pill ? cn(BARE, !expanded && "placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap") : dictation.available && "pr-11";
+
+  // Past its max height the field follows what is being written. Only with the caret at the end (or while
+  // dictating): an edit higher up stays where it is.
+  React.useLayoutEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    if (active || el.selectionEnd === el.value.length) el.scrollTop = el.scrollHeight;
+    if (overlay.current) overlay.current.scrollTop = el.scrollTop;
+  }, [shown, active, expanded]);
+  // An uncontrolled field has no `value` to watch: its own input event does the same.
+  const follow = (el: HTMLTextAreaElement) => {
+    if (el.selectionEnd === el.value.length) el.scrollTop = el.scrollHeight;
+  };
 
   const field = (
     <>
@@ -89,33 +104,47 @@ function ChatInput({ className, ref, send, left, chip, suggestion, onAccept, onF
         }}
         // While dictating the field shows typed text + provisional text (the overlay below paints the
         // provisional part grey); the caller's value is untouched until the final text is committed.
-        value={active ? current + ghost : props.value}
+        value={shown}
+        onInput={(e) => {
+          follow(e.currentTarget);
+          props.onInput?.(e);
+        }}
+        // The painted text below follows the transparent one the finger scrolls.
+        onScroll={(e) => {
+          if (overlay.current) overlay.current.scrollTop = e.currentTarget.scrollTop;
+          props.onScroll?.(e);
+        }}
         readOnly={active || props.readOnly}
       />
       {active && (
-        <div aria-hidden className={cn(FIELD, pad, "pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words border-transparent bg-transparent shadow-none ring-0", className)}>
+        <div ref={overlay} aria-hidden className={cn(FIELD, pad, "pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words border-transparent bg-transparent shadow-none ring-0", className)}>
           <span className="text-foreground">{current}</span>
           <span className="text-muted-foreground">{ghost}</span>
         </div>
       )}
     </>
   );
+  const listening = dictation.state === "recording";
   const mic = dictation.available && (
     <button
       type="button"
       onClick={dictation.toggle}
       disabled={dictation.state === "finalizing" || props.disabled}
-      aria-label={t(dictation.state === "recording" ? "dictation.stop" : "dictation.start")}
-      aria-pressed={dictation.state === "recording"}
+      aria-label={t(listening ? "dictation.stop" : "dictation.start")}
+      aria-pressed={listening}
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent disabled:opacity-50",
-        pill ? "relative size-11 bg-muted" : "absolute right-1.5 bottom-1.5 size-8",
-        dictation.state === "recording" && "bg-primary/15 text-primary",
+        "flex shrink-0 items-center justify-center gap-1.5 rounded-full text-foreground hover:bg-accent disabled:opacity-50",
+        pill ? "relative h-11 min-w-11 bg-muted" : "absolute right-1.5 bottom-1.5 size-8",
+        // Listening: a solid colour, unmistakable at a glance — and still not a stop button.
+        listening && "bg-status-working text-background hover:bg-status-working",
+        listening && pill && "px-3.5",
       )}
     >
-      {/* Listening: a soft ring pulses round the mic; still, but there, under reduced motion. */}
-      {dictation.state === "recording" && <span aria-hidden data-slot="mic-pulse" className="pointer-events-none absolute inset-0 rounded-full border-2 border-primary/60 motion-safe:animate-pulse" />}
-      {dictation.state === "finalizing" ? <Loader2 className="size-4 animate-spin" /> : <Mic className="size-4" />}
+      {/* A ring pulses just outside the fill; still, but there, under reduced motion. */}
+      {listening && <span aria-hidden data-slot="mic-pulse" className="pointer-events-none absolute -inset-1 rounded-full border-2 border-status-working motion-safe:animate-pulse" />}
+      {dictation.state === "finalizing" ? <Loader2 className="size-5 animate-spin" /> : <Mic className="size-5" strokeWidth={2.25} />}
+      {/* Only the pill has room for a word; the bare field's mic sits over its text. */}
+      {listening && pill && <span className="text-sm font-semibold whitespace-nowrap">{t("dictation.listening")}</span>}
     </button>
   );
 

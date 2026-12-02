@@ -12,6 +12,7 @@ export const common = defineMessages({
     fr: { one: "Voir {count} autre", other: "Voir les {count} autres" },
   },
   "dictation.start": { en: "Dictate", fr: "Dicter" },
+  "dictation.listening": { en: "Listening", fr: "J'écoute" },
   "dictation.fallback": { en: "OpenAI dictation failed — using the local engine", fr: "Dictée OpenAI en échec — moteur local" },
   "speak.start": { en: "Read aloud", fr: "Lire à voix haute" },
   "speak.stop": { en: "Stop reading", fr: "Arrêter la lecture" },

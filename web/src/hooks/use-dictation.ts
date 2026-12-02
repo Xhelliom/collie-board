@@ -172,9 +172,11 @@ export function useDictation(onFinal: (text: string) => void) {
     }, engines.openai ? STREAM_TICK_MS : TICK_MS);
     setPartial("");
     setState("recording");
+    navigator.vibrate?.(30); // felt only once the mic really records
     stopRef.current = () => {
       stopRef.current = null;
       recording = false;
+      navigator.vibrate?.(12);
       clearInterval(timer);
       stream.getTracks().forEach((t) => t.stop());
       node.disconnect();
