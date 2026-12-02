@@ -66,4 +66,24 @@ describe("AppHeader — the contextual toolbar", () => {
     expect(screen.queryByText("Pane")).toBeNull();
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
+
+  // One « ⋯ », after the bell: the screen's rows join « Aide » in it instead of adding a second button.
+  it.each([
+    ["a bare screen", <AppHeader title="Home" />],
+    ["a screen with rows", <AppHeader title="PR" menu={<button type="button" role="menuitem">GitHub</button>} />],
+  ])("has a single « ⋯ » holding « Aide » on %s", async (_name, header) => {
+    const { container } = renderHeader(header);
+    expect(container.querySelectorAll("header .lucide-ellipsis, header .lucide-ellipsis-vertical")).toHaveLength(1);
+    const buttons = screen.getAllByRole("button");
+    const more = buttons[buttons.length - 1]!;
+    expect(more.getAttribute("aria-haspopup")).toBe("menu");
+    await userEvent.click(more);
+    expect(screen.getByRole("menuitem", { name: /^(aide|help)$/i })).toBeTruthy();
+  });
+
+  it("lets a screen's own « ⋯ » take the default one's place", () => {
+    const { container } = renderHeader(<AppHeader title="Card" more={<button type="button">⋯</button>} />);
+    expect(screen.queryByRole("button", { name: /plus d'actions|more actions/i })).toBeNull();
+    expect(container.querySelector("header .lucide-ellipsis")).toBeNull();
+  });
 });

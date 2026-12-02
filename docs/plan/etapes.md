@@ -146,6 +146,26 @@ Un bouton micro dans les champs de saisie : transcription Whisper locale par dé
   - [x] La lecture démarre avant la fin du téléchargement
   - [x] Voix OpenAI active par défaut quand la clé est configurée
 
+### Lot — Dictée · pauses et arrêt auto (planned)
+
+- **Dictée : plus de gros stop rouge, le texte se valide à chaque pause, arrêt auto après un long silence** — backlog
+
+  Retour de l'opérateur après test : le gros bouton stop rouge pendant la dictée est déroutant. Comportement décidé (web/src/hooks/use-dictation.ts, web/src/components/dictation-control.tsx, les deux moteurs local et OpenAI) :
+  
+  1. Pendant l'écoute, plus de gros stop rouge : c'est le bouton micro lui-même qui s'anime (onde ou pulsation discrète, couleur de l'app, respecte prefers-reduced-motion). Un appui dessus arrête. aria-label/aria-pressed à jour.
+  2. Validation à chaque pause : après ~1,5 s sans voix (détection de silence sur le niveau audio côté navigateur ; avec OpenAI, l'événement de fin de segment du serveur), le texte grisé du segment devient du texte normal dans le champ, et le micro CONTINUE d'écouter le segment suivant (ajouté à la suite).
+  3. Arrêt automatique après ~8 s de silence continu (le micro se coupe, le dernier gris est validé).
+  4. Les deux délais réglables dans Réglages → Dictée (« Valider après une pause de… », « Arrêter après un silence de… »), défauts 1,5 s et 8 s.
+  5. Rien n'est jamais envoyé tout seul.
+  
+  Tests Vitest pour la logique pause/arrêt (horloge et niveau audio simulés). Recette 3-4 étapes sur téléphone.
+
+  - [ ] Plus de gros stop rouge : le micro s anime et un appui l arrête
+  - [ ] Après une courte pause le gris devient normal et l écoute continue
+  - [ ] Arrêt automatique après un long silence
+  - [ ] Délais réglables dans Réglages → Dictée
+  - [ ] Marche avec le moteur local et OpenAI, tests verts
+
 ## Phase 64 — Prise en main
 
 Un nouvel utilisateur peut demander à un agent comment utiliser Collie Board et obtenir une réponse juste.
@@ -181,16 +201,16 @@ Un nouvel utilisateur peut demander à un agent comment utiliser Collie Board et
   - [x] Dictée et lecture couvertes (installation whisper.cpp, téléchargement manuel du modèle, clé OpenAI restreinte)
   - [x] Tests verts
 
-### Lot — Correctif · un seul menu en-tête (planned)
+### Lot — Correctif · un seul menu en-tête (launched)
 
-- **En-tête : un seul menu ⋯ (l Aide a ajouté un second bouton)** — backlog
+- **En-tête : un seul menu ⋯ (l Aide a ajouté un second bouton)** — done
 
   Bug visible (capture deux-menus.png en livrable) : depuis l'agent Aide (web/src/components/help-control.tsx, PR #589), l'en-tête montre DEUX boutons « ⋯ » côte à côte, de part et d'autre de la cloche. L'entrée « Aide » devait être une ligne du menu « ⋯ » existant de l'en-tête (web/src/components/app-header.tsx / action-sheet-rows.tsx), pas un second bouton. Fusionner : un seul « ⋯ », à droite de la cloche, qui contient Aide plus tout ce qu'il contenait. Aucune action perdue. Vérifier sur toutes les pages qui ont cet en-tête (Projet, Cartes, Accueil, Agents, vue d'un agent). Test Vitest qui compte un seul bouton « ⋯ » dans l'en-tête.
 
-  - [ ] Un seul bouton ⋯ dans l en-tête, sur toutes les pages
-  - [ ] Aide est une ligne de ce menu
-  - [ ] Rien d autre ne disparaît du menu
-  - [ ] Test qui garde un seul ⋯
+  - [x] Un seul bouton ⋯ dans l en-tête, sur toutes les pages
+  - [x] Aide est une ligne de ce menu
+  - [x] Rien d autre ne disparaît du menu
+  - [x] Test qui garde un seul ⋯
 
 ## Phase 65 — Zone de saisie façon Claude
 

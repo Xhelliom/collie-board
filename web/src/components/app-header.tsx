@@ -31,6 +31,11 @@ interface AppHeaderProps {
   rightLead?: ReactNode;
   /** Right-cluster trailing items — typically the screen's primary action. */
   rightTrail?: ReactNode;
+  /** The screen's own rows in the header's one « ⋯ », above « Aide ». */
+  menu?: ReactNode;
+  menuLabel?: string;
+  /** A screen whose « ⋯ » is more than rows (a sheet) brings its own trigger — with « Aide » in it. */
+  more?: ReactNode;
   /** False: the machine switcher is not in the header on a phone (the page carries it in its own « ⋯ »). */
   machineOnPhone?: boolean;
   /** Full-width takeover of the row (the pane's find bar). Still lives inside this one shell so the
@@ -53,6 +58,9 @@ export function AppHeader({
   children,
   rightLead,
   rightTrail,
+  menu,
+  menuLabel,
+  more,
   machineOnPhone = true,
   override,
   className,
@@ -98,12 +106,10 @@ export function AppHeader({
                 <MachineSwitcher />
               </span>
             )}
-            {/* The bell closes the right cluster on every screen. In a right-aligned row the anchored
-                slot is the LAST one, and the bell is the only control present everywhere — so it gets
-                it, and the screen's own controls (which change from screen to screen anyway) shift
-                instead of pushing the bell around. */}
+            {/* The bell then the one « ⋯ » close the right cluster on every screen: both are always
+                there, so the screen's own controls shift instead of pushing them around. */}
             <NotificationBell />
-            <HelpMenu />
+            {more ?? <HelpMenu label={menuLabel}>{menu}</HelpMenu>}
           </div>
         </>
       )}

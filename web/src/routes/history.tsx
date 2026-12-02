@@ -2,7 +2,8 @@ import { useT } from "@/i18n";
 import { useBack } from "@/hooks/use-back";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLoaderData, useNavigate, useParams, useRouteLoaderData } from "react-router";
-import { ArrowUpToLine, ChevronDown, ChevronUp, EllipsisVertical, FileCode2, Images, Loader2, ScrollText, Search, X } from "lucide-react";
+import { ArrowUpToLine, ChevronDown, ChevronUp, EllipsisVertical, FileCode2, Images, Loader2, ScrollText, Search, X, CircleHelp } from "lucide-react";
+import { useHelp } from "@/components/help-control";
 
 import { AppHeader } from "@/components/app-header";
 import { ChatMessageList, type ChatMessageListHandle } from "@/components/ui/chat/chat-message-list";
@@ -75,6 +76,7 @@ export function HistoryRoute() {
   const allRendered = renderCount >= entries.length;
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const help = useHelp();
   const [findOpen, setFindOpen] = useState(false);
   const [query, setQuery] = useState("");
   // Index into `entries` (not `shown`) of the turn a find/jump landed on; -1 = nowhere yet.
@@ -210,21 +212,14 @@ export function HistoryRoute() {
             />
           ) : undefined
         }
+        // Images, artifacts and « Aide » are occasional: folded into the one « ⋯ » so the title keeps its room.
+        more={
+          <button type="button" onClick={() => setMenuOpen(true)} aria-label={t("history.more")} className={HEADER_BTN}>
+            <EllipsisVertical className="size-4" />
+          </button>
+        }
         rightLead={
           <>
-            {/* Images and artifacts are occasional: folded into one "⋯" so the title keeps its room
-                at 390 px. Hidden when neither applies (most sessions). Artifacts are card-backed panes
-                only: the artifact reader is confined to the CARD's worktree. */}
-            {(sessionImages.length > 0 || agent?.cardId) && (
-              <button
-                type="button"
-                onClick={() => setMenuOpen(true)}
-                aria-label={t("history.more")}
-                className={HEADER_BTN}
-              >
-                <EllipsisVertical className="size-4" />
-              </button>
-            )}
             {/* A PWA has no browser find, so the view has to provide its own. */}
             <button
               type="button"
@@ -285,8 +280,17 @@ export function HistoryRoute() {
               }}
             />
           )}
+          <ActionRow
+            icon={<CircleHelp className="size-4 shrink-0 text-muted-foreground" />}
+            label={help.label}
+            onClick={() => {
+              setMenuOpen(false);
+              help.open();
+            }}
+          />
         </div>
       </BottomSheet>
+      {help.sheet}
 
       <div className="relative min-h-0 min-w-0 flex-1">
         <ChatMessageList ref={listRef} className="px-3 py-3">
