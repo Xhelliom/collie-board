@@ -50,6 +50,13 @@ beforeEach(() => {
 });
 
 describe("GPT-Live session", () => {
+  it("opens the call with the chosen voice", async () => {
+    writeFileSync(keyFile, JSON.stringify({ key: "sk-test-12345", liveVoice: "brise" }));
+    let sent: any;
+    globalThis.fetch = (async (_: unknown, init: RequestInit) => ((sent = JSON.parse(String(init.body))), new Response("{}", { status: 500 }))) as never;
+    await call("/api/voice/session", { repo, sdp: "v=0" });
+    expect(sent.session.audio.output.voice).toBe("brise");
+  });
   it("builds a French, client-delegated gpt-live-1.1 session around the browser's offer", () => {
     const b = liveSessionBody("/g/app", "v=0 offer");
     expect(b.session).toMatchObject({ model: "gpt-live-1.1", audio: { output: { voice: "marin" } }, delegation: { type: "client" }, wake_policy: { type: "speech" }, idle_timeout_s: 20 });
