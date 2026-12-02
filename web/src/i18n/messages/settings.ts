@@ -140,6 +140,8 @@ export const settings = defineMessages({
     en: "Words appear as you speak. Spends your OpenAI quota; falls back to the local engine on failure.",
     fr: "Les mots apparaissent pendant que vous parlez. Consomme votre quota OpenAI ; repli sur le moteur local en cas d'échec.",
   },
+  "settings.dictation.liveCap": { en: "Live call cap (minutes per day)", fr: "Plafond d'appel en direct (minutes par jour)" },
+  "settings.dictation.liveCapHint": { en: "Past it, no call opens and the one in progress hangs up.", fr: "Au-delà, aucun appel ne s'ouvre et celui en cours est raccroché." },
   "settings.dictation.keyLabel": { en: "OpenAI key", fr: "Clé OpenAI" },
   "settings.dictation.keyConfigured": { en: "configured — paste to replace", fr: "configurée — collez pour remplacer" },
   "settings.dictation.keySave": { en: "Save", fr: "Enregistrer" },

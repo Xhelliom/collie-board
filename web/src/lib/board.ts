@@ -1786,6 +1786,8 @@ export interface ScopeCostData {
   unknownCards: number;
   /** Project only: the orchestrator's own share, already in `tokens`. */
   orchestrator: { known: boolean; tokens: CardCost["tokens"] } | null;
+  /** Project only: its live calls, in seconds and estimated dollars (bridge/voice-calls.ts). */
+  voice: { activeSeconds: number; pausedSeconds: number; usd: number } | null;
   period: "week" | "all";
 }
 export const fetchScopeCost = (scope: { repo: string; runId?: string; phaseId?: string; period: "week" | "all" }, signal?: AbortSignal): Promise<ScopeCostData> =>

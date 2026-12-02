@@ -35,6 +35,7 @@ export function useVoiceCall(): { start: (repo: string) => void; busy: boolean; 
   const [lines, setLines] = useState<Line[]>([]);
   const [live, setLive] = useState(false);
   const [project, setProject] = useState("");
+  const [standby, setStandby] = useState(false);
   // The attempt in flight: `cancelled` hangs up a connection that resolves after a hang-up or an unmount.
   const current = useRef<{ cancelled: boolean; call?: LiveCall } | null>(null);
 
@@ -53,17 +54,20 @@ export function useVoiceCall(): { start: (repo: string) => void; busy: boolean; 
     current.current = attempt;
     setLines([]);
     setLive(false);
+    setStandby(false);
     setProject(repo.split(/[\\/]/).filter(Boolean).at(-1) ?? repo);
     setCall("connecting");
     startLiveCall(repo, {
       onLive: () => setLive(true),
+      onStandby: setStandby,
       // Deltas of one speaker grow the last line; a change of speaker starts a new one.
       onLine: (who, delta) => setLines((ls) => (ls.at(-1)?.who === who ? [...ls.slice(0, -1), { who, text: ls.at(-1)!.text + delta }] : [...ls, { who, text: delta.trimStart() }]).slice(-8)),
-      onEnd: (error) => {
+      onEnd: (error, notice) => {
         if (current.current === attempt) current.current = null;
         if (attempt.cancelled) return; // hung up by us: the view is already gone
         setCall(null);
         if (error) toast.error(tr("pane.voice.failed", { error }));
+        else if (notice) toast.info(notice); // why the bridge hung up (cap, standby)
       },
     }).then(
       (c) => {
@@ -84,7 +88,7 @@ export function useVoiceCall(): { start: (repo: string) => void; busy: boolean; 
   };
 
   const view =
-    call !== null && createPortal(<CallView call={call === "connecting" ? null : call} live={live} lines={lines} project={project} onHangUp={hangUp} />, document.body);
+    call !== null && createPortal(<CallView call={call === "connecting" ? null : call} live={live} standby={standby} lines={lines} project={project} onHangUp={hangUp} />, document.body);
   return { start, busy: call !== null, view };
 }
 
@@ -101,14 +105,14 @@ export function VoiceCallButton({ onClick, disabled }: { onClick: () => void; di
 // The wave's five bars, tallest in the middle — the AudioLines glyph, alive.
 const BAR_WEIGHTS = [0.45, 0.75, 1, 0.75, 0.45];
 
-function CallView({ call, live, lines, project, onHangUp }: { call: LiveCall | null; live: boolean; lines: Line[]; project: string; onHangUp: () => void }) {
+function CallView({ call, live, standby, lines, project, onHangUp }: { call: LiveCall | null; live: boolean; standby: boolean; lines: Line[]; project: string; onHangUp: () => void }) {
   const tr = useT();
   const wave = useWave(call);
   return (
     <div role="dialog" aria-modal="true" aria-label={tr("pane.voice.title", { project })} className="fixed inset-0 z-50 flex flex-col bg-background px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
       <p className="text-center text-sm text-muted-foreground">{tr("pane.voice.title", { project })}</p>
       <p className="mt-1 text-center text-xs text-muted-foreground/70" aria-live="polite">
-        {live ? tr("pane.voice.hint") : tr("pane.voice.connecting")}
+        {!live ? tr("pane.voice.connecting") : standby ? tr("pane.voice.standby") : tr("pane.voice.hint")}
       </p>
 
       <div ref={wave} data-who="you" className="group flex flex-1 items-center justify-center gap-3" style={{ ["--lvl" as string]: 0 }} aria-hidden>

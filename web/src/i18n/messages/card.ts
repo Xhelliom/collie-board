@@ -272,6 +272,8 @@ export const card = defineMessages({  // the card's journal (components/card-jou
   "cost.unknown": { en: "unknown", fr: "inconnu" },
   "cost.tokens": { en: "{n} tokens", fr: "{n} tokens" },
   "cost.partial": { en: "partial, {counted}/{sessions} sessions", fr: "partiel, {counted}/{sessions} sessions" },
+  "cost.voice": { en: "Voice {min} min · ~${usd}", fr: "Voix {min} min · ~{usd} $" },
+  "cost.voiceSplit": { en: "{active} active, {standby} standby", fr: "{active} actives, {standby} en veille" },
   "cost.unknownCards": { en: { one: "+ {count} unknown card", other: "+ {count} unknown cards" }, fr: { one: "+ {count} carte inconnue", other: "+ {count} cartes inconnues" } },
   "cost.orchestrator": { en: "of which orchestrator", fr: "dont orchestrateur" },
   "cost.week": { en: "This week", fr: "Cette semaine" },

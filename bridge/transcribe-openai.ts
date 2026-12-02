@@ -6,6 +6,7 @@
 import { chmod, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PANE_HEADER, type BoardContext } from "./board-routes.ts";
+import { DEFAULT_CAP_MIN } from "./voice-calls.ts";
 
 type Ctx = Pick<BoardContext, "guard" | "json" | "text" | "cfg">;
 const URL_ = "wss://api.openai.com/v1/realtime?intent=transcription";
@@ -19,6 +20,8 @@ interface Settings {
   enabled?: boolean;
   key?: string;
   voice?: string;
+  /** Minutes of live call allowed per day (voice-calls.ts). */
+  liveCapMin?: number;
 }
 const file = (ctx: Ctx) => join(ctx.cfg.stateDir, "openai-dictation.json");
 async function load(ctx: Ctx): Promise<Settings> {
@@ -38,11 +41,12 @@ const keyOf = (s: Settings) => s.key || process.env.OPENAI_API_KEY || "";
 /** The key for the other OpenAI relays (bridge/speech.ts) — same store, same write-only rule. */
 export const openAiSpeech = async (ctx: Ctx) => {
   const s = await load(ctx);
-  return { key: keyOf(s), enabled: !!s.enabled, voice: voiceOf(s) };
+  return { key: keyOf(s), enabled: !!s.enabled, voice: voiceOf(s), liveCapMin: capOf(s) };
 };
 const voiceOf = (s: Settings) => (VOICES.includes(s.voice ?? "") ? s.voice! : VOICES[0]!);
+const capOf = (s: Settings) => s.liveCapMin ?? DEFAULT_CAP_MIN;
 // Booleans only about the key: whether one exists, never what it is.
-const view = (s: Settings) => ({ enabled: !!s.enabled, keyConfigured: !!keyOf(s), ready: !!s.enabled && !!keyOf(s), voice: voiceOf(s), voices: VOICES });
+const view = (s: Settings) => ({ enabled: !!s.enabled, keyConfigured: !!keyOf(s), ready: !!s.enabled && !!keyOf(s), voice: voiceOf(s), voices: VOICES, liveCapMin: capOf(s) });
 
 interface Session {
   ws: WebSocket;
@@ -125,7 +129,7 @@ export async function handleOpenAiRoute(pathname: string, req: Request, ctx: Ctx
     const denied = ctx.guard("write");
     if (denied) return denied;
     if (req.headers.get(PANE_HEADER)?.trim()) return ctx.text("the OpenAI dictation key is the operator's setting — an agent pane may not change it", 403);
-    const body = (await req.json().catch(() => ({}))) as { enabled?: unknown; key?: unknown; voice?: unknown };
+    const body = (await req.json().catch(() => ({}))) as { enabled?: unknown; key?: unknown; voice?: unknown; liveCapMin?: unknown };
     const s = await load(ctx);
     if (typeof body.enabled === "boolean") s.enabled = body.enabled;
     if (body.key === null || body.key === "") delete s.key;
@@ -136,6 +140,11 @@ export async function handleOpenAiRoute(pathname: string, req: Request, ctx: Ctx
     if (body.voice !== undefined) {
       if (typeof body.voice !== "string" || !VOICES.includes(body.voice)) return ctx.text("bad voice", 400);
       s.voice = body.voice;
+    }
+    if (body.liveCapMin !== undefined) {
+      const n = body.liveCapMin;
+      if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n > 1440) return ctx.text("bad liveCapMin", 400);
+      s.liveCapMin = n;
     }
     await save(ctx, s);
     return ctx.json(view(s));

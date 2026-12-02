@@ -20,7 +20,9 @@ export interface LiveCall {
 interface Handlers {
   onLine: (who: Speaker, delta: string) => void;
   onLive: () => void;
-  onEnd: (error?: string) => void;
+  onStandby: (standby: boolean) => void;
+  /** `notice`: why the bridge ended the call. */
+  onEnd: (error?: string, notice?: string) => void;
 }
 
 // shortcut: the delegation event may land before the last words of the request are transcribed; wait a
@@ -45,10 +47,12 @@ export async function startLiveCall(repo: string, h: Handlers): Promise<LiveCall
   let heard = ""; // what the user said since the last delegation
   let delegation: string | null = null;
   let stopPull = () => {};
+  let call = ""; // the bridge's handle on this session
+  const replies = (after?: number) => `/api/voice/replies?repo=${encodeURIComponent(repo)}&call=${encodeURIComponent(call)}${after === undefined ? "" : `&after=${after}`}`;
   const send = (type: string, content: string) => {
     if (dc.readyState === "open") dc.send(JSON.stringify({ type, event_id: crypto.randomUUID(), delegation_id: delegation, content }));
   };
-  const hangUp = (error?: string) => {
+  const hangUp = (error?: string, notice?: string) => {
     if (ended) return;
     ended = true;
     stopPull();
@@ -58,7 +62,9 @@ export async function startLiveCall(repo: string, h: Handlers): Promise<LiveCall
     pc.close();
     for (const t of mic.getTracks()) t.stop();
     audio.srcObject = null;
-    h.onEnd(error);
+    // The bridge counts the call: tell it now rather than leave it to find the line dead.
+    if (call) void apiRequest("/api/voice/hangup", { method: "POST", body: JSON.stringify({ call }) }).catch(() => {});
+    h.onEnd(error, notice);
   };
 
   dc.onmessage = (e) => {
@@ -69,6 +75,7 @@ export async function startLiveCall(repo: string, h: Handlers): Promise<LiveCall
       return;
     }
     if (ev.type === "session.started") h.onLive();
+    else if (ev.type === "session.paused" || ev.type === "session.resumed") h.onStandby(ev.type === "session.paused");
     else if (ev.type === "session.input_transcript.delta" && ev.delta) {
       heard += ev.delta;
       h.onLine("you", ev.delta);
@@ -83,7 +90,10 @@ export async function startLiveCall(repo: string, h: Handlers): Promise<LiveCall
           send("session.commentary.append", `Je n'ai pas pu transmettre la question à l'orchestrateur (${err instanceof Error ? err.message : "erreur"}).`),
         );
       }, SETTLE_MS);
-    } else if (ev.type === "session.closed") hangUp();
+    } else if (ev.type === "session.closed")
+      void apiRequest<{ ended?: string }>(replies())
+        .catch(() => null)
+        .then((r) => hangUp(undefined, r?.ended));
     else if (ev.type === "error") console.warn("[voice] GPT-Live", ev.error?.message);
   };
   pc.onconnectionstatechange = () => {
@@ -93,19 +103,22 @@ export async function startLiveCall(repo: string, h: Handlers): Promise<LiveCall
   try {
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    const { sdp } = await apiRequest<{ sdp: string }>("/api/voice/session", { method: "POST", body: JSON.stringify({ repo, sdp: offer.sdp }) }, 25_000);
+    const { sdp, call: id } = await apiRequest<{ sdp: string; call: string }>("/api/voice/session", { method: "POST", body: JSON.stringify({ repo, sdp: offer.sdp }) }, 25_000);
+    call = id;
+    // Hung up while the bridge was opening the session: it still has to be told.
+    if (ended) void apiRequest("/api/voice/hangup", { method: "POST", body: JSON.stringify({ call }) }).catch(() => {});
     await pc.setRemoteDescription({ type: "answer", sdp });
     // The orchestrator's answers since the call began, on each poll tick.
-    const url = (after?: number) => `/api/voice/replies?repo=${encodeURIComponent(repo)}${after === undefined ? "" : `&after=${after}`}`;
-    let cursor = (await apiRequest<{ cursor: number }>(url())).cursor;
+    let cursor = (await apiRequest<{ cursor: number }>(replies())).cursor;
     stopPull = addTickPull(async () => {
-      const r = await apiRequest<{ cursor: number; replies: { say: string; thinking: string }[] }>(url(cursor)).catch(() => null);
+      const r = await apiRequest<{ cursor: number; replies: { say: string; thinking: string }[]; ended?: string }>(replies(cursor)).catch(() => null);
       if (!r || ended) return undefined;
       cursor = r.cursor;
       for (const { say, thinking } of r.replies) {
         if (thinking) send("session.thinking.append", thinking);
         send("session.commentary.append", say);
       }
+      if (r.ended) hangUp(undefined, r.ended);
       return undefined;
     });
   } catch (err) {

@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { orchestratorLabel } from "./orchestrator.ts";
+import { BoardDb } from "./db.ts";
+import { VoiceCalls, voiceCost } from "./voice-calls.ts";
 import { handleVoiceRoute, liveSessionBody } from "./voice-live.ts";
 
 const state = mkdtempSync(join(tmpdir(), "voice-"));
@@ -11,7 +13,20 @@ mkdirSync(join(repo, ".git"), { recursive: true });
 const orch = { paneId: "p-orch", cwd: repo, workspaceId: "w1", workspaceLabel: orchestratorLabel(repo) };
 let agents: object[] = [orch];
 const typed: [string, string][] = [];
+const db = new BoardDb(":memory:");
+let sideband = "";
+const calls = new VoiceCalls({
+  now: Date.now,
+  after: () => () => {},
+  connect: (url) => {
+    sideband = url;
+    const sock = { send: () => {}, close: () => {}, onopen: null as null | (() => void), onmessage: null, onerror: null, onclose: null };
+    queueMicrotask(() => sock.onopen?.());
+    return sock;
+  },
+});
 const ctx = {
+  db,
   guard: () => null,
   cfg: { stateDir: state },
   engine: { current: () => ({ bridge: "connected", agents, shellPanes: [] }) },
@@ -21,7 +36,7 @@ const ctx = {
 } as never;
 const send = async (_: unknown, pane: string, text: string) => (typed.push([pane, text]), true);
 const call = (path: string, body: object | null, headers: Record<string, string> = {}) =>
-  handleVoiceRoute(path.split("?")[0]!, new Request(`http://x${path}`, body ? { method: "POST", body: JSON.stringify(body), headers } : { headers }), ctx, send);
+  handleVoiceRoute(path.split("?")[0]!, new Request(`http://x${path}`, body ? { method: "POST", body: JSON.stringify(body), headers } : { headers }), ctx, send, calls);
 const keyFile = join(state, "openai-dictation.json");
 const realFetch = globalThis.fetch;
 afterAll(() => {
@@ -37,7 +52,7 @@ beforeEach(() => {
 describe("GPT-Live session", () => {
   it("builds a French, client-delegated gpt-live-1.1 session around the browser's offer", () => {
     const b = liveSessionBody("/g/app", "v=0 offer");
-    expect(b.session).toMatchObject({ model: "gpt-live-1.1", audio: { output: { voice: "marin" } }, delegation: { type: "client" } });
+    expect(b.session).toMatchObject({ model: "gpt-live-1.1", audio: { output: { voice: "marin" } }, delegation: { type: "client" }, wake_policy: { type: "speech" }, idle_timeout_s: 20 });
     expect(b.session.instructions).toContain("orchestrateur de app");
     expect(b.session.instructions).toContain("délègue");
     expect(b.transport).toEqual({ type: "webrtc", sdp: "v=0 offer" });
@@ -52,7 +67,8 @@ describe("GPT-Live session", () => {
     const r = (await call("/api/voice/session", { repo, sdp: "v=0 offer" }))!;
     expect(r.status).toBe(200);
     const text = await r.text();
-    expect(JSON.parse(text)).toEqual({ sdp: "v=0 answer" });
+    expect(JSON.parse(text)).toEqual({ sdp: "v=0 answer", call: "live_1" });
+    expect(sideband).toBe("wss://api.openai.com/v1/live/sessions/live_1/attach");
     expect(text).not.toContain("sk-test");
     expect(seen!.url).toBe("https://api.openai.com/v1/live/sessions");
     expect(seen!.auth).toBe("Bearer sk-test-12345");
@@ -67,6 +83,18 @@ describe("GPT-Live session", () => {
     if (prev) process.env.OPENAI_API_KEY = prev;
     expect(r.status).toBe(503);
     expect(await r.text()).toContain("clé OpenAI");
+  });
+
+  it("refuses a call once the day's minutes are spent, without calling OpenAI", async () => {
+    writeFileSync(keyFile, JSON.stringify({ key: "sk-test-12345", liveCapMin: 1 }));
+    db.recordEvent(`repo:${repo}`, "voice.call", { activeSeconds: 40, pausedSeconds: 20 });
+    let hit = false;
+    globalThis.fetch = (async () => ((hit = true), new Response("", { status: 500 }))) as never;
+    const r = (await call("/api/voice/session", { repo, sdp: "v=0" }))!;
+    expect(r.status).toBe(429);
+    expect(await r.text()).toContain("Plafond de 1 min");
+    expect(hit).toBe(false);
+    expect(voiceCost(db, repo, 0)).not.toBeNull();
   });
 });
 

@@ -5,6 +5,7 @@
 
 import type { BoardContext } from "./board-routes.ts";
 import { foldCost, type CostSum, type CostTracker } from "./cost.ts";
+import { voiceCost } from "./voice-calls.ts";
 
 const WEEK_MS = 7 * 24 * 3600_000;
 
@@ -25,8 +26,9 @@ export function handleCostSumRoute(
   if (period !== "week" && period !== "all") return ctx.text("period must be week or all", 400);
   const cards = ctx.db.listCards({ includeArchived: true }).filter((c) => c.repoPath === repo && (runId ? c.runId === runId : phaseId ? c.phaseId === phaseId : true));
   const since = period === "week" ? Date.now() - WEEK_MS : 0;
+  const voice = !runId && !phaseId ? voiceCost(ctx.db, repo, since) : null; // a call belongs to the project
   const sum: CostSum | undefined = ctx.cost?.forCards(cards.map((c) => c.id), since);
-  if (!sum) return ctx.json({ known: false, tokens: null, byModel: [], cards: cards.length, unknownCards: cards.length, orchestrator: null, period });
+  if (!sum) return ctx.json({ known: false, tokens: null, byModel: [], cards: cards.length, unknownCards: cards.length, orchestrator: null, voice, period });
   const orch = !runId && !phaseId && period === "all" ? ctx.cost!.forOrchestrator(repo) : null;
   const parts = [sum.known ? sum.byModel : null, orch?.known ? orch.byModel : null].filter((p) => p);
   const total = foldCost(parts, true);
@@ -37,6 +39,7 @@ export function handleCostSumRoute(
     cards: sum.cards,
     unknownCards: sum.unknownCards,
     orchestrator: orch && { known: orch.known, tokens: orch.tokens },
+    voice,
     period,
   });
 }

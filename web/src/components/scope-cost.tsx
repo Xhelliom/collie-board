@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { formatTokens } from "@/components/card-cost";
-import { useT } from "@/i18n";
+import { getLocale, useT } from "@/i18n";
 import { fetchScopeCost, type ScopeCostData } from "@/lib/board";
 import { cn } from "@/lib/utils";
 
@@ -21,11 +21,15 @@ export function ScopeCost({ repo, runId, phaseId, className }: { repo: string; r
     fetchScopeCost({ repo, period, ...(runId && { runId }), ...(phaseId && { phaseId }) }, ctl.signal).then(setData, () => {});
     return () => ctl.abort();
   }, [repo, runId, phaseId, period]);
-  if (!data || data.cards === 0) return null; // nothing ever started here: nothing to say
+  // `period === "all"`: an empty week must not take away the switch that leads back.
+  if (!data || (data.cards === 0 && !data.voice && period === "all")) return null; // nothing ever started here: nothing to say
+  const num = (n: number, digits: number) => n.toLocaleString(getLocale(), { maximumFractionDigits: digits });
+  const v = data.voice;
+  const voice = v && t("cost.voice", { min: num((v.activeSeconds + v.pausedSeconds) / 60, 1), usd: num(v.usd, 2) });
   return (
     <details className={cn("text-xs text-muted-foreground", className)} data-testid="scope-cost">
       <summary className="inline-flex min-h-6 cursor-pointer select-none items-center gap-1.5">
-        {data.known && data.tokens ? <span className="tabular-nums">{t("cost.tokens", { n: formatTokens(sum(data.tokens)) })}</span> : <span>{t("cost.unknown")}</span>}
+        {data.cards === 0 && voice ? <span className="tabular-nums">{voice}</span> : data.known && data.tokens ? <span className="tabular-nums">{t("cost.tokens", { n: formatTokens(sum(data.tokens)) })}</span> : <span>{t("cost.unknown")}</span>}
         {data.unknownCards > 0 && data.known && <span>· {t("cost.unknownCards", { count: data.unknownCards })}</span>}
       </summary>
       <div className="mt-1.5 flex flex-col gap-1.5">
@@ -43,6 +47,11 @@ export function ScopeCost({ repo, runId, phaseId, className }: { repo: string; r
           </span>
         ))}
         {data.orchestrator?.known && <span className="tabular-nums">{t("cost.orchestrator")} · {formatTokens(sum(data.orchestrator.tokens))}</span>}
+        {v && (
+          <span className="tabular-nums">
+            {voice} · {t("cost.voiceSplit", { active: num(v.activeSeconds / 60, 1), standby: num(v.pausedSeconds / 60, 1) })}
+          </span>
+        )}
       </div>
     </details>
   );
