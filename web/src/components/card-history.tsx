@@ -78,7 +78,7 @@ export function CardHistory({
       {full && (
         <div className="flex flex-col gap-4 border-t border-border/60 pt-3">
           {more}
-          <CardJournal events={events} onRestore={onRestore} />
+          <CardJournal events={events} repo={card.repoPath} onRestore={onRestore} />
         </div>
       )}
     </Panel>

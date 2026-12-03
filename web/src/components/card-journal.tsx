@@ -10,6 +10,8 @@ import { panePath } from "@/lib/nav";
 import { ROOT_ROUTE_ID, type HomeData } from "@/lib/loaders";
 import { pairPaneId } from "@/lib/peers";
 import { ago as timeAgo } from "@/lib/project-facts";
+import { actorOf } from "@/lib/card-fiche";
+import { personName, useRepoIdentities, type RepoIdentities } from "@/lib/identities";
 import type { BoardEvent } from "@/lib/board";
 
 // The card's journal — and the one place an overwritten spec can be got back.
@@ -39,13 +41,17 @@ interface EditPayload {
 
 export function CardJournal({
   events,
+  repo,
   onRestore,
 }: {
   events: BoardEvent[];
+  /** The card's repo: on a shared one an edit is signed by name, never « You ». */
+  repo?: string | null;
   onRestore: (eventId: number) => Promise<void>;
 }) {
   const t = useT();
   const [all, setAll] = useState(false);
+  const ids = useRepoIdentities(repo);
   if (events.length === 0) return null;
   const rows = foldStatusLoops(events);
   const shown = all ? rows : rows.slice(0, LIMIT);
@@ -58,7 +64,7 @@ export function CardJournal({
               {t("journal.statusLoop", { count: r.loop, a: LOOP[0], b: LOOP[1] })}
             </JournalRow>
           ) : r.type === "card.edited" ? (
-            <EditEntry key={r.id} event={r} onRestore={() => onRestore(r.id)} />
+            <EditEntry key={r.id} event={r} ids={ids} onRestore={() => onRestore(r.id)} />
           ) : (
             <JournalRow key={r.id} ts={r.ts} icon={<EventIcon type={r.type} />}>
               {describeEvent(r)}
@@ -164,13 +170,24 @@ function EventIcon({ type }: { type: string }) {
  * "you rewrote this" call for different reactions, and that distinction is the whole reason the
  * cause is recorded at all.
  */
-function EditEntry({ event, onRestore }: { event: BoardEvent; onRestore: () => Promise<void> }) {
+function EditEntry({ event, ids, onRestore }: { event: BoardEvent; ids: RepoIdentities | undefined; onRestore: () => Promise<void> }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const payload = (event.payload ?? {}) as EditPayload;
   const replaced = payload.replaced ?? {};
-  const byCopilot = payload.reason === "copilot";
+  // The history's own rule; the card only matters to `card.created`.
+  const who = actorOf(event, { origin: null, originCardId: null, createdBy: null }, !!ids);
+  const byCopilot = who === "copilot";
+  const fields = fieldList(replaced);
+  const sentence =
+    who === "copilot"
+      ? `${t("journal.copilotRewrote")} ${fields}`
+      : who === "you"
+        ? `${t("journal.youEdited")} ${fields}`
+        : who === null
+          ? t("journal.someoneEdited", { fields })
+          : t("journal.whoEdited", { who: typeof who === "string" ? t(`fiche.actor.${who}`) : personName(who.by, ids), fields });
 
   async function restore() {
     setBusy(true);
@@ -192,7 +209,7 @@ function EditEntry({ event, onRestore }: { event: BoardEvent; onRestore: () => P
           {byCopilot ? <Sparkles className="size-3" /> : <User className="size-3" />}
         </span>
         <span className="min-w-0 flex-1 truncate text-foreground">
-          {byCopilot ? t("journal.copilotRewrote") : t("journal.youEdited")} {fieldList(replaced)}
+          {sentence}
         </span>
         <button
           type="button"

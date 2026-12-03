@@ -42,7 +42,11 @@ export function actorOf(e: BoardEvent, card: ActedCard, shared = false): Who {
   if (e.type === "run.merge" || e.type === "run.gate") return "board";
   if (e.type.startsWith("run.")) return "lead";
   if (e.type === "review.created" || e.type.startsWith("copilot.")) return "copilot";
-  if (e.type === "card.edited" && p.reason === "copilot") return "copilot";
+  if (e.type === "card.edited") {
+    if (p.reason === "copilot") return "copilot";
+    // Any other reason than a hand edit or its revert is the board's own write (« folded into the lot »…).
+    if (typeof p.reason === "string" && p.reason !== "edit" && p.reason !== "revert") return "board";
+  }
   if (e.type === "card.released" && p.why !== "operator") return "board";
   if (["card.edited", "card.operator_said", "card.held", "card.released", "card.action_added"].includes(e.type)) {
     const as = p.author?.as;
