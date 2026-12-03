@@ -9,6 +9,16 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.392.2] - 2026-12-03
+
+### Changed
+
+- « Terminaux perdus » ne sonne plus : une ligne en cloche, seulement si un agent a été repris, une fois par terminal même après redémarrage du bridge (bca7967)
+
+### Fixed
+
+- Un appel en direct n’est plus raccroché « après 5 min en veille » alors qu’on parle : toute parole sort de la veille, côté bridge et à l’écran. (7e0fb23)
+
 ## [0.392.1] - 2026-12-03
 
 ### Fixed
