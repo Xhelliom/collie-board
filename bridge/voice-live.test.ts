@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { orchestratorLabel } from "./orchestrator.ts";
 import { BoardDb } from "./db.ts";
 import { VoiceCalls, voiceCost } from "./voice-calls.ts";
-import { handleVoiceRoute, liveSessionBody } from "./voice-live.ts";
+import { handleVoiceRoute, liveSessionBody, vocalLine, voiceFollow } from "./voice-live.ts";
+import { cleanForSpeech } from "./voice-context.ts";
 
 const state = mkdtempSync(join(tmpdir(), "voice-"));
 const repo = join(state, "app");
@@ -31,7 +32,7 @@ const ctx = {
   history: async (pane: string) => ((asked = pane), Response.json({ available: true, entries: history })),
   db,
   guard: () => null,
-  cfg: { stateDir: state },
+  cfg: { stateDir: state, port: 8788 },
   engine: { current: () => ({ bridge: "connected", agents, shellPanes: [] }) },
   herdr: {},
   json: (d: unknown, s = 200) => Response.json(d, { status: s }),
@@ -136,7 +137,7 @@ describe("delegation relay", () => {
   it("types the request into the repo's orchestrator, marked [vocal]", async () => {
     const r = (await call("/api/voice/ask", { repo, text: " où en est le lot ? " }))!;
     expect(r.status).toBe(200);
-    expect(typed).toEqual([["p-orch", "[vocal] où en est le lot ?"]]);
+    expect(typed).toEqual([["p-orch", vocalLine("où en est le lot ?", 8788)]]);
   });
 
   it("says so when the repo has no orchestrator", async () => {
@@ -180,7 +181,7 @@ describe("any agent's view", () => {
 
   it("types the request into that agent's pane, even while it works", async () => {
     expect((await call("/api/voice/ask", { pane: "p-card", text: "où tu en es ?" }))!.status).toBe(200);
-    expect(typed).toEqual([["p-card", "[vocal] où tu en es ?"]]);
+    expect(typed).toEqual([["p-card", vocalLine("où tu en es ?", 8788)]]);
   });
 
   it("types nothing into a gone or blocked agent", async () => {
@@ -195,5 +196,82 @@ describe("any agent's view", () => {
     expect((await call("/api/voice/reply", { say: "Presque fini." }, { "x-collie-pane": "p-card" }))!.status).toBe(200);
     expect(await get("pane=p-card")).toEqual(["Presque fini."]);
     expect(await get(`repo=${encodeURIComponent(repo)}`)).not.toContain("Presque fini.");
+  });
+});
+
+describe("an answer is owed", () => {
+  const worker = (status: string) => ({ paneId: "p-w", cwd: join(state, "w2"), workspaceId: "w3", agent: "claude", status });
+  const snap = () => ({ bridge: "connected", agents }) as never;
+  const heard = async () => ((await (await call("/api/voice/replies?pane=p-w&after=0", null))!.json()) as { replies: { say: string; thinking: string }[] }).replies;
+  const ask = async (text: string) => (await (await call("/api/voice/ask", { pane: "p-w", text }))!.json()) as { waiting?: boolean; say?: string };
+  const answer = (body: object) => call("/api/voice/reply", body, { "x-collie-pane": "p-w" });
+  const wrote = (text: string, at = Date.now() + 1000) => ({ uuid: "u", ts: new Date(at).toISOString(), role: "assistant", parts: [{ kind: "text", text }] });
+  beforeEach(async () => {
+    agents = [worker("working")];
+    writeFileSync(keyFile, "{}");
+    await answer({ say: "ok" });
+  });
+
+  it("types a line that says how to answer, unread by the voice", () => {
+    const line = vocalLine("où en est le lot ?", 9000);
+    expect(line).toStartWith("[vocal] où en est le lot ?");
+    expect(line).toContain('curl -s -X POST "http://127.0.0.1:${COLLIE_BOARD_PORT:-9000}/api/voice/reply"');
+    expect(line).toContain('-H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}"');
+    expect(line).not.toContain("\n");
+    expect(cleanForSpeech(line)).toBe("où en est le lot ?");
+  });
+
+  it("speaks the pane's last message when the turn ends without a reply, once", async () => {
+    expect((await ask("où en est le lot ?")).waiting).toBe(true);
+    const before = (await heard()).length;
+    history = [wrote("Vieux message.", Date.now() - 60_000), wrote("Deux cartes mergées, voir `bridge/x.ts`.")];
+    await voiceFollow(snap());
+    expect(await heard()).toHaveLength(before);
+    agents = [worker("idle")];
+    await voiceFollow(snap());
+    await voiceFollow(snap());
+    const after = (await heard()).slice(before);
+    expect(after).toHaveLength(1);
+    expect(after[0]!.say).toContain("Résume en 1 à 3 phrases");
+    expect(after[0]!.say).toContain("Deux cartes mergées, voir.");
+  });
+
+  it("stays quiet when the route was answered, and keeps owing after progress alone", async () => {
+    await ask("lance le lot");
+    await answer({ thinking: "une carte sur deux" });
+    expect((await ask("et alors ?")).waiting).toBe(true);
+    await answer({ say: "Fini." });
+    const before = (await heard()).length;
+    agents = [worker("done")];
+    history = [wrote("Texte du pane.")];
+    await voiceFollow(snap());
+    expect(await heard()).toHaveLength(before);
+  });
+
+  it("gives up with a word when the finished turn left nothing to read", async () => {
+    await ask("lance le lot");
+    const before = (await heard()).length;
+    await voiceFollow(snap());
+    agents = [worker("idle")];
+    const now = Date.now();
+    await voiceFollow(snap(), now);
+    expect(await heard()).toHaveLength(before);
+    await voiceFollow(snap(), now + 30_000);
+    expect((await heard()).at(-1)!.say).toContain("sans répondre à la voix");
+  });
+
+  for (const said of ["Et alors", "Toujours pas", "Ah t'as planté", "allô ? tu es là ?"])
+    it(`does not send « ${said} » on as a new question`, async () => {
+      await ask("où en est le lot ?");
+      typed.length = 0;
+      expect(await ask(said)).toMatchObject({ waiting: true, say: expect.stringContaining("J'attends") });
+      expect(typed).toEqual([]);
+    });
+
+  it("sends a real question on, and a nudge when nothing is owed", async () => {
+    await ask("et alors, lance aussi le lot 2");
+    await answer({ say: "ok" });
+    await ask("et alors ?");
+    expect(typed).toHaveLength(2);
   });
 });

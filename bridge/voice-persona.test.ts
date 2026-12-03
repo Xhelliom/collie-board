@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BoardDb } from "./db.ts";
 import { orchestratorLabel } from "./orchestrator.ts";
-import { handleVoiceRoute, liveSessionBody } from "./voice-live.ts";
+import { handleVoiceRoute, liveSessionBody, vocalLine } from "./voice-live.ts";
 import { changeVoiceSelf, loadVoiceSelf, MAX_DRAWER, MAX_MEMORY, type VoiceSelf } from "./voice-persona.ts";
 
 const state = mkdtempSync(join(tmpdir(), "persona-"));
@@ -14,7 +14,7 @@ const typed: string[] = [];
 const ctx = {
   db: new BoardDb(":memory:"),
   guard: () => null,
-  cfg: { stateDir: state },
+  cfg: { stateDir: state, port: 8788 },
   engine: { current: () => ({ bridge: "connected", agents: [{ paneId: "p-orch", cwd: repo, workspaceId: "w1", workspaceLabel: orchestratorLabel(repo) }], shellPanes: [] }) },
   herdr: {},
   json: (d: unknown, s = 200) => Response.json(d, { status: s }),
@@ -138,7 +138,7 @@ describe("what the voice writes during a call", () => {
     await ask("où en est le lot ?");
     globalThis.fetch = (async () => new Response("", { status: 500 })) as never;
     await ask("et la carte ?");
-    expect(typed).toEqual(["[vocal] où en est le lot ?", "[vocal] et la carte ?"]);
+    expect(typed).toEqual([vocalLine("où en est le lot ?", 8788), vocalLine("et la carte ?", 8788)]);
   });
 });
 
@@ -220,7 +220,7 @@ describe("hanging up by voice", () => {
     await then("lance le lot");
     expect(await raccroche()).toMatchObject({ say: pending });
     expect(await then("oui")).toMatchObject({ hangup: true });
-    expect(typed).toEqual(["[vocal] lance le lot"]);
+    expect(typed).toEqual([vocalLine("lance le lot", 8788)]);
   });
 
   it("asks again when a request went out after the plain question", async () => {

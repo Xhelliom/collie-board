@@ -68,6 +68,7 @@ import { sweepOrphanDeliverables } from "./deliverables.ts";
 import { sweepWorktrees } from "./worktree-sweep.ts";
 import { Hlc, loadPairId } from "./journal.ts";
 import { JournalSync } from "./journal-sync.ts";
+import { voiceFollow } from "./voice-live.ts";
 
 // How often the registry rescans the filesystem for sessions that appeared/disappeared after boot.
 const SESSION_REFRESH_MS = 15_000;
@@ -318,6 +319,8 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
   if (isPrimary) {
     snapshotRef = () => engine.current();
     engine.onUpdate((snap) => reconcile(board, snap), "reconcile");
+    // A [vocal] turn that ended without answering the voice is spoken from the pane (voice-live.ts).
+    engine.onUpdate((snap) => void voiceFollow(snap).catch(() => {}), "voiceFollow");
     // A turn that ended without the pane ever showing `done` (ADR 0037) — after reconcile, same tick.
     const idleLanding = new IdleLanding(board);
     engine.onUpdate((snap) => idleLanding.update(snap), "idleLanding");

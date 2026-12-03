@@ -87,6 +87,26 @@ describe("appel en veille", () => {
   });
 });
 
+describe("appel qui réfléchit", () => {
+  it("montre « Thinking » en plein écran et en réduit tant que la réponse manque, puis le retire", async () => {
+    vi.mocked(startLiveCall).mockReset().mockResolvedValue({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp: () => {}, setMuted: () => {} });
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", go));
+    const h = vi.mocked(startLiveCall).mock.calls[0]![1];
+    act(() => (h.onLive(), h.onStandby(true), h.onThinking(true)));
+    expect(screen.getByRole("dialog").textContent).toMatch(/Thinking/);
+    expect(screen.getByRole("dialog").textContent).not.toMatch(/On standby/);
+    await user.click(screen.getByRole("button", { name: "Minimize the call" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Thinking");
+    expect(screen.getByRole("button", { name: "Show the call" })).toHaveAttribute("data-thinking");
+    act(() => h.onThinking(false));
+    expect(screen.getByRole("status")).not.toHaveTextContent("Thinking");
+    expect(screen.getByRole("button", { name: "Show the call" })).not.toHaveAttribute("data-thinking");
+    await user.click(screen.getByRole("button", { name: "Hang up" }));
+  });
+});
+
 describe("réglage du plafond d'appel", () => {
   it("montre le plafond et envoie la nouvelle valeur", async () => {
     const posted: unknown[] = [];

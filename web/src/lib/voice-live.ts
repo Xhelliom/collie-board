@@ -24,6 +24,8 @@ interface Handlers {
   onLine: (who: Speaker, delta: string) => void;
   onLive: () => void;
   onStandby: (standby: boolean) => void;
+  /** A request is with the agent and its answer is not back yet. */
+  onThinking: (thinking: boolean) => void;
   /** `notice`: why the bridge ended the call. */
   onEnd: (error?: string, notice?: string) => void;
 }
@@ -34,6 +36,11 @@ const SETTLE_MS = 700;
 /** Silence after which the answer to « Je raccroche ? » is read as whole. */
 const ANSWER_MS = 1500;
 const GOODBYE_MS = 1500;
+/** While an answer is owed, the voice says so: once early, then rarely. */
+const FIRST_WAIT_MS = 8_000;
+const WAIT_AGAIN_MS = 20_000;
+/** Reminders without news before it keeps quiet. */
+const MAX_QUIET = 4;
 
 export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<LiveCall> {
   const to: Record<string, string> = "pane" in target ? { pane: target.pane } : { repo: target.repo };
@@ -76,10 +83,35 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
     h.onStandby(false); // words are proof enough, should session.resumed not come
     h.onLine(who, delta);
   };
+  let owed = false; // the bridge's last word on whether an answer is due
+  let progress = ""; // the agent's latest `thinking`, not yet spoken of
+  let waitTimer: ReturnType<typeof setTimeout> | undefined;
+  const think = (on: boolean) => {
+    if (on === (waitTimer !== undefined)) return;
+    h.onThinking(on);
+    if (!on) {
+      clearTimeout(waitTimer);
+      waitTimer = undefined;
+      return;
+    }
+    progress = "";
+    let quiet = 0;
+    const remind = (ms: number, first: boolean) => {
+      waitTimer = setTimeout(() => {
+        if (first) tell({ say: "Attends, il cherche." });
+        else if (progress) tell({ say: `Il cherche encore. Dis en une phrase où il en est : ${progress.slice(0, 600)}` });
+        else if (quiet++ < MAX_QUIET) tell({ say: "Il cherche toujours." });
+        progress = "";
+        remind(WAIT_AGAIN_MS, false);
+      }, ms);
+    };
+    remind(FIRST_WAIT_MS, true);
+  };
   const hangUp = (error?: string, notice?: string) => {
     if (ended) return;
     ended = true;
     clearTimeout(confirmTimer);
+    think(false);
     stopPull();
     try {
       if (dc.readyState === "open") dc.send(JSON.stringify({ type: "session.close" }));
@@ -93,11 +125,12 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
   };
 
   const ask = (body: { text: string; confirm?: boolean }) =>
-    apiRequest<{ say?: string; thinking?: string; hangup?: boolean; confirm?: boolean }>("/api/voice/ask", { method: "POST", body: JSON.stringify({ ...to, ...body, talk }) }, 25_000);
+    apiRequest<{ say?: string; thinking?: string; hangup?: boolean; confirm?: boolean; waiting?: boolean }>("/api/voice/ask", { method: "POST", body: JSON.stringify({ ...to, ...body, talk }) }, 25_000);
   /** Hang-up accepted: leave the voice time for its goodbye, then end like the cross does. */
   const bye = () => {
     if (leaving) return;
     leaving = true;
+    think(false);
     clearTimeout(confirmTimer);
     tell({ say: "À plus !" });
     setTimeout(() => hangUp(), GOODBYE_MS);
@@ -138,14 +171,21 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
         if (!text || ended || leaving) return;
         clearTimeout(confirmTimer);
         confirm = null;
+        think(true);
         ask({ text }).then(
           (r) => {
             if (r.hangup) return bye();
-            if (leaving) return;
+            if (leaving || ended) return;
+            owed = !!r.waiting;
+            think(owed);
             if (r.confirm) confirm = { spoken: false, words: "" };
             tell(r);
           },
-          (err: unknown) => send("session.commentary.append", `Je n'ai pas pu transmettre la question à l'agent (${err instanceof Error ? err.message : "erreur"}).`),
+          (err: unknown) => {
+            if (ended) return;
+            think(owed);
+            send("session.commentary.append", `Je n'ai pas pu transmettre la question à l'agent (${err instanceof Error ? err.message : "erreur"}).`);
+          },
         );
       }, SETTLE_MS);
     } else if (ev.type === "session.closed")
@@ -172,7 +212,11 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
       const r = await apiRequest<{ cursor: number; replies: { say: string; thinking: string }[]; ended?: string }>(replies(cursor)).catch(() => null);
       if (!r || ended) return undefined;
       cursor = r.cursor;
-      r.replies.forEach(tell);
+      for (const reply of r.replies) {
+        if (reply.say) think((owed = false));
+        else progress = reply.thinking;
+        tell(reply);
+      }
       if (r.ended) hangUp(undefined, r.ended);
       return undefined;
     });
