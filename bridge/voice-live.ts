@@ -36,12 +36,23 @@ const FIRST_TIME =
 const QUESTION = "Je raccroche ?";
 const pendingQuestion = (who: string) => `${who} n'a pas encore répondu, je raccroche quand même ? Sa réponse restera dans sa vue.`;
 
-/** Never hang up unasked: the voice's turn before the operator's last one must be the question — the pending one while an answer is due. */
-function confirmed(talk: string, pending: boolean): boolean {
-  const turns = talk.split(/\n(?=(?:Opérateur|Voix) : )/);
-  const yes = turns.findLastIndex((t) => t.startsWith("Opérateur : "));
-  const asked = turns.slice(0, Math.max(yes, 0)).findLast((t) => t.startsWith("Voix : ")) ?? "";
-  return /je raccroche[^?]*\?/i.test(asked) && (!pending || /pas encore répondu/i.test(asked));
+/** A question the bridge handed back stays open this long. */
+const ASKED_MS = 60_000;
+/** Calls' targets whose operator asked to hang up and owes a yes. The bridge keeps this itself: the voice rewords what it is told, and transcripts are cut and late. */
+const asked = new Map<string, { at: number; pending: boolean }>();
+const YES = /\b(oui|ouais|ouaip|yes|ok|okay|d accord|vas y|c est bon|bien sur|je veux bien|raccroche[rz]?|a plus)\b/g;
+const FILLER = /\b(euh|heu|uh|hum|bah|ben|alors|allez|merci|salut|stp|tu peux)\b/g;
+
+/** Nothing but a yes: one other word — « non », « attends », « pas » — and the call goes on. */
+function isYes(said: string): boolean {
+  const rest = said.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z]+/g, " ").replace(YES, "|");
+  return rest.includes("|") && !rest.replace(FILLER, "").replace(/[| ]/g, "");
+}
+
+/** Never hang up unasked: a yes counts only to an open question — the pending one while an answer is due. */
+function agreed(key: string, said: string): boolean {
+  const q = asked.get(key);
+  return !!q && Date.now() - q.at <= ASKED_MS && (q.pending || !waiting.has(key)) && isYes(said);
 }
 
 /** `agent`: how the voice names the agent it speaks for; without it, the repo's orchestrator. */
@@ -59,9 +70,9 @@ export function liveSessionBody(repo: string, sdp: string, agent?: string, voice
         "Tu ne sais rien du projet par toi-même : pour toute question sur le projet ou le travail en cours, ou toute action, délègue, puis dis la réponse qu'on te transmet, en la reformulant pour l'oral. " +
         "Délègue aussi pour enregistrer ta personnalité, pour retenir une préférence ou une habitude de l'opérateur utile aux prochains appels, et pour ouvrir un de tes tiroirs quand la conversation en a besoin ; ne dis que c'est noté qu'une fois qu'on te le confirme. Ne retiens jamais de secret. " +
         "Ne lis jamais d'identifiant, de chemin ni de code. " +
-        `Quand l'opérateur veut terminer l'appel (juge l'intention, pas le mot : « il a raccroché », une citation ou une question sur le raccrochage ne demandent rien), ne délègue pas encore : demande « ${QUESTION} » et attends. ` +
-        `Si une demande que tu as déléguée à l'agent attend encore sa réponse, demande à la place : « ${pendingQuestion(agent ? "L'agent" : "L'orchestrateur")} » ` +
-        "Seulement après un oui clair, délègue pour raccrocher, sans rien ajouter ; sans réponse, ou pour toute autre réponse, l'appel continue. Raccrocher n'arrête pas le travail de l'agent." +
+        "Quand l'opérateur veut terminer l'appel (juge l'intention, pas le mot : « il a raccroché », une citation ou une question sur le raccrochage ne demandent rien), délègue tout de suite, sans annoncer que c'est fait. " +
+        `On te rend alors la question à poser (« ${QUESTION} », ou un avertissement si une réponse est attendue) : pose-la mot pour mot, attends, puis délègue sa réponse, quelle qu'elle soit. ` +
+        "Toi seul ne raccroches pas : quand c'est accepté, on te fait dire « À plus ! » et l'appel se ferme. Raccrocher n'arrête pas le travail de l'agent." +
         (history.length ? " Les messages fournis sont tes derniers échanges avec l'opérateur." : "") +
         (opening && ` Au début : ${opening}`),
       // The guide's way to be greeted first: a developer message closing the startup input.
@@ -195,6 +206,7 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     const id = made?.session?.id;
     const answer = made?.transport?.sdp;
     if (!id || !answer) return ctx.text(`openai failed${upstream ? ` (${upstream.status})` : ""}`, 502);
+    asked.delete(to.key); // a new call owes no yes to the last one
     if (!(await calls.open({ id, repo, key, db: ctx.db, capMin: liveCapMin }))) return ctx.text("openai failed (sideband)", 502);
     return ctx.json({ sdp: answer, call: id });
   }
@@ -202,14 +214,20 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
   if (pathname === "/api/voice/ask") {
     const text = str(b.text);
     if (!text) return ctx.text("text required", 400);
+    const operator = !req.headers.get(PANE_HEADER)?.trim();
+    if (operator && agreed(to.key, text)) return (asked.delete(to.key), ctx.json({ hangup: true }));
+    // `confirm`: the phone's own check for a yes the voice did not delegate — it hangs up or does nothing.
+    if (b.confirm) return ctx.json({});
+    asked.delete(to.key); // anything else the operator said closes the question
     // What concerns the voice itself (personality, memory) stops here; an agent's pane never gets to write it.
     const { key } = await openAiSpeech(ctx);
-    const notes = key && !req.headers.get(PANE_HEADER)?.trim() ? await voiceNotes({ key, stateDir: ctx.cfg.stateDir, project: basename(repo), text, talk: str(b.talk) }) : null;
+    const notes = key && operator ? await voiceNotes({ key, stateDir: ctx.cfg.stateDir, project: basename(repo), text, talk: str(b.talk) }) : null;
     // Asked once the agent has what it must hear: hanging up never drops a request, it only warns that its answer is due.
     const done = () => {
       if (notes?.hangup) {
         const pending = waiting.has(to.key);
-        return ctx.json({ ok: true, ...(confirmed(str(b.talk), pending) ? { hangup: true } : { say: pending ? pendingQuestion(to.agent ? "L'agent" : "L'orchestrateur") : QUESTION }) });
+        asked.set(to.key, { at: Date.now(), pending });
+        return ctx.json({ ok: true, confirm: true, say: pending ? pendingQuestion(to.agent ? "L'agent" : "L'orchestrateur") : QUESTION });
       }
       return ctx.json({ ok: true, ...(notes && (notes.say || notes.thinking) ? { say: notes.say, thinking: notes.thinking } : {}) });
     };

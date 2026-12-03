@@ -9,6 +9,21 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.396.0] - 2026-12-03
+
+### Added
+
+- Cloche : chaque entrée porte sa catégorie (À faire, Livré, Info) et la liste se filtre par catégorie (fa6dbcc)
+
+### Changed
+
+- Cloche : « À faire » en tête, une ligne par entrée ; un tap ouvre le détail et ses liens (carte, terminal, lot) (fa6dbcc)
+- Cloche : les infos déjà lues se replient en bas de liste (fa6dbcc)
+
+### Fixed
+
+- Le menu des projets liste tous les projets sur toutes les vues d'un dépôt (Roadmap, Recette, Documents, discussion, pages, PR, réglages). (0c4c2ed)
+
 ## [0.395.0] - 2026-12-03
 
 ### Changed
