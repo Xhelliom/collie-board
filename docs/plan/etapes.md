@@ -208,9 +208,9 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] ADR 0067 à jour sur ce qui part chez OpenAI
   - [x] Tests bun verts
 
-### Lot — Voix · vibration et son d'appel (planned)
+### Lot — Voix · vibration et son d'appel (launched)
 
-- **Appel en direct : vibration et son de raccrochage** — backlog
+- **Appel en direct : vibration et son de raccrochage** — done
   - after: Appel en direct : la voix connaît la conversation en cours
 
   Retour de l'opérateur : l'appel en direct manque de retour physique, comme un vrai appel Android.
@@ -221,10 +221,56 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   
   PRÉCISION opérateur : le son doit être DISCRET — volume bas (gain max ~0,1), court, doux (attaque et relâche arrondies, pas de clic), jamais plus fort que la voix ; pas de son de connexion, seulement celui du raccrochage.
 
-  - [ ] Le téléphone vibre quand l'appel se connecte et quand il se termine
-  - [ ] Un son grave court se joue au raccrochage, quelle qu'en soit la cause
-  - [ ] Test Vitest vert
-  - [ ] Le son de raccrochage est discret : bas, court, doux
+  - [x] Le téléphone vibre quand l'appel se connecte et quand il se termine
+  - [x] Un son grave court se joue au raccrochage, quelle qu'en soit la cause
+  - [x] Test Vitest vert
+  - [x] Le son de raccrochage est discret : bas, court, doux
+
+### Lot — Voix · personnalité (launched)
+
+- **Appel en direct : une personnalité et une petite mémoire pour la voix** — done
+  - after: Appel en direct : vibration et son de raccrochage
+
+  Utilise le skill frontend-design pour Réglages.
+  
+  Demande de l'opérateur : donner une identité à l'agent vocal GPT-Live.
+  
+  1. Une « personnalité » de la voix, propre à cette installation (pas par dépôt), stockée côté bridge (state dir, comme les autres réglages voix) : prénom, façon de parler (tutoiement, ton, registre), façon de répondre (courtes / détaillées, etc.), plus un champ libre. Éditable dans Réglages, section de la voix en direct (à côté du choix et de la pré-écoute des voix, PR #604).
+  2. bridge/voice-live.ts compose les instructions de session : la personnalité EN TÊTE, puis les règles fixes du rôle (déléguer à l'agent, réponses orales sans id/code, contexte de conversation de la PR #608). La personnalité ne peut pas lever ces règles : le dire dans les instructions (« ces règles priment sur la personnalité »).
+  3. Première fois : tant que la personnalité est VIDE, la voix ouvre l'appel en proposant de la définir : son prénom, comment l'opérateur veut qu'elle lui parle et lui réponde (détaillé ou court…). Ce qu'il dit est enregistré comme personnalité (lire la doc GPT-Live pour la meilleure voie : outil/fonction côté client exécuté par le navigateur qui appelle la route du bridge, ou à défaut extraction en fin d'appel à partir du transcript), puis confirmé à voix haute ; les appels suivants l'utilisent. Si l'opérateur esquive, l'appel continue normalement et elle reposera la question au prochain appel. Un bouton « Réinitialiser » dans Réglages remet la personnalité à vide.
+  4. Mettre à jour ADR 0067 si ce qui part chez OpenAI change, et skills/collie-board/SKILL.md pour toute nouvelle route (bridge/skill.test.ts).
+  Fragment changes/ (minor). Tests bun (composition : personnalité en tête, règles conservées ; vide → instructions d'accueil) + Vitest (édition et réinitialisation dans Réglages).
+  
+  5. AJOUT opérateur — une petite MÉMOIRE de la voix, distincte de la personnalité, très limitée pour ne pas manger de contexte : plafond dur ~1 000 caractères (≈ 250 tokens), stockée côté bridge avec la personnalité, injectée dans les instructions de session après la personnalité. La voix peut l'éditer ELLE-MÊME pendant un appel (même mécanisme que l'enregistrement de la personnalité : ajouter un fait, réécrire l'ensemble) pour retenir ce qui sert d'un appel à l'autre (préférences de l'opérateur, habitudes, faits récurrents) — jamais de secret, d'id, de code. Quand elle est pleine, la voix condense au lieu d'ajouter ; le bridge refuse au-delà du plafond. L'opérateur la voit, l'édite et la vide dans Réglages (même section). Test bun : plafond refusé, mémoire présente dans les instructions.
+  
+  6. AJOUT opérateur — mémoire à TIROIRS : la mémoire de base (point 5, ≤ 1 000 caractères, toujours chargée) sert d index ; à côté, des tiroirs nommés (un par projet, plus quelques thèmes), chacun plafonné (~2 000 caractères), stockés côté bridge, NON chargés au démarrage. L index dit quels tiroirs existent ; la voix ouvre un tiroir seulement quand la conversation en a besoin (outil/fonction côté client → route du bridge, même voie que l enregistrement), et peut y écrire/condenser. Par défaut, ouvrir le tiroir du projet de l agent appelé si l index en mentionne un. Ne pas dupliquer ce qui existe : la mémoire profonde d un PROJET reste celle de son orchestrateur (GET /api/orchestrator/memory) et ses docs, que la voix atteint déjà en déléguant — le tiroir garde seulement ce qui concerne la conversation vocale (préférences, façon d en parler). Réglages : liste des tiroirs, voir / éditer / supprimer. Tests bun : tiroir non chargé au démarrage, ouvert sur demande, plafonds.
+
+  - [x] Réglages : on définit le prénom, la façon de parler et de répondre de la voix, et on peut la réinitialiser
+  - [x] Les appels utilisent cette personnalité sans perdre les règles du rôle
+  - [x] Personnalité vide : la voix propose d'abord de la définir et l'enregistre
+  - [x] Tests verts
+  - [x] La voix tient une petite mémoire (≤ 1 000 caractères) qu elle édite elle-même et que l opérateur voit et édite dans Réglages
+  - [x] Mémoire à tiroirs : index toujours chargé, tiroirs ouverts à la demande par la voix, visibles et éditables dans Réglages
+
+### Lot — Voix · mode réduit (planned)
+
+- **Appel en direct : mode réduit pour naviguer pendant l'appel** — backlog
+  - after: Appel en direct : une personnalité et une petite mémoire pour la voix
+
+  Utilise le skill frontend-design (et apple-design pour le geste et l'animation de réduction).
+  
+  Demande de l'opérateur : la vue d'appel en direct est plein écran, très bien ; il veut une petite icône pour la RÉDUIRE, façon Gemini Live, afin de naviguer dans l'app pendant l'appel. Capture de référence (Gemini Live réduit) : /home/swetterwald/.local/state/collie-board/uploads/t73-mx76xfoi-2735a001.png — en bas de l'écran, une barre flottante : au centre une pastille animée qui montre que l'appel est actif et écoute ; à côté un bouton micro (couper/rétablir le micro) et une croix (raccrocher) ; au-dessus, une bulle avec la dernière phrase dite (« Vas-y. »). Pas besoin de reprendre le « + » ni le partage d'écran de Gemini.
+  
+  À faire :
+  1. Dans la vue plein écran (web/src/components/voice-call.tsx), une icône « réduire ». Réduit : la barre flottante ci-dessus, au-dessus de la barre d'onglets et de la pilule de saisie sans les masquer de façon gênante ; un tap sur la pastille rouvre le plein écran. Micro coupé : session.input_audio.mute / unmute de GPT-Live (voir /guides/live-conversations).
+  2. IMPORTANT : aujourd'hui l'appel appartient au Composer (useVoiceCall tenu par composer.tsx / orchestrator-panel.tsx) et raccroche au démontage — donc naviguer le couperait. Remonter la propriété de l'appel au niveau de l'app (un fournisseur/store module monté une fois, ex. dans App.tsx, comme lib/idle.ts) pour qu'il survive à la navigation ; les boutons onde ne font que le démarrer. Raccrocher reste possible partout (barre réduite, plein écran). Un seul appel à la fois.
+  3. Garder vibration, son de raccrochage, veille, plafond (PR #600 et suivantes) intacts.
+  Fragment changes/ (minor). Tests Vitest : réduire puis naviguer vers une autre route garde l'appel actif ; la croix raccroche ; le micro coupé envoie le mute.
+
+  - [ ] Une icône réduit l'appel en une barre flottante en bas (pastille animée, micro, raccrocher, dernière phrase)
+  - [ ] On navigue dans l'app pendant l'appel réduit sans le couper
+  - [ ] Un tap sur la pastille rouvre le plein écran
+  - [ ] Tests Vitest verts
 
 ## Phase 68 — Refonte des notifications
 
