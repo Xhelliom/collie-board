@@ -103,7 +103,7 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
         const text = heard.trim();
         heard = "";
         if (!text || ended) return;
-        apiRequest<{ say?: string; thinking?: string }>("/api/voice/ask", { method: "POST", body: JSON.stringify({ ...to, text, talk }) }, 25_000).then(tell, (err: unknown) =>
+        apiRequest<{ say?: string; thinking?: string; hangup?: boolean }>("/api/voice/ask", { method: "POST", body: JSON.stringify({ ...to, text, talk }) }, 25_000).then((r) => (r.hangup ? hangUp() : tell(r)), (err: unknown) =>
           send("session.commentary.append", `Je n'ai pas pu transmettre la question à l'agent (${err instanceof Error ? err.message : "erreur"}).`),
         );
       }, SETTLE_MS);
