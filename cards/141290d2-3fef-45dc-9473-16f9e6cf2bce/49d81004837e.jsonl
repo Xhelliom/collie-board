@@ -10,3 +10,5 @@
 {"v":1,"hlc":"1796278959364.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796278952406}}
 {"v":1,"hlc":"1796278959364.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":3875},"ts":1796278952696}}
 {"v":1,"hlc":"1796279151405.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"deliverable.published","payload":{"cardId":"141290d2-3fef-45dc-9473-16f9e6cf2bce","name":"notifications-refonte-2026-12.md","size":18016,"by":"agent","pane":"t1qb"},"ts":1796279146780}}
+{"v":1,"hlc":"1796279163451.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"review"}}
+{"v":1,"hlc":"1796279163452.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"working","to":"review","reason":"agent done"},"ts":1796279157627}}
