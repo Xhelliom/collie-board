@@ -384,8 +384,8 @@ export interface NotifyPrefs {
   /** Push when the BOARD reports a card whose work has stopped and which nothing will restart — its
    *  pane vanished, or its handoff never landed. Default on. One switch for the whole family. */
   board: boolean;
-  /** « Lots : laisser l'orchestrateur notifier » — during a launched lot whose repo has a live
-   *  orchestrator, the lot's cards stay silent (the bell keeps one entry per lot) and the orchestrator does the pushing. Default on. */
+  /** « Lots : taire les cartes en cours » — during a launched lot whose repo has a live orchestrator,
+   *  the lot's cards stay silent; the board pushes its end, the orchestrator its questions. Default on. */
   lots: boolean;
   /** The language the push is written in — the app's own, sent by lib/notify-lang.ts. */
   lang: "en" | "fr";

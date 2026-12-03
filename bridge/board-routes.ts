@@ -94,6 +94,7 @@ import { handleQuickRoute } from "./project-quick.ts";
 import { handleMcpSetupRoute } from "./mcp-setup.ts";
 import { handleProjectRoute } from "./project-routes.ts";
 import { GOAL_JOURNAL, goalView, handleGoalRoute, recordStartGauge, weekPercent } from "./goal-routes.ts";
+import { isOrchestratorAgent } from "./orchestrator.ts";
 import { goalOfOrchestrator, openGoalOf, recordCheckpoint } from "./goal-mode.ts";
 import { handleRecetteRoute, parseRecetteBody } from "./recette.ts";
 import { handleDocsRoute } from "./docs.ts";
@@ -1199,7 +1200,8 @@ async function route(
     if (denied) return denied;
     const pane = req.headers.get(PANE_HEADER)?.trim();
     if (!pane) return ctx.text(`${PANE_HEADER} is required`, 400);
-    if (!ctx.engine.current().agents.some((a) => a.paneId === pane)) return ctx.text("no agent in this pane", 404);
+    const agent = ctx.engine.current().agents.find((a) => a.paneId === pane);
+    if (!agent) return ctx.text("no agent in this pane", 404);
     const session = ctx.db.openSessionByPane(pane);
     let body: unknown;
     try {
@@ -1230,7 +1232,8 @@ async function route(
       paneId: pane,
       sessionId: session?.id ?? null,
       message: message.trim().slice(0, 500),
-      kind,
+      // The board says how a lot ended (ADR 0071): the orchestrator's own `done` goes to the bell.
+      kind: kind === "done" && isOrchestratorAgent(agent) ? "note" : kind,
       persistent,
     });
     ctx.audit.record({

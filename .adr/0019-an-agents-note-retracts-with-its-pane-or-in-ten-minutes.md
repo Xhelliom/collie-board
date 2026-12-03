@@ -1,6 +1,6 @@
 # 0019 — An agent's note retracts with its pane, or in ten minutes
 
-**Status:** Accepted
+**Status:** Accepted — amended by [0071](./0071-la-fin-d-un-lot-est-poussee-par-le-board.md): a pane status change no longer retracts a note
 **Date:** 2026-09-30
 
 ## Context

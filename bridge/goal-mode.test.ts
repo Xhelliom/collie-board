@@ -121,9 +121,10 @@ describe("goal mode: the orchestrator's notes", () => {
     ]);
   });
 
-  it("without an open objective, the bilan rings as before", async () => {
+  it("without an open objective, the orchestrator's bilan no longer rings: a plain note, bell only", async () => {
     const db = new BoardDb(":memory:");
-    await post(db, { kind: "done", message: "lot A mergé" });
-    expect(types(db)).toEqual(["agent.notify"]);
+    await post(db, { kind: "done", message: "lot A mergé", persistent: true });
+    await post(db, { kind: "question", message: "v1 ?" });
+    expect(db.eventsAfter(0).map((e) => (e.payload as { kind: string }).kind)).toEqual(["note", "question"]);
   });
 });

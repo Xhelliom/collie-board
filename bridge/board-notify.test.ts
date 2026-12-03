@@ -11,9 +11,9 @@ import {
   tell,
 } from "./board-notify.ts";
 import { paneReason } from "./cards.ts";
-import type { BoardEvent } from "./db.ts";
+import type { BoardEvent, Card, Run } from "./db.ts";
 import { NotifyLog } from "./notify-log.ts";
-import { notifyCardId, notifyContent } from "./notify-content.ts";
+import { asksNothing, notifyCardId, notifyContent } from "./notify-content.ts";
 import type { Alert } from "./notifications.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 
@@ -41,6 +41,13 @@ function source(events: BoardEvent[], seed: Partial<Record<string, Row>> = {}) {
       const c = cards[id];
       return c ? { id, title: c.title, status: c.status, repoPath: c.repoPath, runId: c.runId ?? null } : null;
     },
+    listEvents: (id: string) => events.filter((e) => e.cardId === id).reverse(),
+    listOpenRuns(): Run[] {
+      const over = new Set(events.filter((e) => e.type === "run.finished").map((e) => (e.payload as { runId: string }).runId));
+      const ids = new Set(Object.values(cards).flatMap((c) => (c.runId && !over.has(c.runId) ? [c.runId] : [])));
+      return [...ids].map((id) => ({ id, repoPath: Object.values(cards).find((c) => c.runId === id)!.repoPath }) as Run);
+    },
+    ownsRun: () => true,
     openSessionFor: (id: string) => {
       const c = cards[id];
       return c?.session ? { id: c.session, handoffRequestedAt: c.handoff } : null;
@@ -48,7 +55,7 @@ function source(events: BoardEvent[], seed: Partial<Record<string, Row>> = {}) {
     runMembers: (runId: string) =>
       Object.entries(cards)
         .filter(([, c]) => c.runId === runId)
-        .map(([k, c]) => ({ id: k, title: c.title, status: c.status, repoPath: c.repoPath })),
+        .map(([k, c]) => ({ id: k, title: c.title, status: c.status, repoPath: c.repoPath, manualChecks: c.checks ? [{ id: "s", text: "t", expected: "e" }] : [], checkVerdicts: {} }) as unknown as Card),
   } satisfies BoardNotifySource & { events: BoardEvent[]; cards: Record<string, Row> };
 }
 
@@ -59,6 +66,7 @@ interface Row {
   session: string | null;
   handoff: number | null;
   runId?: string;
+  checks?: boolean;
 }
 
 /** The coordinator, reduced to what the board drives it through: an opaque key and its two verbs. */
@@ -354,7 +362,7 @@ describe("BoardNotifier — how a run ends (ADR 0017)", () => {
     const alert = alerts.armed.get("run:r1")!;
     expect(alert.status).toBe("done");
     expect(notifyCardId(alert)).toBe("c1");
-    expect(alert.fact).toEqual({ kind: "lotDone", cards: 2 });
+    expect(alert.fact).toEqual({ kind: "lotDone", cards: 2, prs: [], merged: 0, blocked: [], recipes: 0 });
     notifier.update();
     expect(alerts.log).toEqual(["arm run:r1"]);
 
@@ -362,6 +370,69 @@ describe("BoardNotifier — how a run ends (ADR 0017)", () => {
     db.cards.c2!.status = "archived";
     notifier.update();
     expect(alerts.log).toEqual(["arm run:r1", "retract run:r1"]);
+  });
+
+  const merged = (id: number, cardId: string, n: number) => ({ ...event(id, "card.pr_merged", { url: `https://github.com/o/r/pull/${n}` }), cardId });
+  const finish = (id: number, runId: string) => ({ ...event(id, "run.finished", { runId }), cardId: null });
+  const row = (title: string, runId: string, extra: Partial<Row> = {}): Row => ({ title, status: "done", repoPath: "/src/collie-board", session: null, handoff: null, runId, ...extra });
+
+  test("the lot's notification says the merged PRs and the manual tests to run", () => {
+    const db = source([], { c1: row("First", "r1", { checks: true }), c2: row("Second", "r1") });
+    const alerts = sink();
+    const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
+    db.events.push(merged(1, "c1", 596), merged(2, "c2", 598), done(3));
+    notifier.update();
+    const alert = alerts.armed.get("run:r1")!;
+    expect(notifyContent(alert, null, "fr")).toEqual({ title: "collie-board · 2 PR mergées", body: "#596, #598 — 1 recette à tester" });
+    expect(asksNothing(alert)).toBe(true);
+  });
+
+  test("a blocked card rings at once, with its cause, even while another lot runs", () => {
+    const db = source([], { c1: row("First", "r1"), c2: row("Second", "r1", { status: "archived" }), c3: row("Other", "r2", { status: "working" }) });
+    const alerts = sink();
+    const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
+    db.events.push(merged(1, "c1", 596), { ...event(2, "run.halted", { runId: "r1", reason: "merge conflict in a.ts" }), cardId: "c2" }, done(3));
+    notifier.update();
+    const alert = alerts.armed.get("run:r1")!;
+    expect(alert.status).toBe("blocked");
+    expect(alert.cardId).toBe("c2");
+    expect(asksNothing(alert)).toBe(false);
+    expect(notifyContent(alert, null, "fr")).toEqual({ title: "collie-board · PR #596 mergée", body: "1 carte bloquée : conflit de merge « Second »" });
+  });
+
+  test("with another lot running, a finished lot only reaches the bell; one point once the repo is idle", () => {
+    const db = source([], { c1: row("First", "r1"), c2: row("Second", "r2", { status: "working" }) });
+    const alerts = sink();
+    const log = new NotifyLog(() => 0);
+    const notifier = new BoardNotifier(db, log, alerts);
+    db.events.push(merged(1, "c1", 596), done(2));
+    notifier.update();
+    expect(alerts.log).toEqual([]);
+    expect(log.recent()).toMatchObject([{ cwd: "/src/collie-board", pushed: false, fact: { kind: "lotDone", prs: [596] } }]);
+
+    db.cards.c2!.status = "done";
+    db.events.push(merged(3, "c2", 598), finish(4, "r2"));
+    notifier.update();
+    expect(alerts.log).toEqual(["arm run:r2"]);
+    expect(alerts.armed.get("run:r2")!.fact).toMatchObject({ cards: 2, prs: [596, 598] });
+  });
+
+  test("a lot halted is not running: the point goes; a lot starting before it fires takes it back", () => {
+    const db = source([], { c1: row("First", "r1"), c2: row("Second", "r2", { status: "working" }) });
+    const alerts = sink();
+    const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
+    db.events.push(done(1));
+    notifier.update();
+    db.events.push({ ...event(2, "run.halted", { runId: "r2", reason: "gate failed" }), cardId: "c2" });
+    notifier.update();
+    expect(alerts.armed.has("run:r1")).toBe(true);
+    db.events.push({ ...event(3, "run.resumed", { runId: "r2" }), cardId: "c2" });
+    notifier.update();
+    expect(alerts.armed.has("run:r1")).toBe(false);
+    db.cards.c2!.status = "done";
+    db.events.push(finish(4, "r2"));
+    notifier.update();
+    expect(alerts.armed.get("run:r2")!.fact).toMatchObject({ cards: 2, blocked: [] });
   });
 
   test("a worker gone blocked raises no run alert — its pane already says it", () => {
@@ -400,9 +471,9 @@ describe("BoardNotifier — an agent's note (POST /api/board/notify, ADR 0019)",
     expect(alert.subtitle).toBe("Need the prod API key");
     notifier.update(pane("working"));
     expect(alerts.log).toEqual(["arm note:p1"]);
-    // It goes `done`: the pane's own alert takes over.
+    // It goes `done` (the orchestrator ending its turn inside the debounce): the note is not lost.
     notifier.update(pane("done"));
-    expect(alerts.log).toEqual(["arm note:p1", "retract note:p1"]);
+    expect(alerts.log).toEqual(["arm note:p1"]);
   });
 
   test("a pane with no card sends too, and the note times out while it keeps working", () => {

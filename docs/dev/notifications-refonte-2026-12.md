@@ -208,7 +208,7 @@ au plus 37 « lot fini » plus les questions. C'est plus fiable, pas forcément 
    multi-ligne, plus de sujet vide ni de texte d'agent brut.
    `bridge/notify-content.ts` + `web/src/lib/notify-content.ts` (copies identiques),
    `bridge/notifications.ts`, `bridge/notify-subtitle.ts`, `bridge/board-notify.ts`, `bridge/peer-herd.ts`.
-4. **Une notification par lot, composée par le board** — à `run.finished`, PR mergées, cartes
+4. **Une notification par lot, composée par le board** (fait, [ADR 0071](../../.adr/0071-la-fin-d-un-lot-est-poussee-par-le-board.md)) — à `run.finished`, PR mergées, cartes
    bloquées et recettes lues du journal ; le bilan `done` de l'orchestrateur ne sonne plus ; une note
    ne se perd plus quand son pane change d'état.
    `bridge/board-notify.ts`, `bridge/lot-push.ts`, `bridge/board-routes.ts`, `bridge/orchestrator.ts`,
