@@ -32,7 +32,7 @@ import { ClosedPhases, SealSheet, ValidateSheet } from "@/components/project-mil
 import { boardErrorMessage, CARD_STATUS_LABEL, cardPath, deletePhase, loadRepoScope, orchestratorPath, repoName, type CardView } from "@/lib/board";
 import { forgetProjectSettled, type ProjectData } from "@/lib/board-loaders";
 import { getLocale, useT, type MessageKey } from "@/i18n";
-import { busy, currentPhases, projectOf, proposeMilestoneName, stepGroup, toValidate, type ProjectPhase, type StepGroup } from "@/lib/project";
+import { busy, currentPhases, nextLot, projectOf, proposeMilestoneName, stepGroup, toValidate, type ProjectPhase, type StepGroup } from "@/lib/project";
 import { lotHold } from "@/lib/lot-hold";
 import { haltSentence } from "@/lib/halt-sentence";
 import { saveLastProject } from "@/lib/quick-access";
@@ -227,8 +227,7 @@ export function ProjectRoute() {
   const sections = v.phases.filter((p) => p !== loose);
   // The phases in progress: every one a lot runs in or a card works in, else the first with work left.
   const live = new Set(running.map((l) => l.lot.id));
-  const currents = currentPhases(sections, live);
-  const current = currents[0] ?? null;
+  const currents = currentPhases(sections, live, loose);
   // The phases to validate wait in « what waits for you »; the next ones keep the rest, Ready before To split.
   const following = sections
     .filter((p) => !currents.includes(p) && !toValidate(p))
@@ -242,8 +241,7 @@ export function ProjectRoute() {
   const awaiting = v.awaiting.filter((c) => !c.runId || !haltedIds.has(c.runId));
   const ripe = sections.filter(toValidate);
   // Nothing runs and nothing is halted: the phase's next lot is what waits for the operator's go.
-  const ready =
-    running.length === 0 && halted.length === 0 ? (current?.lots.find((pl) => lotState(pl).planned && pl.cards.length > 0) ?? null) : null;
+  const ready = running.length === 0 && halted.length === 0 ? nextLot(sections, live, loose) : null;
   const waits = halted.length + awaiting.length + ripe.length + (ready ? 1 : 0);
   const sentence = (reason: string) => {
     const s = haltSentence(reason);
@@ -264,7 +262,7 @@ export function ProjectRoute() {
     const done = p.steps.filter((s) => s.status === "done");
     setSealing({ count: done.length, cardIds: done.map((s) => s.id), name: p.container?.title ?? milestoneName(done) });
   };
-  const canSeal = (p: ProjectPhase) => !p.phase && Boolean(repo) && p.steps.some((s) => s.status === "done");
+  const canSeal = (p: ProjectPhase) => !p.phase && !p.slice && Boolean(repo) && p.steps.some((s) => s.status === "done");
   const phaseButton = (p: ProjectPhase) =>
     p.phase && !p.phase.closedAt && p.steps.length > 0 ? (
       <Button variant="outline" onClick={() => setValidating(p)} className={cn(ACT, "max-sm:hidden")}>
@@ -348,21 +346,24 @@ export function ProjectRoute() {
   // The phase in progress's figures, each one the Cards tab filtered on it (and the acceptance list).
   const figures = (p: ProjectPhase) => {
     const n = tally(p.steps);
-    const base = { ...(repo && { repo }), ...(p.phase && { phase: p.phase.id }) };
+    const base = { ...(repo && { repo }), ...(p.phase ? { phase: p.phase.id } : p.slice && { phase: "none" }) };
     const to = (g: StepGroup) => `/board?${new URLSearchParams({ ...base, status: STATUSES[g], ...(g === "done" && { done: "all" }) })}`;
     const cell = "flex min-h-11 min-w-0 flex-col justify-center rounded-lg hover:bg-muted/40 sm:px-1";
     return (
-      <div role="group" aria-label={t("project.count.aria")} className="grid grid-cols-5 gap-1 sm:flex sm:gap-5">
+      <div role="group" aria-label={t("project.count.aria")} className={cn("grid gap-1 sm:flex sm:gap-5", p.slice ? "grid-cols-4" : "grid-cols-5")}>
         {(["done", "flight", "waiting", "todo"] as const).map((g) => (
           <Link key={g} to={to(g)} aria-label={`${n[g]} ${t(`project.count.${g}`)}`} className={cell}>
             <span className={cn("text-lg font-semibold leading-tight sm:text-xl", g === "waiting" && n[g] > 0 && "text-status-blocked")}>{n[g]}</span>
             <span className="text-xs leading-tight text-muted-foreground">{t(`project.count.${g}`)}</span>
           </Link>
         ))}
-        <Link to={`/board/recette${q}`} aria-label={`${recette} ${t("project.count.test")}`} className={cell}>
-          <span className={cn("text-lg font-semibold leading-tight sm:text-xl", recette > 0 && "text-status-blocked")}>{recette}</span>
-          <span className="text-xs leading-tight text-muted-foreground">{t("project.count.test")}</span>
-        </Link>
+        {/* The tests to run are the repo's: not a figure of the "no phase" slice. */}
+        {!p.slice && (
+          <Link to={`/board/recette${q}`} aria-label={`${recette} ${t("project.count.test")}`} className={cell}>
+            <span className={cn("text-lg font-semibold leading-tight sm:text-xl", recette > 0 && "text-status-blocked")}>{recette}</span>
+            <span className="text-xs leading-tight text-muted-foreground">{t("project.count.test")}</span>
+          </Link>
+        )}
       </div>
     );
   };
@@ -652,7 +653,7 @@ export function ProjectRoute() {
                         <div className="flex items-start gap-2">
                           <div className="flex min-w-0 flex-1 flex-col">
                             <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                              {t("project.current.label")}
+                              {!p.slice && t("project.current.label")}
                               {p.phase?.closedAt != null && <span>· {t("project.current.validated")}</span>}
                               {busy(p, live) && <StatusSignal status="working" label={t("project.current.working")} />}
                             </span>

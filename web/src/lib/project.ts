@@ -26,6 +26,8 @@ export interface ProjectPhase {
   steps: CardView[];
   done: number;
   lots: ProjectLot[];
+  /** Only what is still going on in the "no phase" section: shown like a phase, with none of its gestures. */
+  slice?: boolean;
 }
 
 /** What a step is doing, in the four words the project view filters by. */
@@ -185,11 +187,33 @@ const unfinished = (p: ProjectPhase) => p.steps.some((s) => s.status !== "done")
 /** Work is going on in it: one of its lots is launched, or one of its cards is in flight. */
 export const busy = (p: ProjectPhase, live: ReadonlySet<string>) => p.lots.some((l) => live.has(l.lot.id)) || p.steps.some((s) => stepGroup(s) === "flight");
 
+const started = (c: CardView) => stepGroup(c) === "flight" || stepGroup(c) === "waiting";
+/** The "no phase" section holds the project's whole phaseless history: this keeps its unfinished lots and
+ *  its started cards (in flight or waiting on the operator), null when nothing of it is going on. */
+function looseAtWork(loose: ProjectPhase, live: ReadonlySet<string>): ProjectPhase | null {
+  const lots = loose.lots.filter((pl) => live.has(pl.lot.id) || (pl.cards.length > 0 && !pl.lot.doneOutside && !(pl.lot.finished ?? pl.done === pl.cards.length)));
+  const steps = [...new Set([...lots.flatMap((pl) => pl.cards), ...loose.steps.filter(started)])].sort(byPosition);
+  const slice = { ...loose, steps, done: steps.filter((s) => s.status === "done").length, lots, slice: true };
+  return lots.some((pl) => live.has(pl.lot.id)) || steps.some(started) ? slice : null;
+}
+
 /** The phases detailed at the top, in the roadmap's order: every one with work going on; with none, the
- *  first with work left, else the first to validate. `live` holds the ids of the lots running. Pure. */
-export function currentPhases(sections: readonly ProjectPhase[], live: ReadonlySet<string>): ProjectPhase[] {
-  const working = sections.filter((p) => busy(p, live));
-  if (working.length > 0) return working;
+ *  first with work left, else the first to validate. `live` holds the ids of the lots running. `loose` is
+ *  the "no phase" section when it is not one of `sections`: what is going on in it comes last. Pure. */
+export function currentPhases(sections: readonly ProjectPhase[], live: ReadonlySet<string>, loose?: ProjectPhase): ProjectPhase[] {
+  const slice = loose ? looseAtWork(loose, live) : null;
+  // A dictation whose cards in flight all show in the slice is not shown a second time.
+  const taken = new Set(slice?.steps.map((s) => s.id));
+  const working = sections.filter((p) => busy(p.phase ? p : { ...p, steps: p.steps.filter((s) => !taken.has(s.id)) }, live));
+  const rest = slice ? [slice] : [];
+  // A slice that only waits on the operator is not work: the phase with work left keeps its place.
+  if (working.length > 0 || (slice && busy(slice, live))) return [...working, ...rest];
   const one = sections.find((p) => p.phase && unfinished(p)) ?? sections.find(unfinished) ?? sections.find(toValidate);
-  return one ? [one] : [];
+  return one ? [one, ...rest] : rest;
+}
+
+/** The lot waiting for the operator's go when nothing runs: the current phase's next, else one with no phase. Pure. */
+export function nextLot(sections: readonly ProjectPhase[], live: ReadonlySet<string>, loose?: ProjectPhase): ProjectLot | null {
+  const lots = [currentPhases(sections, live)[0], loose].flatMap((p) => p?.lots ?? []);
+  return lots.find((pl) => pl.lot.launchedAt === null && !pl.lot.doneOutside && pl.cards.length > 0) ?? null;
 }
