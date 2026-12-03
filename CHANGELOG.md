@@ -9,6 +9,12 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.396.6] - 2026-12-03
+
+### Fixed
+
+- Vue Projet : un lot sans phase au travail, ou une carte sans phase en cours, en relecture ou bloquée, s'affiche dans un panneau « Sans phase » ; un lot sans phase planifié peut apparaître dans « ce qui t'attend » (7c04e83)
+
 ## [0.396.5] - 2026-12-03
 
 ### Fixed
