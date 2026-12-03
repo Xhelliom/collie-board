@@ -62,7 +62,7 @@ describe("what a call starts with", () => {
     expect(JSON.stringify(body.session.input)).toContain("prénom");
     expect(body.session.instructions).toContain("esquive");
     const set = liveSessionBody("/g/app", "v=0", undefined, "marin", [], self({ persona: { name: "Léa", speech: "", answers: "", more: "" } }));
-    expect(set.session.input).toBeUndefined();
+    expect(JSON.stringify(set.session.input)).toContain("Salut");
     expect(set.session.instructions).not.toContain("esquive");
   });
 

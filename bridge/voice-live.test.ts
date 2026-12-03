@@ -62,7 +62,7 @@ describe("GPT-Live session", () => {
     await call("/api/voice/session", { repo, sdp: "v=0" });
     expect(sent.session.audio.output.voice).toBe("brise");
   });
-  it("hands the session what was said with the target, and asks for a one-sentence opening", async () => {
+  it("hands the session what was said with the target, and asks for a bare « Salut » with no recap", async () => {
     writeFileSync(join(state, "voice-persona.json"), JSON.stringify({ persona: { name: "Léa" } }));
     let sent: any;
     globalThis.fetch = (async (_: unknown, init: RequestInit) => ((sent = JSON.parse(String(init.body))), new Response("{}", { status: 500 }))) as never;
@@ -71,15 +71,18 @@ describe("GPT-Live session", () => {
     expect(asked).toBe("p-orch");
     expect(sent.session.input[0]).toEqual({ type: "message", role: "assistant", content: [{ type: "output_text", text: "L'inventaire tourne." }] });
     expect(sent.session.input.at(-1).role).toBe("developer");
-    expect(sent.session.instructions).toContain("UNE phrase");
+    expect(sent.session.input.at(-1).content[0].text).toContain("« Salut »");
+    expect(sent.session.instructions).toContain("sans jamais les résumer");
+    expect(sent.session.instructions).not.toContain("où vous en étiez");
   });
-  it("opens without history when there is nothing to read", async () => {
+  it("says the same « Salut » when there is nothing to read", async () => {
     writeFileSync(join(state, "voice-persona.json"), JSON.stringify({ persona: { name: "Léa" } }));
     let sent: any;
     globalThis.fetch = (async (_: unknown, init: RequestInit) => ((sent = JSON.parse(String(init.body))), new Response("{}", { status: 500 }))) as never;
     await call("/api/voice/session", { repo, sdp: "v=0" });
-    expect(sent.session.input).toBeUndefined();
-    expect(sent.session.instructions).not.toContain("UNE phrase");
+    expect(sent.session.input).toHaveLength(1);
+    expect(sent.session.input[0].content[0].text).toContain("« Salut »");
+    expect(sent.session.instructions).not.toContain("derniers échanges");
   });
   it("builds a French, client-delegated gpt-live-1.1 session around the browser's offer", () => {
     const b = liveSessionBody("/g/app", "v=0 offer");

@@ -59,7 +59,7 @@ est en écriture seule côté bridge (ADR 0065, `transcribe-openai.ts`).
 
 - **Part chez OpenAI :** l'audio du micro pendant l'appel, ses transcriptions, la voix générée, les
   consignes de la voix (nom du projet, de l'agent et titre de sa carte), et les réponses de l'agent (`say`, `thinking`).
-  À l'ouverture, aussi les derniers échanges avec la cible, pour que la voix dise où on en était
+  À l'ouverture, aussi les derniers échanges avec la cible, pour que la voix les ait en tête (sans les résumer)
   (`session.input`, `voice-context.ts`) : les messages de l'opérateur et la prose de l'agent, lus par la
   même route que la vue de l'agent (donc masqués pareil), débarrassés des blocs de code, chemins, URL et
   ids ; jamais d'appel d'outil, de sortie, de réflexion, de note ni de résumé de compaction. Les plus
