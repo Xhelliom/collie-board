@@ -10,6 +10,7 @@ import type { OrchestratorMemory, OrchestratorState } from "@/lib/board";
 import type { TranscriptEntry } from "@/lib/types";
 import { server } from "@/test/setup";
 import { BottomSheet } from "@/components/ui/sheet";
+import { VoiceCallHost } from "@/components/voice-call";
 import { startLiveCall } from "@/lib/voice-live";
 import { __resetDrafts } from "@/hooks/use-pane-draft";
 
@@ -306,7 +307,7 @@ describe("OrchestratorPanel — live voice", () => {
   const hangUp = vi.fn();
   beforeEach(() => {
     hangUp.mockReset();
-    vi.mocked(startLiveCall).mockReset().mockResolvedValue({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp });
+    vi.mocked(startLiveCall).mockReset().mockResolvedValue({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp, setMuted: vi.fn() });
     server.use(http.get("/api/transcribe/openai", () => HttpResponse.json({ keyConfigured: true })));
   });
   const wave = () => screen.findByRole("button", { name: "Parler en direct" });
@@ -322,6 +323,7 @@ describe("OrchestratorPanel — live voice", () => {
 
   it("during a turn, offers both the wave and Stop, and calls the repo's orchestrator", async () => {
     mount("/g/app", { paneId: "w1:p2", running: true, working: true });
+    render(<VoiceCallHost />);
     const button = await wave();
     expect(screen.getByRole("button", { name: /arrêter l'agent/i })).toBeInTheDocument();
     await userEvent.click(button);
@@ -329,7 +331,7 @@ describe("OrchestratorPanel — live voice", () => {
     await userEvent.click(screen.getByRole("button", { name: "Raccrocher" }));
   });
 
-  it("inside its sheet: Hang up is clickable without closing the sheet, and closing the panel hangs up", async () => {
+  it("inside its sheet: Hang up is clickable without closing the sheet, and closing the panel keeps the call", async () => {
     const onClose = vi.fn();
     const router = createMemoryRouter([
       {
@@ -341,14 +343,18 @@ describe("OrchestratorPanel — live voice", () => {
         ),
       },
     ]);
+    render(<VoiceCallHost />);
     const { unmount } = render(<RouterProvider router={router} />);
     await userEvent.click(await wave());
     await userEvent.click(await screen.findByRole("button", { name: "Raccrocher" }));
     expect(hangUp).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
     await userEvent.click(await wave());
-    await screen.findByRole("button", { name: "Raccrocher" });
+    // Reduced over the sheet: its buttons are not « outside » the sheet.
+    await userEvent.click(await screen.findByRole("button", { name: "Réduire l'appel" }));
+    await userEvent.click(screen.getByRole("button", { name: "Afficher l'appel" }));
+    expect(onClose).not.toHaveBeenCalled();
     unmount();
-    expect(hangUp).toHaveBeenCalledTimes(2);
+    expect(hangUp).toHaveBeenCalledTimes(1);
   });
 });

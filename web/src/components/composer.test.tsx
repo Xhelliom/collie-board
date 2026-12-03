@@ -12,6 +12,7 @@ import { server } from "@/test/setup";
 import { recordReply } from "@/test/handlers";
 import { Composer } from "./composer";
 import { __resetDrafts } from "@/hooks/use-pane-draft";
+import { VoiceCallHost } from "@/components/voice-call";
 import { startLiveCall } from "@/lib/voice-live";
 
 // The WebRTC call itself needs a real browser: the composer's tests only see its lifecycle.
@@ -1163,6 +1164,7 @@ describe("Composer — live voice with the orchestrator", () => {
     vi.mocked(startLiveCall).mockReturnValue(new Promise(() => {}));
     const user = userEvent.setup();
     renderComposer({ voiceTarget: { pane: "w1:p1", name: "Fix login" } });
+    render(<VoiceCallHost />);
     await user.click(await screen.findByRole("button", { name: "Talk live" }));
     expect(vi.mocked(startLiveCall).mock.lastCall![0]).toEqual({ pane: "w1:p1", name: "Fix login" });
     expect(screen.getByRole("dialog", { name: "On a call with Fix login" })).toBeInTheDocument();
@@ -1213,14 +1215,26 @@ describe("Composer — the live call outlives its button", () => {
       />
     );
   }
-  const open = () => render(<RouterProvider router={createMemoryRouter([{ path: "/", element: <Harness /> }])} />);
+  const open = () => {
+    const router = createMemoryRouter([
+      { path: "/", element: <Harness /> },
+      { path: "/ailleurs", element: <p>autre écran</p> },
+    ]);
+    const view = render(
+      <>
+        <RouterProvider router={router} />
+        <VoiceCallHost />
+      </>,
+    );
+    return { ...view, router };
+  };
   beforeEach(() => {
     hangUp.mockReset();
     server.use(http.get("/api/transcribe/openai", () => HttpResponse.json({ keyConfigured: true })));
   });
 
   it("keeps the call view and Hang up when the orchestrator starts working", async () => {
-    vi.mocked(startLiveCall).mockResolvedValue({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp });
+    vi.mocked(startLiveCall).mockResolvedValue({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp, setMuted: vi.fn() });
     const user = userEvent.setup();
     open();
     await user.click(await screen.findByRole("button", { name: "Talk live" }));
@@ -1233,18 +1247,19 @@ describe("Composer — the live call outlives its button", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("hangs up when the composer is unmounted", async () => {
-    vi.mocked(startLiveCall).mockResolvedValue({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp });
+  it("keeps the call when the composer is unmounted by navigation", async () => {
+    vi.mocked(startLiveCall).mockResolvedValue({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp, setMuted: vi.fn() });
     const user = userEvent.setup();
-    const { unmount } = open();
+    const { router } = open();
     await user.click(await screen.findByRole("button", { name: "Talk live" }));
     await screen.findByRole("dialog");
     await waitFor(() => expect(screen.getByRole("button", { name: "Hang up" }).querySelector(".animate-spin")).toBeNull());
-    unmount();
-    expect(hangUp).toHaveBeenCalledTimes(1);
+    await act(() => router.navigate("/ailleurs"));
+    expect(hangUp).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("hangs up a call still connecting when the composer is unmounted", async () => {
+  it("hangs up a call still connecting when the app is unmounted", async () => {
     let resolve!: (c: Awaited<ReturnType<typeof startLiveCall>>) => void;
     vi.mocked(startLiveCall).mockReturnValue(new Promise((r) => (resolve = r)));
     const user = userEvent.setup();
@@ -1252,7 +1267,7 @@ describe("Composer — the live call outlives its button", () => {
     await user.click(await screen.findByRole("button", { name: "Talk live" }));
     await screen.findByRole("dialog");
     unmount();
-    await act(async () => resolve({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp }));
+    await act(async () => resolve({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp, setMuted: vi.fn() }));
     expect(hangUp).toHaveBeenCalledTimes(1);
   });
 });

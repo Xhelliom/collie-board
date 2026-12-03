@@ -4,6 +4,7 @@ import { router } from "./router";
 import { BusyBar } from "@/components/busy-bar";
 import { IdleLock } from "@/components/idle-lock";
 import { ImageLightboxHost } from "@/components/image-lightbox";
+import { VoiceCallHost } from "@/components/voice-call";
 import { useIdleLock } from "@/hooks/use-idle-lock";
 import { useThemeSync } from "@/hooks/use-theme-sync";
 import { useCatchingUp } from "@/lib/idle";
@@ -36,6 +37,8 @@ export function App() {
             The store keeps the opening, so resuming brings the image back like everything else. */}
         {!covered && <ImageLightboxHost />}
       </div>
+      {/* The live call belongs to the app, not to a screen: navigating keeps it (voice-call.tsx). */}
+      <VoiceCallHost />
       {covered && <IdleLock onUnlock={unlock} catchingUp={catchingUp} />}
     </>
   );

@@ -18,6 +18,7 @@ export interface LiveCall {
   mic: MediaStream;
   remote: Promise<MediaStream>;
   hangUp: () => void;
+  setMuted: (muted: boolean) => void;
 }
 interface Handlers {
   onLine: (who: Speaker, delta: string) => void;
@@ -137,5 +138,9 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
     hangUp(err instanceof Error ? err.message : "error");
     throw err;
   }
-  return { mic, remote, hangUp: () => hangUp() };
+  const setMuted = (muted: boolean) => {
+    for (const t of mic.getTracks()) t.enabled = !muted; // silent at once, whatever the server says
+    if (dc.readyState === "open") dc.send(JSON.stringify({ type: `session.input_audio.${muted ? "mute" : "unmute"}`, event_id: crypto.randomUUID() }));
+  };
+  return { mic, remote, hangUp: () => hangUp(), setMuted };
 }

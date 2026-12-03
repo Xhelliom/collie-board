@@ -13,7 +13,6 @@ import { setStatus } from "@/lib/status";
 import { Button } from "@/components/ui/button";
 import { ReplySendSlot } from "@/components/reply-send-slot";
 import { ChatInput } from "@/components/ui/chat/chat-input";
-import { useVoiceCall } from "@/components/voice-call";
 import type { VoiceTarget } from "@/lib/voice-live";
 import { NavTray } from "@/components/nav-tray";
 import { CommandPalette } from "@/components/command-palette";
@@ -161,7 +160,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const revalidator = useRevalidator();
   // Every write affordance is off when the pane is gone OR this device is read-only.
   const locked = gone || readOnly;
-  const voiceCall = useVoiceCall(); // owns the call: it outlives the button, which is conditional
 
   // Survives the remount on every pane switch (hooks/use-pane-draft.ts). Long pastes are collapsed to
   // a `[Collé #N]` marker in `input` (lib/paste-chips.ts).
@@ -507,7 +505,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
 
   return (
     <>
-      {voiceCall.view}
       {/* Below `lg` the tab bar under it already pays the safe area (agent-chat's ABOVE_TAB_BAR). */}
       {/* From `lg` up the pill keeps the reading column's 760px. */}
       <div className="px-3 pb-2 pt-3 lg:px-[max(1.5rem,calc((100%-760px)/2))] lg:pb-[calc(env(safe-area-inset-bottom)_+_0.5rem)]">
@@ -669,7 +666,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                 onSend={onSendClick}
                 onStop={showStop ? () => pressKeys(["Escape"]) : undefined}
                 voiceTarget={voiceTarget}
-                voiceCall={voiceCall}
                 working={working}
                 busy={sending}
                 armed={justSent}
