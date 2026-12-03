@@ -407,9 +407,9 @@ Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est 
   - [x] Le résumé de plusieurs alertes liste une ligne par alerte
   - [x] Tests verts
 
-### Lot — Notifications · la cloche (planned)
+### Lot — Notifications · la cloche (launched)
 
-- **La cloche : catégories et moins de bruit** — backlog
+- **La cloche : catégories et moins de bruit** — done
   - after: Notifications : une seule par lot, composée par le board
 
   Utilise le skill frontend-design.
@@ -420,7 +420,7 @@ Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est 
   3. Une entrée = une ligne courte (projet · fait) ; le détail au tap, avec le lien vers la carte ou le lot.
   Aucune action ni information perdue (règle opérateur) : ce qui est replié reste accessible. Fichiers : le composant de la cloche (web/src/components/…bell…), le journal /api/notifications/log côté bridge pour exposer la catégorie. Fragment changes/ (minor). Tests Vitest (filtre, ordre, catégorie affichée) et bun (catégorie dérivée par source).
 
-  - [ ] Chaque entrée de la cloche montre sa catégorie
-  - [ ] On filtre la cloche par catégorie, « À faire » en tête
-  - [ ] Les infos lues se replient sans être perdues
-  - [ ] Tests verts
+  - [x] Chaque entrée de la cloche montre sa catégorie
+  - [x] On filtre la cloche par catégorie, « À faire » en tête
+  - [x] Les infos lues se replient sans être perdues
+  - [x] Tests verts
