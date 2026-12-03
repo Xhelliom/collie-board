@@ -203,6 +203,15 @@ describe("work outside any phase", () => {
     expect(currentPhases(sections, new Set(), loose).map((p) => p.key)).toEqual(["P"]);
   });
 
+  it("a card started with no lot and no phase shows, even with nothing running; the backlog does not", () => {
+    for (const status of ["working", "review", "blocked"] as const) {
+      const { sections, loose } = split([...history(), card({ id: "p", phaseId: "P", status: "ready" }), card({ id: "solo", status })], [oldLot]);
+      const out = currentPhases(sections, new Set(), loose);
+      expect(out.map((p) => p.key)).toEqual(status === "working" ? ["loose"] : ["P", "loose"]);
+      expect(out.at(-1)!.steps.map((s) => s.id)).toEqual(["solo"]);
+    }
+  });
+
   it("offers a planned lot with no phase when the current phase has none to launch", () => {
     const planned = lt("N", null, ["idle"], { launchedAt: null });
     const own = lt("Q", "P", ["p"], { launchedAt: null });
