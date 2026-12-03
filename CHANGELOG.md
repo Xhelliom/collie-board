@@ -9,6 +9,18 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.396.3] - 2026-12-03
+
+### Added
+
+- Appel en direct : état « Réfléchit… » (plein écran et réduit) tant que la réponse manque, et la voix le dit vers 8 s puis au plus toutes les 20 s (b951f2f)
+
+### Fixed
+
+- La ligne `[vocal]` porte la commande de réponse : un agent qui n'a pas lu le skill répond quand même à la voix (b951f2f)
+- Un tour fini sans réponse vocale est résumé à voix haute depuis la vue de l'agent (b951f2f)
+- Une relance (« et alors ? ») pendant l'attente n'est plus renvoyée comme une nouvelle question (b951f2f)
+
 ## [0.396.2] - 2026-12-03
 
 ### Changed
