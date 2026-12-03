@@ -9,6 +9,18 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.395.0] - 2026-12-03
+
+### Changed
+
+- En fin de lot, une notification du board : PR mergées, cartes bloquées et cause, recettes à tester (4552bb8)
+- Elle sonne si une carte est bloquée, sinon un seul point quand plus aucun lot ne tourne sur le dépôt (4552bb8)
+- Le bilan `done` de l'orchestrateur ne sonne plus ; il ne pousse que ses questions (4552bb8)
+
+### Fixed
+
+- Une note d'agent ne se perd plus quand son pane change d'état (4552bb8)
+
 ## [0.394.0] - 2026-12-03
 
 ### Changed
