@@ -143,46 +143,88 @@ describe("what the voice writes during a call", () => {
 });
 
 describe("hanging up by voice", () => {
-  const ask = async (text: string, talk: string) => (await (await call("/api/voice/ask", { repo, text, talk })).json()) as { say?: string; hangup?: boolean };
-  const yes = (question: string) => `\nOpérateur : raccroche\nVoix : ${question}\nOpérateur : oui`;
+  type Answer = { say?: string; hangup?: boolean; confirm?: boolean };
+  const ask = async (text: string, talk = "", extra: object = {}) => (await (await call("/api/voice/ask", { repo, text, talk, ...extra })).json()) as Answer;
   const pending = "L'orchestrateur n'a pas encore répondu, je raccroche quand même ? Sa réponse restera dans sa vue.";
   const answered = () => call("/api/voice/reply", { say: "fait" }, { "x-collie-pane": "p-orch" });
-
-  it("declares the tool, and tells the voice to confirm first", async () => {
-    const seen = model([["ask_agent", {}]]) as unknown as { tools: { function: { name: string } }[] }[];
-    await ask("où en est le lot ?", "");
-    expect(seen[0]!.tools.map((t) => t.function.name)).toContain("hang_up");
-    const text = instructions(self({}));
-    for (const rule of ["« Je raccroche ? »", "oui clair", "l'appel continue", "il a raccroché", "je raccroche quand même ?"]) expect(text).toContain(rule);
+  /** The operator asks to hang up: the small model calls hang_up, the bridge hands the question back. */
+  const raccroche = async (text = "euh raccroche") => (model([["hang_up", {}]]), ask(text, `\nOpérateur : ${text}\nVoix : Ok, je vais le faire.`));
+  /** The turn after: whatever the small model would say of it, here nothing. */
+  const then = (text: string, talk = "", extra: object = {}) => (model([["ask_agent", {}]]), ask(text, talk, extra));
+  beforeEach(async () => {
+    await answered();
+    await then("où en est le lot ?"); // drops a question left open by the previous test
+    await answered();
+    typed.length = 0;
   });
 
-  it("hangs up on a yes to the voice's question, and types nothing into the agent", async () => {
-    await answered();
+  it("declares the tool, and tells the voice to delegate the request at once", async () => {
+    const seen = model([["ask_agent", {}]]) as unknown as { tools: { function: { name: string } }[] }[];
+    await ask("où en est le lot ?");
+    expect(seen[0]!.tools.map((t) => t.function.name)).toContain("hang_up");
+    const text = instructions(self({}));
+    for (const rule of ["délègue tout de suite", "délègue sa réponse", "il a raccroché", "À plus"]) expect(text).toContain(rule);
+  });
+
+  it("never hangs up on the first request, even one the voice already confirmed by itself", async () => {
+    expect(await raccroche()).toMatchObject({ say: "Je raccroche ?", confirm: true });
+    await then("autre chose");
     model([["hang_up", {}]]);
-    expect(await ask("oui", yes("Je raccroche ?"))).toMatchObject({ hangup: true });
+    const r = await ask("oui", "\nOpérateur : raccroche\nVoix : Je raccroche ?\nOpérateur : oui");
+    expect(r.hangup).toBeUndefined();
+  });
+
+  for (const [how, talk] of [
+    ["paraphrased", "\nVoix : Tu veux que je raccroche ?\nOpérateur :  Oui."],
+    ["turned into a statement", "\nVoix : D'accord, je raccroche.\nOpérateur :  Oui."],
+    ["cut by the operator's yes", "\nVoix : Je racc\nOpérateur : Oui.\nVoix : roche ?"],
+    ["not transcribed yet", "\nOpérateur : Oui."],
+  ])
+    it(`hangs up on a yes to the bridge's question, ${how}`, async () => {
+      await raccroche();
+      expect(await then("Oui.", talk)).toMatchObject({ hangup: true });
+      expect(typed).toEqual([]);
+    });
+
+  for (const said of ["ouais vas-y", "Euh, oui, tu peux raccrocher.", "d'accord", "OK merci, à plus !"])
+    it(`takes « ${said} » for a yes`, async () => {
+      await raccroche();
+      expect(await then(said)).toMatchObject({ hangup: true });
+    });
+
+  for (const said of ["Non.", "non non, attends", "oui mais attends", "ne raccroche pas", "il a raccroché hier", "euh", "et le lot, il en est où ?"])
+    it(`stays on the line after « ${said} », and a later yes asks again`, async () => {
+      await raccroche();
+      expect((await then(said)).hangup).toBeUndefined();
+      expect((await then("oui")).hangup).toBeUndefined();
+    });
+
+  it("takes the yes the voice never delegated, from the phone, and types nothing", async () => {
+    await raccroche();
+    expect(await ask("euh", "", { confirm: true })).toEqual({});
+    expect(await ask("euh oui", "", { confirm: true })).toEqual({ hangup: true });
+    expect(await ask("oui", "", { confirm: true })).toEqual({});
     expect(typed).toEqual([]);
   });
 
-  it("asks instead when the voice had not asked", async () => {
-    await answered();
-    model([["hang_up", {}]]);
-    const r = await ask("raccroche", "\nVoix : Il a raccroché.\nOpérateur : raccroche");
-    expect(r.hangup).toBeUndefined();
-    expect(r.say).toBe("Je raccroche ?");
+  it("forgets the question after a minute, and never takes a pane's yes", async () => {
+    const now = Date.now;
+    await raccroche();
+    Date.now = () => now() + 61_000;
+    expect(await ask("oui", "", { confirm: true }).finally(() => (Date.now = now))).toEqual({});
+    await raccroche();
+    expect(await (await call("/api/voice/ask", { repo, text: "oui", confirm: true }, { "x-collie-pane": "p-orch" })).json()).toEqual({});
   });
 
   it("warns while the agent has not answered, without touching its request", async () => {
-    model([["ask_agent", {}]]);
-    await ask("lance le lot", "");
-    model([["hang_up", {}]]);
-    const r = await ask("oui", yes("Je raccroche ?"));
-    expect(r.hangup).toBeUndefined();
-    expect(r.say).toBe(pending);
-    model([["hang_up", {}]]);
-    expect(await ask("oui", yes(pending))).toMatchObject({ hangup: true });
+    await then("lance le lot");
+    expect(await raccroche()).toMatchObject({ say: pending });
+    expect(await then("oui")).toMatchObject({ hangup: true });
     expect(typed).toEqual(["[vocal] lance le lot"]);
-    await answered();
-    model([["hang_up", {}]]);
-    expect(await ask("oui", yes("Je raccroche ?"))).toMatchObject({ hangup: true });
+  });
+
+  it("asks again when a request went out after the plain question", async () => {
+    model([["hang_up", {}], ["ask_agent", {}]]);
+    expect(await ask("lance le lot et raccroche")).toMatchObject({ say: pending });
   });
 });

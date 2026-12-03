@@ -31,6 +31,9 @@ interface Handlers {
 // shortcut: the delegation event may land before the last words of the request are transcribed; wait a
 // beat before reading them. A turn-complete marker in GPT-Live would replace this.
 const SETTLE_MS = 700;
+/** Silence after which the answer to « Je raccroche ? » is read as whole. */
+const ANSWER_MS = 1500;
+const GOODBYE_MS = 1500;
 
 export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<LiveCall> {
   const to: Record<string, string> = "pane" in target ? { pane: target.pane } : { repo: target.repo };
@@ -53,6 +56,10 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
   let speaker: Speaker | null = null;
   let delegation: string | null = null;
   let stopPull = () => {};
+  // The bridge asked « Je raccroche ? »: the operator's words once the voice has spoken, in case it never delegates the yes.
+  let confirm: { spoken: boolean; words: string } | null = null;
+  let confirmTimer: ReturnType<typeof setTimeout> | undefined;
+  let leaving = false;
   let call = ""; // the bridge's handle on this session
   const replies = (after?: number) => `/api/voice/replies?${new URLSearchParams(to)}&call=${encodeURIComponent(call)}${after === undefined ? "" : `&after=${after}`}`;
   const send = (type: string, content: string) => {
@@ -72,6 +79,7 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
   const hangUp = (error?: string, notice?: string) => {
     if (ended) return;
     ended = true;
+    clearTimeout(confirmTimer);
     stopPull();
     try {
       if (dc.readyState === "open") dc.send(JSON.stringify({ type: "session.close" }));
@@ -82,6 +90,24 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
     // The bridge counts the call: tell it now rather than leave it to find the line dead.
     if (call) void apiRequest("/api/voice/hangup", { method: "POST", body: JSON.stringify({ call }) }).catch(() => {});
     h.onEnd(error, notice);
+  };
+
+  const ask = (body: { text: string; confirm?: boolean }) =>
+    apiRequest<{ say?: string; thinking?: string; hangup?: boolean; confirm?: boolean }>("/api/voice/ask", { method: "POST", body: JSON.stringify({ ...to, ...body, talk }) }, 25_000);
+  /** Hang-up accepted: leave the voice time for its goodbye, then end like the cross does. */
+  const bye = () => {
+    if (leaving) return;
+    leaving = true;
+    clearTimeout(confirmTimer);
+    tell({ say: "À plus !" });
+    setTimeout(() => hangUp(), GOODBYE_MS);
+  };
+  const awaitYes = () => {
+    clearTimeout(confirmTimer);
+    confirmTimer = setTimeout(() => {
+      const text = confirm?.words.trim();
+      if (text && !ended) ask({ text, confirm: true }).then((r) => r.hangup && bye(), () => {});
+    }, ANSWER_MS);
   };
 
   dc.onmessage = (e) => {
@@ -96,15 +122,30 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
     else if (ev.type === "session.input_transcript.delta" && ev.delta) {
       heard += ev.delta;
       said("you", ev.delta);
-    } else if (ev.type === "session.output_transcript.delta" && ev.delta) said("voice", ev.delta);
+      if (confirm?.spoken) {
+        confirm.words += ev.delta;
+        awaitYes();
+      }
+    } else if (ev.type === "session.output_transcript.delta" && ev.delta) {
+      if (confirm) confirm.spoken = true;
+      said("voice", ev.delta);
+    }
     else if (ev.type === "session.delegation.created") {
       delegation = ev.delegation?.id ?? null;
       setTimeout(() => {
         const text = heard.trim();
         heard = "";
-        if (!text || ended) return;
-        apiRequest<{ say?: string; thinking?: string; hangup?: boolean }>("/api/voice/ask", { method: "POST", body: JSON.stringify({ ...to, text, talk }) }, 25_000).then((r) => (r.hangup ? hangUp() : tell(r)), (err: unknown) =>
-          send("session.commentary.append", `Je n'ai pas pu transmettre la question à l'agent (${err instanceof Error ? err.message : "erreur"}).`),
+        if (!text || ended || leaving) return;
+        clearTimeout(confirmTimer);
+        confirm = null;
+        ask({ text }).then(
+          (r) => {
+            if (r.hangup) return bye();
+            if (leaving) return;
+            if (r.confirm) confirm = { spoken: false, words: "" };
+            tell(r);
+          },
+          (err: unknown) => send("session.commentary.append", `Je n'ai pas pu transmettre la question à l'agent (${err instanceof Error ? err.message : "erreur"}).`),
         );
       }, SETTLE_MS);
     } else if (ev.type === "session.closed")

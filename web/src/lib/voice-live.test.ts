@@ -68,9 +68,51 @@ describe("raccroché demandé par la voix", () => {
     await startLiveCall({ repo: "/g/app" }, { onLine: () => {}, onLive: () => {}, onStandby: () => {}, onEnd });
     dc.onmessage!({ data: JSON.stringify({ type: "session.input_transcript.delta", delta: "oui" }) });
     dc.onmessage!({ data: JSON.stringify({ type: "session.delegation.created", delegation: { id: "d" } }) });
-    await vi.waitFor(() => expect(posted).toEqual([{ call: "c" }]), { timeout: 3000 });
+    await vi.waitFor(() => expect(posted).toEqual([{ call: "c" }]), { timeout: 4000 });
     expect(onEnd).toHaveBeenCalledExactlyOnceWith(undefined, undefined);
     expect(stop).toHaveBeenCalled();
-    expect(sent.map((e) => e.type)).toEqual(["session.close"]);
+    expect(sent.map((e) => e.type)).toEqual(["session.commentary.append", "session.close"]);
   });
+});
+
+describe("un oui que la voix ne délègue pas", () => {
+  it("est envoyé au bridge une fois la question dite, et raccroche", async () => {
+    const asks: { text: string; confirm?: boolean }[] = [];
+    let dc: { onmessage?: (e: { data: string }) => void } = {};
+    vi.stubGlobal("Audio", class {});
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => ({ getTracks: () => [{ enabled: true, stop: () => {} }] }) } });
+    vi.stubGlobal(
+      "RTCPeerConnection",
+      class {
+        addTrack() {}
+        createDataChannel = () => (dc = { readyState: "open", send: () => {} } as typeof dc);
+        createOffer = async () => ({ sdp: "o" });
+        setLocalDescription = async () => {};
+        setRemoteDescription = async () => {};
+        close() {}
+      },
+    );
+    server.use(
+      http.post("*/api/voice/session", () => HttpResponse.json({ sdp: "a", call: "c" })),
+      http.get("*/api/voice/replies", () => HttpResponse.json({ cursor: 0, replies: [] })),
+      http.post("*/api/voice/ask", async ({ request }) => {
+        const b = (await request.json()) as { text: string; confirm?: boolean };
+        asks.push({ text: b.text, confirm: b.confirm });
+        return HttpResponse.json(b.confirm ? { hangup: true } : { say: "Je raccroche ?", confirm: true });
+      }),
+      http.post("*/api/voice/hangup", () => HttpResponse.json({})),
+    );
+    const onEnd = vi.fn();
+    await startLiveCall({ repo: "/g/app" }, { onLine: () => {}, onLive: () => {}, onStandby: () => {}, onEnd });
+    const event = (type: string, more: object = {}) => dc.onmessage!({ data: JSON.stringify({ type, ...more }) });
+    event("session.input_transcript.delta", { delta: "raccroche" });
+    event("session.delegation.created", { delegation: { id: "d" } });
+    await vi.waitFor(() => expect(asks).toHaveLength(1), { timeout: 3000 });
+    await new Promise((r) => setTimeout(r, 50)); // the answer lands
+    event("session.input_transcript.delta", { delta: " s'il te plaît" }); // late tail of the request: not an answer
+    event("session.output_transcript.delta", { delta: "Tu veux que je raccroche ?" });
+    event("session.input_transcript.delta", { delta: " Oui." });
+    await vi.waitFor(() => expect(onEnd).toHaveBeenCalledExactlyOnceWith(undefined, undefined), { timeout: 5000 });
+    expect(asks[1]).toEqual({ text: "Oui.", confirm: true });
+  }, 12_000);
 });
