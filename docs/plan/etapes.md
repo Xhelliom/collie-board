@@ -339,9 +339,9 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] Un non ou une autre phrase ne raccroche pas
   - [x] Tests bun avec transcripts réalistes, verts
 
-### Lot — Voix · ouverture et réponses fiables (planned)
+### Lot — Voix · ouverture et réponses fiables (launched)
 
-- **Appel en direct : réponses fiables et état « réfléchit »** — backlog
+- **Appel en direct : réponses fiables et état « réfléchit »** — done
   - after: Appel en direct : pas de résumé à l'ouverture, le contexte reste en tête
 
   Bug vu en vrai par l'opérateur, appel en direct avec l'orchestrateur de boarding-pass (03/12 vers 11 h 10) : la voix ne lui disait RIEN. Dans le pane, l'orchestrateur a bien reçu les messages [vocal] et répondu longuement… mais seulement dans son pane, jamais par POST /api/voice/reply : la voix n'avait rien à dire. L'opérateur, sans réponse, a relancé (« Et alors », « Toujours pas », « Ah t'as planté ») ; chaque bout a été délégué comme une nouvelle question.
@@ -356,12 +356,12 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   
   4. AJOUT opérateur — retour visuel « réfléchit » (utilise le skill frontend-design) : dès qu'une demande est déléguée et jusqu'à la réponse, l'écran d'appel (web/src/components/voice-call.tsx) affiche un état « Réfléchit… » distinct de « J'écoute » / « En veille » ; en mode réduit, la pastille centrale a une animation propre à la réflexion (respecte prefers-reduced-motion). Côté voix : première phrase d'attente vers 8 s (« Attends, il cherche »), puis au plus une relance toutes les ~20 s, en reprenant l'avancement si l'agent en a envoyé (thinking) — jamais de bavardage en boucle. L'état disparaît à la réponse, au repli (point 2) ou au raccrochage. Test Vitest : état « Réfléchit » affiché pendant une délégation en attente, retiré à la réponse.
 
-  - [ ] Un agent qui n'a jamais lu la section [vocal] du skill répond quand même à la voix
-  - [ ] Si l'agent répond seulement dans son pane, la voix dit quand même sa réponse, résumée
-  - [ ] Pendant l'attente, la voix dit qu'elle attend, et « et alors ? » n'est pas renvoyé comme une nouvelle question
-  - [ ] Tests bun verts
-  - [ ] Pendant que l agent réfléchit, l écran (plein ou réduit) le montre, et la voix le dit vers 8 s puis au plus toutes les 20 s
-- **Appel en direct : pas de résumé à l'ouverture, le contexte reste en tête** — backlog
+  - [x] Un agent qui n'a jamais lu la section [vocal] du skill répond quand même à la voix
+  - [x] Si l'agent répond seulement dans son pane, la voix dit quand même sa réponse, résumée
+  - [x] Pendant l'attente, la voix dit qu'elle attend, et « et alors ? » n'est pas renvoyé comme une nouvelle question
+  - [x] Tests bun verts
+  - [x] Pendant que l agent réfléchit, l écran (plein ou réduit) le montre, et la voix le dit vers 8 s puis au plus toutes les 20 s
+- **Appel en direct : pas de résumé à l'ouverture, le contexte reste en tête** — done
   - after: Appel en direct : « raccroche » confirmé mais rien ne se passe
 
   Retour de l'opérateur après usage de la PR #608 : au début d'un appel, la voix récite ce qui s'est fait (« on a fait ça, ça, on en est là »). Il ne veut PAS de résumé d'ouverture : la voix doit avoir les derniers échanges en tête (contexte gardé tel quel), mais ouvrir brièvement (un simple bonjour, son prénom si la personnalité en a un) et laisser l'opérateur parler ; elle se sert du contexte seulement quand c'est utile à ce qu'il dit.
@@ -370,9 +370,9 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   
   PRÉCISION opérateur : c'est l'opérateur qui commence la conversation. À l'ouverture, au plus un « Salut » très bref (un mot), sans prénom ni phrase, puis silence et écoute. Si la doc GPT-Live permet de démarrer sans que la voix parle, préférer un simple « Salut » quand même (l'opérateur l'accepte), rien de plus.
 
-  - [ ] À l'ouverture, la voix dit au plus « Salut » et laisse l'opérateur parler
-  - [ ] Elle connaît toujours les derniers échanges et s'en sert quand on en parle
-  - [ ] Tests bun verts
+  - [x] À l'ouverture, la voix dit au plus « Salut » et laisse l'opérateur parler
+  - [x] Elle connaît toujours les derniers échanges et s'en sert quand on en parle
+  - [x] Tests bun verts
 
 ## Phase 68 — Refonte des notifications
 
