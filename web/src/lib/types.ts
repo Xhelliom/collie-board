@@ -423,6 +423,9 @@ export interface NotifyLogEntry {
   pushed: boolean;
   /** What happened, when the status alone does not say it — rendered in the reader's language. */
   fact?: NotifyFact;
+  /** What the entry is, derived by the bridge from its source (bridge/notify-category.ts). Absent
+   *  from a bridge not yet restarted: the bell then shows it as to-do, never folds it. */
+  category?: "todo" | "shipped" | "info";
   /** The copilot-authored account of what actually happened, patched in after the fact once it
    *  answers — absent when the copilot subtitle is off, disabled, or hadn't answered yet when this
    *  entry aged out of the bridge's 50-entry ring. */

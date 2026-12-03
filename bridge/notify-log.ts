@@ -6,6 +6,7 @@
 // alert that landed in quiet hours is exactly the one you want to find later), read by the bell in
 // the app header. Nothing here is persisted: it is runtime state, so it dies with the bridge.
 
+import { notifyCategory, type NotifyCategory } from "./notify-category.ts";
 import type { NotifyFact } from "./notify-content.ts";
 
 /** One fired alert, newest first in {@link NotifyLog.recent}. */
@@ -54,6 +55,8 @@ export interface NotifyLogEntry {
   pushed: boolean;
   /** What happened, when the status alone does not say it — rendered in the reader's language. */
   fact?: NotifyFact;
+  /** What the entry is, derived from the fields above when it is logged (notify-category.ts). */
+  category: NotifyCategory;
 }
 
 /** Entries kept. Two screens' worth of history — past that, the ping stopped being findable anyway. */
@@ -65,8 +68,8 @@ export class NotifyLog {
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  add(alert: Omit<NotifyLogEntry, "id" | "ts">): void {
-    this.entries.unshift({ id: this.nextId++, ts: this.now(), ...alert });
+  add(alert: Omit<NotifyLogEntry, "id" | "ts" | "category">): void {
+    this.entries.unshift({ id: this.nextId++, ts: this.now(), ...alert, category: notifyCategory(alert) });
     // ponytail: unshift + truncate on a 50-element array; a real ring buffer if this ever grows.
     if (this.entries.length > NOTIFY_LOG_MAX) this.entries.length = NOTIFY_LOG_MAX;
   }
