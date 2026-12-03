@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DictationControl } from "@/components/dictation-control";
 import { useVoiceCall } from "@/components/voice-call";
@@ -74,5 +74,67 @@ describe("choix de la voix", () => {
     await user.click(screen.getByRole("radio", { name: /Brise/ }));
     await waitFor(() => expect(posted).toEqual([{ liveVoice: "brise" }]));
     vi.unstubAllGlobals();
+  });
+});
+
+describe("retour physique de l'appel", () => {
+  const vibrate = vi.fn();
+  const tones: number[] = [];
+  const peaks: number[] = [];
+  class FakeAudio {
+    currentTime = 0;
+    destination = {};
+    close = vi.fn(async () => {});
+    createGain() {
+      return { gain: { setValueAtTime: () => {}, linearRampToValueAtTime: (v: number) => void peaks.push(v) }, connect: (n: unknown) => n };
+    }
+    createOscillator() {
+      const osc = { frequency: { value: 0 }, onended: null, connect: (n: unknown) => n, start: () => void tones.push(osc.frequency.value), stop: () => {} };
+      return osc;
+    }
+  }
+  beforeEach(() => {
+    vi.mocked(startLiveCall).mockReset().mockReturnValue(new Promise(() => {}));
+    vibrate.mockClear();
+    tones.length = peaks.length = 0;
+    vi.stubGlobal("AudioContext", FakeAudio);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete (navigator as { vibrate?: unknown }).vibrate;
+  });
+  const dial = async () => {
+    const user = userEvent.setup();
+    const view = render(<Harness />);
+    await user.click(screen.getByText("go"));
+    return { user, view, h: vi.mocked(startLiveCall).mock.calls[0]![1] };
+  };
+
+  it("vibre à la connexion sans son, puis vibre et bipe grave et discret au bouton, une seule fois", async () => {
+    const { user, h } = await dial();
+    expect(vibrate).not.toHaveBeenCalled();
+    act(() => h.onLive());
+    expect(vibrate.mock.calls).toEqual([[30]]);
+    expect(tones).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Hang up" }));
+    act(() => h.onEnd()); // the cancelled attempt's own end stays silent
+    expect(vibrate.mock.calls).toEqual([[30], [12]]);
+    expect(tones).toEqual([400, 300]);
+    expect(Math.max(...peaks)).toBeLessThanOrEqual(0.1);
+  });
+
+  it("de même quand le serveur coupe (voix, plafond, veille)", async () => {
+    const { h } = await dial();
+    act(() => h.onEnd(undefined, "plafond"));
+    expect(vibrate.mock.calls).toEqual([[12]]);
+    expect(tones).toEqual([400, 300]);
+  });
+
+  it("de même quand on quitte la vue en plein appel", async () => {
+    const { view } = await dial();
+    view.unmount();
+    expect(vibrate.mock.calls).toEqual([[12]]);
+    expect(tones).toEqual([400, 300]);
   });
 });
