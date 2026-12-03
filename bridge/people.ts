@@ -50,7 +50,11 @@ export function parsePeople(text: string): Person[] {
   return out;
 }
 
-const localPart = (email: string) => email.split("@")[0] || email;
+/** What an unnamed identity is called. GitHub's masked address puts the account's number before the login: dropped, for it only. */
+export const localPart = (email: string) => {
+  const local = email.split("@")[0] || email;
+  return /@users\.noreply\.github\.com$/i.test(email) ? local.replace(/^\d+\+/, "") : local;
+};
 
 /** « Stéphane Wetterwald » → « SW », « bob » → « BO ». Pure. */
 export function initialsOf(name: string): string {

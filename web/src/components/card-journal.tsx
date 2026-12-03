@@ -312,6 +312,8 @@ export function describeEvent(event: BoardEvent): string {
   switch (event.type) {
     case "card.created":
       return t("journal.created");
+    case "card.edited":
+      return t("journal.edited");
     case "card.status":
       return t("journal.status", { from: String(p.from), to: String(p.to) }) + (p.reason ? ` — ${String(p.reason)}` : "");
     case "card.worktree":

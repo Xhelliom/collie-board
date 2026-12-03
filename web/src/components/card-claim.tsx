@@ -24,7 +24,7 @@ export function ClaimedElsewhere({ card, onChanged, onMessage }: { card: CardVie
   const { pending, confirm } = usePendingConfirm(4000);
   const [taking, setTaking] = useState(false);
   if (!holder) return null;
-  const who = personName(holder.by, ids[card.repoPath!]?.me ?? null, t("people.me"));
+  const who = personName(holder.by, ids[card.repoPath!]);
   const time = new Date(holder.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
   async function takeOver() {

@@ -215,7 +215,7 @@ export function PhaseLots({
   const block = ({ pl, own }: (typeof groups)[number], tag: Tag) => {
     const { planned, finished, halted } = lotState(pl);
     const owner = lotOwner(pl.lot, ids);
-    const ownerName = owner ? personName(owner, ids[pl.lot.repoPath]?.me ?? null, t("people.me")) : null;
+    const ownerName = owner ? personName(owner, ids[pl.lot.repoPath]) : null;
     return (
       <section key={pl.lot.id} aria-label={t("lot.aria", { name: pl.lot.name ?? "" })} className={SECTION}>
         <div className={ROW}>

@@ -10,7 +10,7 @@ import { fetchCardRemote, fetchCards, normalizeTag, tagsOf, type CardEnvironment
 import { TagField } from "@/components/tag-field";
 import { AgentKindPicker } from "@/components/agent-kind-picker";
 import { EnvironmentPicker } from "@/components/card-environment";
-import { mainEmail, useRepoIdentities } from "@/lib/identities";
+import { mainEmail, useRepoIdentities, personName } from "@/lib/identities";
 
 // Rework a card by hand.
 //
@@ -206,7 +206,7 @@ export function CardEditor({
                   option per person: an alias (mine included) shows as its main email (ADR 0064). */}
               {[...new Set([...(ids.me ? [ids.me] : []), ...ids.people, ...(assignee ? [assignee] : [])].map((e) => mainEmail(e, ids)))].map((email) => (
                 <option key={email} value={email}>
-                  {ids.me && email === mainEmail(ids.me, ids) ? `${t("people.me")} (${email})` : email}
+                  {`${personName(email, ids)} (${email})`}
                 </option>
               ))}
             </select>
