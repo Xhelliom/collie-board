@@ -60,7 +60,7 @@ A superseded ADR is never deleted or edited into agreement with the present. Mar
 | [0016](./0016-the-version-is-cut-on-main-by-ci.md) | The version is cut on main by CI; a branch only drops a fragment | Accepted |
 | [0017](./0017-a-run-is-consent-given-once-over-a-chosen-set-of-cards.md) | A run is consent given once, over a chosen set of cards | Accepted |
 | [0018](./0018-no-parasite-cards-from-a-review.md) | A review files no parasite cards | Accepted |
-| [0019](./0019-an-agents-note-retracts-with-its-pane-or-in-ten-minutes.md) | An agent's note retracts with its pane, or in ten minutes | Amended by [0069](./0069-une-alerte-doit-demander-un-geste.md) |
+| [0019](./0019-an-agents-note-retracts-with-its-pane-or-in-ten-minutes.md) | An agent's note retracts with its pane, or in ten minutes | Amended by [0069](./0069-une-alerte-doit-demander-un-geste.md), [0071](./0071-la-fin-d-un-lot-est-poussee-par-le-board.md) |
 | [0027](./0027-the-board-merges-the-pr-when-github-will-not.md) | The board merges the PR itself when GitHub's auto-merge is not there | Partially superseded by [0036](./0036-github-not-answering-yet-is-a-wait-and-only-a-landing-files-the-card.md) |
 | [0029](./0029-the-board-reads-the-prs-checks-before-it-merges.md) | The board reads the PR's GitHub checks before it merges | Amended by [0036](./0036-github-not-answering-yet-is-a-wait-and-only-a-landing-files-the-card.md) |
 | [0030](./0030-the-orchestrator-may-launch-a-lot-when-the-operator-allows-it-per-project.md) | The orchestrator may launch a lot when the operator allows it, per project | Amended by [0047](./0047-the-orchestrator-may-start-a-lot-when-nothing-runs-if-the-operator-allows-it.md) |
@@ -90,3 +90,4 @@ A superseded ADR is never deleted or edited into agreement with the present. Mar
 | [0066](./0066-l-agent-d-aide-lit-le-guide-et-ne-fait-aucun-geste-reserve.md) | L'agent d'aide lit le guide et ne fait aucun geste réservé | Accepted |
 | [0069](./0069-une-alerte-doit-demander-un-geste.md) | Une alerte demande un geste, et un lot n'a qu'une entrée de cloche | Accepted |
 | [0070](./0070-une-notification-dit-le-projet-le-fait-et-le-geste.md) | Une notification dit le projet, le fait et le geste, dans la langue de l'app | Accepted — amends 0038 |
+| [0071](./0071-la-fin-d-un-lot-est-poussee-par-le-board.md) | La fin d'un lot est poussée par le board, l'orchestrateur ne pousse que ses questions | Accepted — supersedes 0040, amends 0019 and 0069 |

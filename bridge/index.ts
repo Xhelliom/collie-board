@@ -277,7 +277,7 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
     async (alert) => ({
       cardStatus: alert.cardId ? (board.getCard(alert.cardId)?.status ?? undefined) : undefined,
     }),
-    // A launched lot's orchestrator speaks for its cards (ADR 0040). Primary only: cards live there.
+    // A launched lot's cards stay silent while its orchestrator lives (ADR 0071). Primary only: cards live there.
     (key, alert) =>
       isPrimary &&
       lotHoldsPush(key, alert, {

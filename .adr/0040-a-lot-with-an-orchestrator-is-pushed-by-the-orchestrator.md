@@ -1,6 +1,6 @@
 # 0040 — A lot with a living orchestrator is pushed by the orchestrator
 
-**Status:** Accepted — applies [ADR 0011](./0011-the-board-may-raise-an-alert-that-can-retract.md), amends nothing
+**Status:** Superseded by [0071](./0071-la-fin-d-un-lot-est-poussee-par-le-board.md) — was: applies [ADR 0011](./0011-the-board-may-raise-an-alert-that-can-retract.md), amends nothing
 
 ## Context
 

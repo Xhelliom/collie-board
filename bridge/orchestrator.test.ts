@@ -75,9 +75,10 @@ describe("the orchestrator's identity", () => {
     expect(p).toContain("x-collie-pane");
   });
 
-  it("is told to send ONE bilan at the end of a lot, and one question for a stuck card", () => {
+  it("is told the board pushes the end of a lot: only its questions go to the phone", () => {
     const p = orchestratorPrompt("/g/app");
-    expect(p).toContain("UNE notification de bilan");
+    expect(p).not.toContain("notification de bilan");
+    expect(p).toContain("tu ne pousses que tes questions");
     expect(p).toContain("/api/board/notify");
     expect(p).toContain('kind: "question"');
   });

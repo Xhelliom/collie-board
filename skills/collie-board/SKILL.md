@@ -421,8 +421,8 @@ curl -s -X POST http://127.0.0.1:8788/api/board/notify \
 | field | meaning |
 |---|---|
 | `message` | **required**, the body (one line, ~140 chars shown) — write it in the user's language; the title is `<repo> · question` (or `done`, `note`) |
-| `kind` | `note` (default — asks nothing: bell only, never rings), `question` (you are waiting on them), `done` (a report: it leaves the phone when the next alert arrives) |
-| `persistent` | `question`/`done` only. `false` (default): gone from the phone after 10 min or when your pane changes status. `true`: stays until the user reads it |
+| `kind` | `note` (default — asks nothing: bell only, never rings), `question` (you are waiting on them), `done` (a report: it leaves the phone when the next alert arrives). From the repo's orchestrator, `done` is filed as a `note`: the board pushes the end of a lot itself |
+| `persistent` | `question`/`done` only. `false` (default): gone from the phone after 10 min. `true`: stays until the user reads it |
 
 ```bash
 curl -s -X POST http://127.0.0.1:8788/api/board/notify \
@@ -582,6 +582,11 @@ A card sits in at most one lot (`409` otherwise). Order lots by `position`, card
 by `dependsOn`. **State lives in the board, not in this conversation**: when you start, read the
 roadmap, `/api/phases` and `/api/runs` rather than relying on what you remember. Tell the user
 what you prepared and let them launch it.
+
+**The end of a lot is pushed by the board** — merged PRs, cards left blocked and why, manual tests
+to run: at once if a card is blocked, else one grouped point once no lot runs on the repo. As
+orchestrator, send no `done` notification for it; push only your questions (`kind: "question"`).
+Your bilan stays in the conversation.
 
 **At the end of a lot, keep the recette** (the board's end-of-lot message reminds you): before the
 bilan, re-read the [manual tests](#manual-tests--the--recette-) of the cards it merged and PATCH them

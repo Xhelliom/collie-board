@@ -32,7 +32,7 @@ export type NotifyFact =
   | { kind: "peerBlocked"; peer: string }
   | { kind: "question" | "noteDone" | "note" | "copilotDown" | "cleanupRefused" | "released" | "orchestratorStopped" }
   | { kind: "lotHalted"; cause: HaltCause }
-  | { kind: "lotDone"; cards: number }
+  | { kind: "lotDone"; cards: number; prs?: number[]; merged?: number; blocked?: { cause: HaltCause; title: string }[]; recipes?: number }
   | { kind: "goal"; reason: "half" | "spent" | "claimed" | "paused"; recipes?: number }
   | { kind: "mention"; who: string; thread?: boolean }
   | { kind: "manualMerge"; refused: boolean }
@@ -88,6 +88,41 @@ const HALT: Record<HaltCause, Record<NotifyLang, string>> = {
   other: { en: "Open the card, fix, then Resume", fr: "Ouvrir la carte, corriger puis Reprendre" },
 };
 
+/** Why a finished lot left a card blocked: no gesture here, the lot is over. */
+const CAUSE: Record<HaltCause, Record<NotifyLang, string>> = {
+  blocked: { en: "blocked outside the code", fr: "bloqué hors du code" },
+  dirty: { en: "uncommitted changes", fr: "modifications non commitées" },
+  conflict: { en: "merge conflict", fr: "conflit de merge" },
+  gate: { en: "gate not passed", fr: "gate non passé" },
+  rounds: { en: "too many rounds", fr: "trop d'allers-retours" },
+  lead: { en: "silent lead", fr: "lead muet" },
+  pr: { en: "PR not merged", fr: "PR non mergée" },
+  other: { en: "halted", fr: "arrêtée" },
+};
+
+function lotSentence(f: Extract<NotifyFact, { kind: "lotDone" }>, fr: boolean): [fact: string, gesture: string] {
+  const lang = fr ? "fr" : "en";
+  const prs = f.prs ?? [];
+  const fact =
+    prs.length === 1
+      ? fr ? `PR #${prs[0]} mergée` : `PR #${prs[0]} merged`
+      : prs.length
+        ? fr ? `${prs.length} PR mergées` : `${prs.length} PRs merged`
+        : f.merged
+          ? fr ? plural(f.merged, "carte mergée", "cartes mergées") : plural(f.merged, "card merged", "cards merged")
+          : fr ? `lot terminé : ${plural(f.cards, "carte", "cartes")}` : `lot finished: ${plural(f.cards, "card", "cards")}`;
+  const blocked = f.blocked ?? [];
+  const causes = blocked.map((b) => `${CAUSE[b.cause][lang]}${fr ? ` « ${b.title} »` : ` “${b.title}”`}`).join(", ");
+  const body = [
+    prs.length > 1 ? prs.map((n) => `#${n}`).join(", ") : "",
+    blocked.length ? `${fr ? plural(blocked.length, "carte bloquée", "cartes bloquées") : plural(blocked.length, "card blocked", "cards blocked")}${fr ? " : " : ": "}${causes}` : "",
+    f.recipes ? recipesToRun(f.recipes, fr) : "",
+  ];
+  return [fact, body.filter(Boolean).join(" — ")];
+}
+
+const recipesToRun = (n: number, fr: boolean) => (fr ? plural(n, "recette à tester", "recettes à tester") : plural(n, "manual test to run", "manual tests to run"));
+
 const GOAL: Record<Extract<NotifyFact, { kind: "goal" }>["reason"], Record<NotifyLang, [fact: string, gesture: string]>> = {
   half: { en: ["goal at half budget", ""], fr: ["objectif à mi-budget", ""] },
   spent: { en: ["goal budget reached", "Validate or extend"], fr: ["budget de l'objectif atteint", "Valider ou rallonger"] },
@@ -122,10 +157,10 @@ function say(a: NotifySubject, subtitle: string | null, lang: NotifyLang): [fact
     case "lotHalted":
       return [fr ? "lot arrêté" : "lot halted", `${HALT[f.cause][lang]}${quoted}`];
     case "lotDone":
-      return [fr ? `lot terminé : ${plural(f.cards, "carte", "cartes")}` : `lot finished: ${plural(f.cards, "card", "cards")}`, ""];
+      return lotSentence(f, fr);
     case "goal": {
       const [fact, gesture] = GOAL[f.reason][lang];
-      const recipes = f.recipes ? (fr ? plural(f.recipes, "recette à tester", "recettes à tester") : plural(f.recipes, "manual test to run", "manual tests to run")) : "";
+      const recipes = f.recipes ? recipesToRun(f.recipes, fr) : "";
       return [fact, [gesture, recipes].filter(Boolean).join(" — ")];
     }
     case "mention":
@@ -172,7 +207,8 @@ export function notifyContent(a: NotifySubject, subtitle: string | null, lang: N
 /** An alert that asks nothing: it leaves the phone's slot when the next one arrives. */
 export function asksNothing(a: NotifySubject): boolean {
   const f = a.fact;
-  if (f?.kind === "lotDone" || f?.kind === "noteDone") return true;
+  if (f?.kind === "lotDone") return !f.blocked?.length;
+  if (f?.kind === "noteDone") return true;
   if (f?.kind === "goal") return f.reason === "half";
   if (f?.kind === "mention") return false;
   if (a.status === "note") return true;

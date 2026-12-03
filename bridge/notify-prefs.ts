@@ -31,9 +31,9 @@ export interface NotifyPrefs {
    *  ONE boolean for the whole family, not one per event — otherwise this screen becomes the
    *  recensement of NOTIFY_AUDIT.md §6.3. */
   board: boolean;
-  /** « Lots : laisser l'orchestrateur notifier ». While a launched lot runs and its repo's
-   *  orchestrator lives, the lot's cards stay silent (the bell keeps one entry per lot) and the push is the
-   *  orchestrator's (bridge/lot-push.ts, ADR 0040). Default on. Not an event kind: it never flows
+  /** « Lots : taire les cartes en cours ». While a launched lot runs and its repo's orchestrator lives,
+   *  the lot's cards stay silent; the board pushes its end, the orchestrator its questions
+   *  (bridge/lot-push.ts, ADR 0071). Default on. Not an event kind: it never flows
    *  through {@link NotifyPrefsStore.isNotifiable}, it only decides who speaks. */
   lots: boolean;
   /** The language set in the app, which the push is written in (ADR 0070). */

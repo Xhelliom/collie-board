@@ -27,11 +27,13 @@
 // screen as an agent going blocked. What the coordinator had to give up for that is the assumption
 // that an alert is a pane: it keys on an opaque string, and this module keys `card:<id>` (§6.4).
 
-import type { BoardEvent } from "./db.ts";
+import type { BoardEvent, Card, Run } from "./db.ts";
 import type { NotifyLog, NotifyLogEntry } from "./notify-log.ts";
 import { EXTERNAL_BLOCK } from "./lead.ts";
 import type { HaltCause, NotifyFact } from "./notify-content.ts";
 import type { Alert, NotifiableStatus } from "./notifications.ts";
+import { recetteState } from "./recette.ts";
+import { runState } from "./run.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 import { RESUMED_EVENT } from "./resume-lost.ts";
 import { COMMENT_EVENT, lastReadOf, mentionedBy } from "./comments.ts";
@@ -148,7 +150,12 @@ export interface BoardNotifySource {
    *  of which there are normally none. */
   openSessionFor(id: string): { id: string; handoffRequestedAt: number | null } | null;
   /** A run's cards, for `run.finished` — read on the finish and per tick while its alert is armed. */
-  runMembers(runId: string): { id: string; title: string; status: string; repoPath: string | null }[];
+  runMembers(runId: string): Card[];
+  /** A card's journal, newest first: what a finished lot's notification is composed from. */
+  listEvents(cardId: string, limit?: number): BoardEvent[];
+  /** The launched, unfinished runs, and whether this pair drives one: is a lot still running on the repo? */
+  listOpenRuns(): Run[];
+  ownsRun(run: Run): boolean;
   /** An objective, for its checkpoint's retraction predicate (goal-mode.ts). */
   getGoal?(id: string): { status: string; updatedAt: number; budget?: unknown } | null;
   /** Who is who on each shared repo, for a comment's mention of this pair (comments.ts). */
@@ -164,7 +171,8 @@ export interface BoardAlertSink {
 /** The coordinator's key for a card. A herdr pane id never looks like this, which is the whole
  *  reason a prefix is enough to share one map with pane alerts (§6.4). */
 const keyFor = (cardId: string): string => `card:${cardId}`;
-/** A run's key — `run.finished` is about the set, not one card, so it holds its own place in the slot. */
+/** A lot's end — about a set, not one card, so it holds its own place in the slot. A grouped point takes
+ *  the key of its last lot. */
 const runKey = (runId: string): string => `run:${runId}`;
 /** An agent's note — one per pane, so a newer note replaces the older in the slot. */
 const noteKey = (paneId: string): string => `note:${paneId}`;
@@ -194,13 +202,46 @@ function fingerprint(db: BoardNotifySource, cardId: string): string | null {
 }
 
 /**
- * `run.finished`'s retraction predicate: every member's column, as one string. The run is finished
- * while its cards stay exactly as filed; the operator archiving one (they looked), reopening one, or
- * deleting one retracts it. Null once the run has no card left.
+ * A lot's end's retraction predicate: every member's column, as one string. The alert holds while the
+ * cards stay exactly as filed; the operator archiving one (they looked), reopening one, or deleting one
+ * retracts it. Null once the lots have no card left.
  */
-function runFingerprint(db: BoardNotifySource, runId: string): string | null {
-  const members = db.runMembers(runId);
+function runFingerprint(db: BoardNotifySource, runIds: string[]): string | null {
+  const members = runIds.flatMap((id) => db.runMembers(id));
   return members.length ? members.map((c) => `${c.id}:${c.status}`).join(",") : null;
+}
+
+/** The repo's notification for these finished lots (ADR 0071), read from the journal: merged PRs, cards
+ *  left blocked and why, manual tests to run. Null once they have no card left.
+ *  shortcut: a PR merged by hand that the board never saw is not counted — read GitHub if that misleads. */
+function lotAlert(db: BoardNotifySource, runIds: string[]): Alert | null {
+  const members = runIds.flatMap((runId) => db.runMembers(runId).map((card) => ({ runId, card, events: db.listEvents(card.id, 200) })));
+  if (!members.length) return null;
+  const prs = new Set<number>();
+  const blocked: { card: Card; cause: HaltCause; title: string }[] = [];
+  let merged = 0;
+  let recipes = 0;
+  for (const { runId, card, events } of members) {
+    for (const e of events) {
+      const n = e.type === "card.pr_merged" ? str(e.payload, "url")?.match(/\/pull\/(\d+)/)?.[1] : undefined;
+      if (n) prs.add(Number(n));
+    }
+    const landed = events.some((e) => e.type === "card.pr_merged" || e.type === "card.merged" || e.type === "card.lot_merged");
+    if (landed) merged++;
+    if (card.manualChecks.length && recetteState(card) === "todo") recipes++;
+    // The newest word on a halt of this lot: still a halt, and nothing landed — the card was left blocked.
+    const word = events.find((e) => (e.type === "run.halted" || e.type === "run.resumed") && str(e.payload, "runId") === runId);
+    if (!landed && word?.type === "run.halted") blocked.push({ card, cause: haltCause(str(word.payload, "reason") ?? ""), title: card.title });
+  }
+  const subject = blocked[0]?.card ?? members[0]!.card;
+  return {
+    cwd: subject.repoPath ?? "",
+    status: blocked.length ? "blocked" : "done",
+    cardId: subject.id,
+    cardTitle: subject.title,
+    cardStatus: subject.status,
+    fact: { kind: "lotDone", cards: members.length, prs: [...prs].sort((a, b) => a - b), merged, blocked: blocked.map(({ cause, title }) => ({ cause, title })), recipes },
+  };
 }
 
 export class BoardNotifier {
@@ -215,6 +256,11 @@ export class BoardNotifier {
   /** The latest snapshot, for the notes' predicate — {@link update} is its only writer. */
   private snap: EngineSnapshot | null = null;
   private readonly armed = new Map<string, { mark: string; read: () => string | null }>();
+  /** repo → finished lots with nothing blocked, waiting for the repo to go idle (ADR 0071).
+   *  shortcut: memory only — a restart drops the pending point; the bell already has those lots. */
+  private readonly waiting = new Map<string, string[]>();
+  /** repo → its point while armed: taken back into `waiting` if another lot lands before it fired. */
+  private readonly points = new Map<string, { key: string; runIds: string[]; fired: () => boolean }>();
 
   constructor(
     private readonly db: BoardNotifySource,
@@ -290,7 +336,10 @@ export class BoardNotifier {
       // relaunched the card at your desk — leaves no trace on either surface.
       if (alarmed) this.raise(card, alarmed.status, alarmed.fact);
     }
-    if (this.alerts) this.copilotStalled();
+    if (this.alerts) {
+      this.flushPoints();
+      this.copilotStalled();
+    }
     this.sweep();
   }
 
@@ -300,7 +349,8 @@ export class BoardNotifier {
    * state says "look at this" while the agent is still working — but the card's fingerprint is not its
    * predicate: an agent reporting as it goes never moves its card (ADR 0019). Either retracts once its
    * pane is gone or its bell entry was read or dismissed. A TEMPORARY note (the default) also retracts
-   * when the pane changes status or after {@link NOTE_TTL_MS}; a PERSISTENT one waits for the first two.
+   * after {@link NOTE_TTL_MS}. A pane changing status retracts nothing: an agent that ends its turn inside
+   * the debounce would lose its own note (ADR 0071).
    *
    * PANELESS on purpose, although it comes from a pane: an alert with a `paneId` gets its subtitle
    * rewritten from the transcript before it fires (index.ts's `beforeFire`), and the note IS the
@@ -342,10 +392,9 @@ export class BoardNotifier {
       const found = entry();
       if (found) logged = true;
       if (found?.read || (logged && !found)) return null;
-      if (persistent) return "persistent";
-      return this.now() > expires ? null : alive.status;
+      return persistent || this.now() <= expires ? "up" : null;
     };
-    this.armed.set(noteKey(paneId), { mark: persistent ? "persistent" : pane.status, read });
+    this.armed.set(noteKey(paneId), { mark: "up", read });
     this.alerts.arm(noteKey(paneId), alert);
   }
 
@@ -429,21 +478,68 @@ export class BoardNotifier {
     this.alerts!.arm(`mention:${key}`, { cwd: repo, status: "note", fact: { kind: "mention", who, thread: true } });
   }
 
-  /** `run.finished`: a `Done` in the herd's slot, keyed on the run, tapping to its first card. */
+  /**
+   * `run.finished` (ADR 0071): the board says how the lot ended, one bell entry per lot. A card left
+   * blocked rings at once. Otherwise the lot waits for {@link flushPoints}; while another lot still runs on
+   * the repo, it reaches the bell alone.
+   */
   private finished(runId: string): void {
-    const read = () => runFingerprint(this.db, runId);
-    const mark = read();
-    const [first] = this.db.runMembers(runId);
-    if (mark === null || !first) return;
-    this.armed.set(runKey(runId), { mark, read });
-    this.alerts?.arm(runKey(runId), {
-      cwd: first.repoPath ?? "",
-      status: "done",
-      cardId: first.id,
-      cardTitle: first.title,
-      cardStatus: first.status,
-      fact: { kind: "lotDone", cards: mark.split(",").length },
-    });
+    const alert = lotAlert(this.db, [runId]);
+    if (!alert) return;
+    if (alert.status === "blocked") return void this.armLot([runId], alert);
+    const repo = alert.cwd;
+    // A point not yet on the phone absorbs this lot: ONE point, not two.
+    const point = this.points.get(repo);
+    if (point && !point.fired() && this.armed.delete(point.key)) {
+      this.alerts!.retract(point.key);
+      this.waiting.set(repo, point.runIds);
+    }
+    this.points.delete(repo);
+    this.waiting.set(repo, [...(this.waiting.get(repo) ?? []), runId]);
+    if (this.running(repo)) this.log.add({ ...alert, pushed: false });
+  }
+
+  /** The grouped point of every repo that has lots waiting and none running any more. */
+  private flushPoints(): void {
+    for (const [repo, runIds] of [...this.waiting]) {
+      if (this.running(repo)) continue;
+      this.waiting.delete(repo);
+      const alert = lotAlert(this.db, runIds);
+      if (alert) this.armLot(runIds, alert, repo);
+    }
+  }
+
+  /** Whether a lot of this pair still works on the repo. A halted one does not: it waits on the operator. */
+  private running(repo: string): boolean {
+    return this.db.listOpenRuns().some(
+      (r) =>
+        r.repoPath === repo &&
+        this.db.ownsRun(r) &&
+        runState(r, this.db.runMembers(r.id).map((card) => ({ card, events: this.db.listEvents(card.id, 200) }))) !== "halted",
+    );
+  }
+
+  /** A lot's end in the herd's slot, retracted once a member moves. `point`: a repo's grouped point,
+   *  which also goes back to waiting if a lot runs again before it fired. */
+  private armLot(runIds: string[], alert: Alert, point?: string): void {
+    const marked = runFingerprint(this.db, runIds);
+    if (marked === null) return;
+    const key = runKey(runIds.at(-1)!);
+    const since = this.now();
+    // Fired = the bell entry the coordinator's `onFire` writes is there.
+    let seen = false;
+    const fired = () => (seen ||= this.log.recent().some((l) => l.ts >= since && l.cardId === alert.cardId && l.fact?.kind === "lotDone"));
+    const read = () => {
+      if (point !== undefined && !fired() && this.running(point)) {
+        this.points.delete(point);
+        this.waiting.set(point, [...runIds, ...(this.waiting.get(point) ?? [])]);
+        return null;
+      }
+      return runFingerprint(this.db, runIds);
+    };
+    if (point !== undefined) this.points.set(point, { key, runIds, fired });
+    this.armed.set(key, { mark: marked, read });
+    this.alerts!.arm(key, alert);
   }
 
   private raise(

@@ -72,10 +72,10 @@ export const settings = defineMessages({
     en: "a card's agent vanished, or a handoff never landed",
     fr: "l'agent d'une carte a disparu, ou un handoff n'est jamais arrivé",
   },
-  "settings.notify.lots": { en: "Lots: let the orchestrator notify", fr: "Lots : laisser l'orchestrateur notifier" },
+  "settings.notify.lots": { en: "Lots: mute running cards", fr: "Lots : taire les cartes en cours" },
   "settings.notify.lots.hint": {
-    en: "during a lot, its cards stay silent; the orchestrator sends the one push",
-    fr: "pendant un lot, ses cartes se taisent ; l'orchestrateur envoie le seul push",
+    en: "during a lot, its cards stay silent; the board pushes its end, the orchestrator its questions",
+    fr: "pendant un lot, ses cartes se taisent ; le board pousse sa fin, l'orchestrateur ses questions",
   },
   "settings.notify.updates": { en: "App updates", fr: "Mises à jour de l'app" },
   "settings.notify.updates.hint": { en: "a new Collie version is available", fr: "une nouvelle version de Collie est disponible" },

@@ -26,8 +26,8 @@ describe("lotHoldsPush", () => {
     expect(lotHoldsPush("card:c1", { ...alert("c1"), status: "blocked" }, deps())).toBe(true);
     expect(lotHoldsPush("mention:c1", { ...alert("c1"), status: "note" }, deps())).toBe(true);
   });
-  test("fin de lot (run:) : retenue même si le lot est déjà fini", () => {
-    expect(lotHoldsPush("run:run1", alert("c1"), deps({ open: [] }))).toBe(true);
+  test("fin de lot (run:) : le board parle, orchestrateur vivant ou pas (ADR 0071)", () => {
+    expect(lotHoldsPush("run:run1", alert("c1"), deps({ open: [] }))).toBe(false);
   });
   test("pas d'orchestrateur vivant (mort en plein lot) : push", () => {
     expect(lotHoldsPush("%1", alert("c1"), deps({ alive: false }))).toBe(false);
