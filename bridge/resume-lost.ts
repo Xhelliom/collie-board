@@ -17,9 +17,10 @@
 // under hc that says it held a conversation (its terminal keeps only the shell's argv), and a guess by
 // directory would resume someone else's: not handled.
 //
-// Nothing persisted: which conversation is read off the session row or the transcript, which terminal
-// was already tried is in memory. One journal event per pass that classified something — the notifier
-// turns it into one recap in the herd's slot (board-notify.ts).
+// Which conversation is read off the session row or the transcript, which terminal was already tried
+// is in memory. A pass that resumed an agent journals one event, which the notifier puts in the bell
+// (board-notify.ts) — never on the phone. The event's `keys` are the persistent memo: a terminal is
+// announced once, across bridge restarts.
 
 import { existsSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -122,15 +123,9 @@ export async function priorOrchestrator(source: TranscriptSource, repoPath: stri
   return turn && classify({ turn, cardStatus: null, bilan: false, now }) === "resume" ? basename(path, ".jsonl") : null;
 }
 
-/** The recap's one line: « 3 agents repris, 2 terminés laissés, 1 endormi laissé ». */
-export function recapLine(n: Record<ResumeVerdict, number>): string {
-  const s = (k: number) => (k > 1 ? "s" : "");
-  const parts = [
-    n.resume ? `${n.resume} agent${s(n.resume)} repris` : "",
-    n.finished ? `${n.finished} terminé${s(n.finished)} laissé${s(n.finished)}` : "",
-    n.asleep ? `${n.asleep} endormi${s(n.asleep)} laissé${s(n.asleep)}` : "",
-  ].filter(Boolean);
-  return `Terminaux perdus : ${parts.join(", ")}`;
+/** The recap's one line: « Terminaux perdus : 3 agents repris ». */
+export function recapLine(resumed: number): string {
+  return `Terminaux perdus : ${resumed} agent${resumed > 1 ? "s" : ""} repris`;
 }
 
 /** A lost terminal the board knows a conversation for. */
@@ -142,7 +137,7 @@ interface Lost {
 }
 
 export class LostAgentResumer {
-  /** `paneId|conversation` already classified — the once of « once per lost terminal ». In memory. */
+  /** `paneId|conversation` already classified by this process: never classified or relaunched twice. */
   private readonly seen = new Set<string>();
   private lastScan = 0;
   private busy = false;
@@ -170,6 +165,7 @@ export class LostAgentResumer {
   /** One pass. Exported through the class for the test; returns what it decided. */
   async scan(snap: EngineSnapshot): Promise<Record<ResumeVerdict, string[]>> {
     const out: Record<ResumeVerdict, string[]> = { resume: [], finished: [], asleep: [] };
+    const resumedKeys: string[] = [];
     for (const pane of snap.shellPanes) {
       if (ownerOf(pane.paneId) !== "hc") continue;
       const lost = this.identify(pane);
@@ -189,13 +185,19 @@ export class LostAgentResumer {
       const said = { resume: "repris", finished: "fini, laissé", asleep: "endormi, laissé" }[verdict];
       console.log(`[resume-lost] ${pane.paneId} (${lost.name}) : ${said} — ${verdictWhy(verdict, input)} [${found.sessionId}]`);
       out[verdict].push(lost.name);
+      if (verdict === "resume") resumedKeys.push(key);
     }
-    const total = out.resume.length + out.finished.length + out.asleep.length;
-    if (total) {
-      const counts = { resume: out.resume.length, finished: out.finished.length, asleep: out.asleep.length };
-      this.db.recordEvent(null, RESUMED_EVENT, { ...out, line: recapLine(counts) });
-    }
+    this.announce(out.resume, resumedKeys);
     return out;
+  }
+
+  /** Journal the resumed terminals never announced before; `names` and `keys` run in parallel. */
+  private announce(names: string[], keys: string[]): void {
+    if (!keys.length) return;
+    const told = new Set(this.db.listEventsSince(RESUMED_EVENT, 0).flatMap((e) => (e.payload as { keys?: string[] }).keys ?? []));
+    const fresh = keys.flatMap((key, i) => (told.has(key) ? [] : [{ key, name: names[i]! }]));
+    if (!fresh.length) return;
+    this.db.recordEvent(null, RESUMED_EVENT, { resume: fresh.map((f) => f.name), keys: fresh.map((f) => f.key), line: recapLine(fresh.length) });
   }
 
   /** A card's open session on this pane, or the repo's orchestrator; null for any other shell. */

@@ -75,8 +75,8 @@ describe("classify", () => {
 });
 
 it("recapLine", () => {
-  expect(recapLine({ resume: 3, finished: 2, asleep: 1 })).toBe("Terminaux perdus : 3 agents repris, 2 terminés laissés, 1 endormi laissé");
-  expect(recapLine({ resume: 1, finished: 0, asleep: 0 })).toBe("Terminaux perdus : 1 agent repris");
+  expect(recapLine(3)).toBe("Terminaux perdus : 3 agents repris");
+  expect(recapLine(1)).toBe("Terminaux perdus : 1 agent repris");
 });
 
 describe("LostAgentResumer — one pass", () => {
@@ -111,7 +111,9 @@ describe("LostAgentResumer — one pass", () => {
       async getAgent() { return { interactive_ready: true }; },
     } as never;
     const resumer = new LostAgentResumer(db, herdr, source, "claude", () => now, async () => {});
-    return { db, card, resumer, starts };
+    // A restarted bridge: same database, empty memory.
+    const restart = () => new LostAgentResumer(db, herdr, source, "claude", () => now, async () => {});
+    return { db, card, resumer, restart, starts };
   }
 
   it("resumes the one at work, leaves the finished and the sleeping, says so once, never twice", async () => {
@@ -131,11 +133,28 @@ describe("LostAgentResumer — one pass", () => {
     expect(starts).toEqual(["t1 claude --resume aaaaaaaa-0000-4000-8000-000000000001"]);
     expect(db.openSessionFor(working.id)!.agentSessionId).toBe("aaaaaaaa-0000-4000-8000-000000000001");
     const recaps = db.eventsAfter(0).filter((e) => e.type === RESUMED_EVENT);
-    expect(recaps.map((e) => (e.payload as { line: string }).line)).toEqual(["Terminaux perdus : 1 agent repris, 1 terminé laissé, 1 endormi laissé"]);
+    expect(recaps.map((e) => (e.payload as { line: string }).line)).toEqual(["Terminaux perdus : 1 agent repris"]);
 
     // Still a shell on the next pass (the snapshot has not caught up, or the relaunch failed): not again.
     expect(await resumer.scan(snap(panes))).toEqual({ resume: [], finished: [], asleep: [] });
     expect(starts).toHaveLength(1);
+    expect(db.eventsAfter(0).filter((e) => e.type === RESUMED_EVENT)).toHaveLength(1);
+  });
+
+  it("only finished or sleeping terminals: nothing to announce", async () => {
+    const { db, card, resumer } = setup();
+    card("fini", "t2", "review", "aaaaaaaa-0000-4000-8000-000000000002");
+    const out = await resumer.scan(snap([shell("t2", "/wt/b"), shell("t3", "/repo", { paneLabel: "orchestrator-repo" })]));
+    expect([out.finished.length, out.asleep.length]).toEqual([1, 1]);
+    expect(db.eventsAfter(0).filter((e) => e.type === RESUMED_EVENT)).toEqual([]);
+  });
+
+  it("a terminal is announced once, even across a bridge restart — and still resumed", async () => {
+    const { db, card, resumer, restart, starts } = setup();
+    card("en cours", "t1", "working");
+    await resumer.scan(snap([shell("t1", "/wt/a")]));
+    await restart().scan(snap([shell("t1", "/wt/a")]));
+    expect(starts).toHaveLength(2);
     expect(db.eventsAfter(0).filter((e) => e.type === RESUMED_EVENT)).toHaveLength(1);
   });
 
