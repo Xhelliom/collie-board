@@ -188,3 +188,65 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] Au repos, comportement inchangé
   - [x] Test Vitest vert
   - [x] Le tiroir de l orchestrateur a le bouton onde, champ vide, y compris pendant un tour
+
+### Lot — Voix · reprendre la conversation (launched)
+
+- **Appel en direct : la voix connaît la conversation en cours** — review
+
+  Retour de l'opérateur après usage : quand on lance un appel GPT-Live, la voix part de zéro, sans historique ; on a l'impression de recommencer. Il veut qu'au début de l'appel la voix sache ce qui s'est dit avec l'agent (orchestrateur ou agent de carte).
+  
+  Aujourd'hui bridge/voice-live.ts (instructions l.~34) ne donne à la session que son rôle.
+  
+  À faire :
+  1. À l'ouverture de l'appel, le bridge récupère les derniers échanges avec la cible (les messages de l'opérateur et les réponses de l'agent, tels que la vue de l'agent les affiche déjà — réutiliser la lecture de transcript existante, pas de nouvelle source), les nettoie pour l'oral (sans blocs de code, chemins, ids, sorties d'outils) et les passe à la session : champ de contexte de démarrage de GPT-Live (`input`, ≤ 128 messages / 8 192 tokens, voir https://developers.openai.com/api/docs/guides/live-conversations) ou à défaut dans les instructions. Garder les plus récents dans le budget.
+  2. Les instructions demandent à la voix d'ouvrir l'appel par UNE phrase courte qui rappelle où on en était (« On parlait de la refonte des notifications, l'inventaire tourne »), puis d'écouter.
+  3. Pas d'appel LLM supplémentaire si le transcript nettoyé tient dans le budget ; sinon tronquer, pas résumer. Rien de nouveau ne part chez OpenAI qui ne soit déjà visible dans la vue de l'agent : le préciser dans l'ADR 0067 (ce qui part chez OpenAI).
+  Fragment changes/ (minor). Tests bun : nettoyage (code, chemins, ids retirés), budget respecté (les plus récents gardés), contexte présent dans la requête de session.
+
+  - [ ] Au début d'un appel, la voix dit en une phrase où on en était avec cet agent
+  - [ ] Le contexte passé à la session est nettoyé pour l'oral et tient dans le budget
+  - [ ] ADR 0067 à jour sur ce qui part chez OpenAI
+  - [ ] Tests bun verts
+
+### Lot — Voix · vibration et son d'appel (planned)
+
+- **Appel en direct : vibration et son de raccrochage** — backlog
+  - after: Appel en direct : la voix connaît la conversation en cours
+
+  Retour de l'opérateur : l'appel en direct manque de retour physique, comme un vrai appel Android.
+  
+  1. Vibration courte (la même que la dictée, PR #603 — réutiliser son helper) quand l'appel est vraiment connecté (session démarrée), et une vibration quand on raccroche (par le bouton, par la voix, sur plafond ou veille trop longue).
+  2. Un petit son de raccrochage : deux bips graves courts façon Android (~400 Hz puis ~300 Hz, ~150 ms chacun), synthétisés en Web Audio (OscillatorNode, enveloppe douce, volume modéré) — aucun fichier audio. Optionnel : un son discret de connexion. Joué aussi quand l'appel est coupé côté serveur.
+  Code de l'appel : web/src/components/voice-call.tsx (useVoiceCall) et ce qu'il utilise. Pas de nouvelle dépendance. Fragment changes/ (patch). Test Vitest : vibrate et le son de fin appelés au raccrochage (AudioContext mocké).
+  
+  PRÉCISION opérateur : le son doit être DISCRET — volume bas (gain max ~0,1), court, doux (attaque et relâche arrondies, pas de clic), jamais plus fort que la voix ; pas de son de connexion, seulement celui du raccrochage.
+
+  - [ ] Le téléphone vibre quand l'appel se connecte et quand il se termine
+  - [ ] Un son grave court se joue au raccrochage, quelle qu'en soit la cause
+  - [ ] Test Vitest vert
+  - [ ] Le son de raccrochage est discret : bas, court, doux
+
+## Phase 68 — Refonte des notifications
+
+Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est passé et ce que l'opérateur doit faire, ou rien.
+
+### Lot — Notifications · inventaire (launched)
+
+- **Notifications : inventaire et propositions** — done
+
+  Carte d'exploration : AUCUN code. Le livrable est un document qu'on lira avec l'opérateur avant tout découpage.
+  
+  Plainte de l'opérateur : les notifications sont trop nombreuses et pas assez factuelles.
+  
+  1. Inventaire à jour (l'audit NOTIFY_AUDIT.md + docs/notify-audit/ date d'octobre et a vieilli) : lister TOUT ce qui part aujourd'hui vers le téléphone (push) et la cloche — source dans le code (bridge/notifications.ts, board events, /api/board/notify des agents et de l'orchestrateur, fins de lot, verdicts, recette, copilote, voix…), déclencheur, titre et corps réels, persistance, comment elle se retire (ADR 0011). Le journal /api/notifications/log ne garde que quelques entrées : lire le code, et compléter par la cloche telle qu'elle est.
+  2. Estimer la fréquence de chacune sur une journée type de lots (ex. un lot de 3 cartes : combien de notifications arrivent, de quelles sources), avec un exemple concret de la rafale.
+  3. Pour chacune : la garder, la fusionner (laquelle avec laquelle), la supprimer, ou la reformuler. Règle visée : un titre qui nomme le projet et ce qui s'est passé (« collie-board · PR #596 mergée »), un corps qui dit ce que l'opérateur doit faire, ou rien. Une seule notification par lot plutôt qu'une par carte quand c'est possible.
+  4. Proposer 2 à 4 cartes d'implémentation pour la suite (titre + une phrase + fichiers), en deux lots : « moins » puis « plus factuelles ».
+  
+  Écrire le document dans docs/dev/notifications-refonte-2026-12.md (convention docs du dépôt, statut ❓ à décider) et le publier aussi comme livrable de la carte (Markdown). PR doc seulement. Ouvrir une décision pour l'opérateur sur les points à trancher.
+
+  - [x] Inventaire complet et à jour de chaque notification (source, déclencheur, texte réel, retrait)
+  - [x] Fréquence estimée sur un lot type, avec un exemple de rafale
+  - [x] Pour chacune : garder, fusionner, supprimer ou reformuler, avec la raison
+  - [x] 2 à 4 cartes d'implémentation proposées en deux lots
+  - [x] Document publié comme livrable, PR doc seulement
