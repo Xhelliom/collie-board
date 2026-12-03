@@ -378,9 +378,9 @@ Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est 
   - [x] En cloche seulement si un agent a été repris, une seule fois, même après redémarrage
   - [x] Tests bun verts
 
-### Lot — Notifications · plus factuelles (planned)
+### Lot — Notifications · plus factuelles (launched)
 
-- **Notifications : une seule par lot, composée par le board** — backlog
+- **Notifications : une seule par lot, composée par le board** — done
   - after: Notifications : titre « projet · fait », corps « geste », dans la langue de l'app
 
   Décisions de l'opérateur (03/12) sur docs/dev/notifications-refonte-2026-12.md §7 : D1 le board écrit la fin de lot, l'orchestrateur ne pousse plus que ses questions ; D2 sonner seulement si une carte est bloquée, sinon UN point quand plus aucun lot ne tourne sur le dépôt ; D3 les notes kind:note des agents vont en cloche, sans sonnerie ; D4 une alerte qui ne demande rien est chassée de l'emplacement par la suivante ; D5 la cloche garde une entrée par lot, pas par carte ; D6 la langue des notifications suit la langue réglée dans l'app (fr/en, i18n existant), pas de français en dur ; D7 le réglage « done » reste, et devient ACTIVÉ par défaut (nouvelle installation et préférence jamais posée ; un « off » explicite est respecté).
@@ -389,11 +389,11 @@ Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est 
   Carte 4 du §6 (lot « plus factuelles »). D1/D2 : à run.finished, le board compose la notification du lot (PR mergées avec numéro, cartes bloquées et leur cause, recettes à tester) ; il sonne si une carte est bloquée, sinon il attend qu'aucun lot ne tourne plus sur le dépôt pour envoyer UN point ; le bilan done de l'orchestrateur ne sonne plus (il ne pousse que ses questions) ; une note ne se perd plus quand son pane change d'état. Fichiers : bridge/board-notify.ts, bridge/lot-push.ts, bridge/board-routes.ts, bridge/orchestrator.ts, skills/collie-board/SKILL.md (routine de fin de lot de l'orchestrateur : plus de notify done), nouvel ADR remplaçant 0040 (et amendant 0019).
   Fragment changes/.
 
-  - [ ] En fin de lot, une seule notification du board : PR mergées, bloquées, à tester
-  - [ ] Elle sonne si une carte est bloquée, sinon un seul point quand le dépôt ne fait plus rien
-  - [ ] L'orchestrateur ne pousse plus de bilan done ; skill et ADR à jour
-  - [ ] Tests verts
-- **Notifications : titre « projet · fait », corps « geste », dans la langue de l'app** — backlog
+  - [x] En fin de lot, une seule notification du board : PR mergées, bloquées, à tester
+  - [x] Elle sonne si une carte est bloquée, sinon un seul point quand le dépôt ne fait plus rien
+  - [x] L'orchestrateur ne pousse plus de bilan done ; skill et ADR à jour
+  - [x] Tests verts
+- **Notifications : titre « projet · fait », corps « geste », dans la langue de l'app** — done
   - after: Notifications : supprimer les alertes sans geste et les doublons
 
   Décisions de l'opérateur (03/12) sur docs/dev/notifications-refonte-2026-12.md §7 : D1 le board écrit la fin de lot, l'orchestrateur ne pousse plus que ses questions ; D2 sonner seulement si une carte est bloquée, sinon UN point quand plus aucun lot ne tourne sur le dépôt ; D3 les notes kind:note des agents vont en cloche, sans sonnerie ; D4 une alerte qui ne demande rien est chassée de l'emplacement par la suivante ; D5 la cloche garde une entrée par lot, pas par carte ; D6 la langue des notifications suit la langue réglée dans l'app (fr/en, i18n existant), pas de français en dur ; D7 le réglage « done » reste, et devient ACTIVÉ par défaut (nouvelle installation et préférence jamais posée ; un « off » explicite est respecté).
@@ -402,10 +402,10 @@ Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est 
   Carte 3 du §6 (lot « plus factuelles »). Un seul composeur : titre = projet + ce qui s'est passé, corps = le geste attendu ou rien ; plus de sujet vide ni de texte d'agent brut ni de sortie git ; résumé multi-alertes « 2 choses à faire » avec une ligne par alerte (§5) ; D4 : une alerte sans geste quitte l'emplacement à l'arrivée de la suivante ; D6 : textes via l'i18n côté bridge selon la langue réglée dans l'app (fr/en), aucun anglais/français en dur. Fichiers : bridge/notify-content.ts + web/src/lib/notify-content.ts (copies identiques), bridge/notifications.ts, bridge/notify-subtitle.ts, bridge/board-notify.ts, bridge/peer-herd.ts.
   Fragment changes/.
 
-  - [ ] Chaque notification a un titre « projet · fait » et un corps qui dit le geste, ou rien
-  - [ ] Langue = celle réglée dans l'app, en français comme en anglais
-  - [ ] Le résumé de plusieurs alertes liste une ligne par alerte
-  - [ ] Tests verts
+  - [x] Chaque notification a un titre « projet · fait » et un corps qui dit le geste, ou rien
+  - [x] Langue = celle réglée dans l'app, en français comme en anglais
+  - [x] Le résumé de plusieurs alertes liste une ligne par alerte
+  - [x] Tests verts
 
 ### Lot — Notifications · la cloche (planned)
 
