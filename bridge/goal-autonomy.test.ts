@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { endOfLot } from "./autonomy.ts";
 import { handleBoardRoute } from "./board-routes.ts";
 import { BoardDb } from "./db.ts";
+import { GoalWatch, pauseCheckpoint } from "./goal-mode.ts";
 import { DEFAULT_BUDGET, goalView } from "./goal-routes.ts";
 import { orchestratorLabel } from "./orchestrator.ts";
 import { OrchestratorNudger } from "./orchestrator-nudge.ts";
@@ -41,6 +42,8 @@ const call = async (db: BoardDb, method: string, path: string, body?: unknown, h
 };
 
 const live = { bridge: "connected", shellPanes: [], agents: [{ paneId: "o1", workspaceLabel: orchestratorLabel(repo), cwd: repo, status: "idle" }] } as unknown as EngineSnapshot;
+const checkpoints = (db: BoardDb, goalId: string) =>
+  db.goalJournal(goalId, 50).filter((e) => e.type === "goal.checkpoint").map((e) => e.payload as { reason: string; message?: string });
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 /** An objective set first, then one lot launched and finished under it. */
@@ -151,15 +154,28 @@ describe("the wake and the launch under an objective", () => {
     expect((await call(w.db, "POST", `/api/runs/${b.id}/launch`, undefined, PANE)).status).toBe(200);
   });
 
-  it("a bound reached pauses the objective and tells the operator once", async () => {
+  it("a bound reached pauses the objective and tells the operator once, as its checkpoint", async () => {
     const w = world({ maxLots: 1, quotaPct: 80, deadline: null });
     await w.finish();
     expect(w.db.getGoal(w.goal.id)!.status).toBe("paused");
-    expect(w.log.recent().filter((e) => e.subtitle?.includes("objectif en pause"))).toHaveLength(1);
     await w.finish();
-    expect(w.log.recent().filter((e) => e.subtitle?.includes("objectif en pause"))).toHaveLength(1);
+    expect(checkpoints(w.db, w.goal.id).map((p) => p.reason)).toEqual(["spent"]);
+    expect(w.log.recent()).toEqual([]);
     const b = (await w.plan("b")).body.run;
     expect((await call(w.db, "POST", `/api/runs/${b.id}/launch`, undefined, PANE)).status).toBe(403);
+  });
+
+  it("a budget checkpoint already said is not repeated by the pause", async () => {
+    const w = world({ maxLots: 1, quotaPct: 80, deadline: null });
+    new GoalWatch(w.db, () => null).update(live);
+    await w.finish();
+    expect(checkpoints(w.db, w.goal.id).map((p) => p.reason)).toEqual(["spent"]);
+  });
+
+  it("a pause the budget does not explain says why", async () => {
+    const w = world();
+    pauseCheckpoint(w.db, w.goal.id, "un gate ou une CI est rouge", null);
+    expect(checkpoints(w.db, w.goal.id)).toMatchObject([{ reason: "paused", message: "un gate ou une CI est rouge" }]);
   });
 
   it("validating the objective closes the phases cut during it", async () => {

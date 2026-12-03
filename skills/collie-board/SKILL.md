@@ -407,9 +407,9 @@ it), nothing the journal or the bilan already records. One comment per fact; rea
 
 ## Notify the user's phone
 
-From any herdr agent pane — started from a card or by hand — you can send a
-push notification in your own words, e.g. to report progress while the user
-is away:
+From any herdr agent pane — started from a card or by hand — you can tell the
+operator something in your own words. A `question` or a `done` goes to their
+phone; a plain `note` (progress) goes to the app's bell and never rings:
 
 ```bash
 curl -s -X POST http://127.0.0.1:8788/api/board/notify \
@@ -421,8 +421,8 @@ curl -s -X POST http://127.0.0.1:8788/api/board/notify \
 | field | meaning |
 |---|---|
 | `message` | **required**, the body (one line, ~140 chars shown); the title is your card's, or your repo's when the pane has no card |
-| `kind` | `note` (default, marker **Note** — asks nothing), `question` (**Needs you** — you are waiting on them), `done` (**Done**) |
-| `persistent` | `false` (default): gone from the phone after 10 min or when your pane changes status. `true`: stays until the user reads it |
+| `kind` | `note` (default, marker **Note** — asks nothing: bell only, never rings), `question` (**Needs you** — you are waiting on them), `done` (**Done**) |
+| `persistent` | `question`/`done` only. `false` (default): gone from the phone after 10 min or when your pane changes status. `true`: stays until the user reads it |
 
 ```bash
 curl -s -X POST http://127.0.0.1:8788/api/board/notify \
@@ -430,12 +430,12 @@ curl -s -X POST http://127.0.0.1:8788/api/board/notify \
   -d '{"message":"Deployed to staging — check the login page","kind":"done","persistent":true}'
 ```
 
-- Either way it is withdrawn once read (or dismissed) in the app's bell, or
+- A `question`/`done` is withdrawn once read (or dismissed) in the app's bell, or
   when your pane closes. The bell keeps every note.
-- Sent after a ~30 s debounce (several notes inside it: only the last goes
+- It is sent after a ~30 s debounce (several notes inside it: only the last goes
   out); a newer note from your pane replaces the older one.
 - `persistent` for something the user must not miss (a result, a decision to
-  make); the default for progress.
+  make).
 - Going `done`/`blocked` already notifies on its own — don't duplicate it.
 - `404` = no herdr agent in that pane (header wrong or not in herdr).
 - Don't send one per step: a milestone, or something the user must see.

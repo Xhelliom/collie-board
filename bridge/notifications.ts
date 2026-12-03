@@ -18,18 +18,12 @@ import { type AgentStatus, type AgentView } from "./types.ts";
 // setTimeout/clearTimeout (see server.ts); tests pass a fake clock they fire on demand.
 
 /**
- * What an alert can be ABOUT. `blocked`/`done` are pane transitions — `done` also the board's own,
- * for a card that reached `review` with no pane behind it (bridge/board-notify.ts, B12) — and
- * `stalled`/`ready` are the board's alone. `stalled` is a card whose work has stopped and which
+ * What an alert can be ABOUT. `blocked`/`done` are pane transitions — `done` also a finished run
+ * (bridge/board-notify.ts) — and `stalled` is the board's alone. `stalled` is a card whose work has stopped and which
  * nothing will restart (its pane vanished, or its handoff never landed) — deliberately ONE state for
  * both facts and not one per event, since they are the same decision for the operator (§6.4).
- *
- * `ready` is the one that OPENS a possibility instead of asking for one: the card a finished
- * predecessor was blocking may now be started. It gets its own state precisely because §6.4's test
- * is "is this still 'the work stopped'?" and this is its opposite — and because nothing here ever
- * starts it for you (bridge/cards.ts, "THE DEPENDENCY IS A GATE, NOT A TRIGGER").
  */
-export type NotifiableStatus = "blocked" | "done" | "stalled" | "ready" | "note";
+export type NotifiableStatus = "blocked" | "done" | "stalled" | "note";
 
 /** The timer primitive the coordinator schedules against — real setTimeout in the bridge, fake in tests. */
 export interface NotifyClock<H> {
@@ -155,10 +149,7 @@ const DIGEST_COUNTS: ReadonlyArray<readonly [ReturnType<typeof notifyMarker>, (n
   ["Stalled", (n) => `${n} stalled`],
   ["Review", (n) => `${n} to review`],
   ["Done", (n) => `${n} done`],
-  // Last, and it is the whole point of the state: every marker above reports work that wants
-  // something from you, this one only says a door opened. Nothing is late because you ignored it.
-  ["Ready", (n) => `${n} ready`],
-  // An agent's own word that asks nothing (board-notify.ts's notes, ADR 0019) — last, like Ready.
+  // Something that asks nothing (a goal's half-way point, a mention) — last.
   ["Note", (n) => `${n} note${n > 1 ? "s" : ""}`],
 ];
 
@@ -208,6 +199,10 @@ export class NotificationCoordinator<H = unknown> {
   private readonly outstanding = new Map<string, Alert>();
   /** key → alert held back from the push, only while its `beforeFire` wait lasts (never rendered). */
   private readonly holding = new Map<string, Alert>();
+  /** Cards whose « agent finished » was already said: once per card.
+   *  shortcut: memory only and never reset — a restart, or a card relaunched much later, is the limit;
+   *  key it on the session if a relaunched card must be heard again. */
+  private readonly doneSaid = new Set<string>();
 
   constructor(
     private readonly clock: NotifyClock<H>,
@@ -233,7 +228,8 @@ export class NotificationCoordinator<H = unknown> {
     private readonly beforeFire?: (alert: FiredAlert) => Promise<{ subtitle?: string | null; cardStatus?: string }>,
     // Asked once the alert has fired: true keeps it in the history only — it never enters the slot or
     // the digest (bridge/lot-push.ts). The bell is the only trace of it, and it said so (`pushed`).
-    private readonly hold?: (key: string, alert: Alert) => boolean,
+    // "silent" leaves no trace at all, not even there.
+    private readonly hold?: (key: string, alert: Alert) => boolean | "silent",
   ) {}
 
   /** Wire to `StateEngine.onTransition`. */
@@ -331,6 +327,12 @@ export class NotificationCoordinator<H = unknown> {
     // Decided BEFORE the wait: a held alert must never sit in `outstanding`, or a sibling firing
     // during the wait would render a digest that counts it and push it (bridge/lot-push.ts).
     const held = this.hold?.(id, alert) ?? false;
+    // A pane's second « finished » on the same card says nothing more.
+    const doneCard = alert.paneId && alert.status === "done" ? alert.cardId : undefined;
+    if (held === "silent" || (doneCard && this.doneSaid.has(doneCard))) {
+      if (this.outstanding.delete(id)) this.emit(false);
+      return;
+    }
     (held ? this.holding : this.outstanding).set(id, alert);
     const learned = this.beforeFire ? await this.beforeFire(alert).catch(() => null) : null;
     // ponytail: resolved while we waited — the retraction already emitted, so just stand down. It
@@ -339,6 +341,7 @@ export class NotificationCoordinator<H = unknown> {
     if (learned?.subtitle) alert.subtitle = learned.subtitle;
     if (learned?.cardStatus) alert.cardStatus = learned.cardStatus;
     this.holding.delete(id);
+    if (doneCard) this.doneSaid.add(doneCard);
     this.onFire?.(alert, !held);
     if (!held) this.emit(true);
   }

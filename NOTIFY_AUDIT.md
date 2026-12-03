@@ -1,5 +1,9 @@
 # Audit des notifications — Collie Board 0.117.0
 
+> **Décembre 2026** : B4, B12, la review copilote et la demande copilote ratée ont été retirées, ainsi
+> que le réglage `ready` ; `done` est activé par défaut ([ADR 0069](./.adr/0069-une-alerte-doit-demander-un-geste.md)).
+> Le reste est l'état d'alors.
+>
 > Document en français : c'est la langue de la demande. Le reste du dépôt reste en anglais.
 > Rédigé le 2026-08-25 sur la branche `board/audit-pertinence-notifications`.
 >

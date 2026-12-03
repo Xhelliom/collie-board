@@ -649,3 +649,41 @@ describe("NotificationCoordinator — an alert that is not a pane", () => {
     expect(sink.clears).toBe(0);
   });
 });
+
+describe("NotificationCoordinator — one « agent finished » per card", () => {
+  const run = (hold?: () => boolean | "silent") => {
+    const clock = new FakeClock();
+    const sink = new RecordingSink();
+    const fired: string[] = [];
+    const coord = new NotificationCoordinator(clock, sink, 30_000, (s) => s !== "working", (a) => fired.push(`${a.status}:${a.cardId}`), undefined, hold);
+    const turn = async (paneId: string, to: AgentStatus, cardId?: string) => {
+      coord.onTransition({ ...agent(paneId, to), ...(cardId ? { cardId } : {}) }, "working", to);
+      clock.fireAll();
+      await Promise.resolve();
+    };
+    return { fired, turn };
+  };
+
+  test("a card's second `done` says nothing, from any pane; a question still does", async () => {
+    const { fired, turn } = run();
+    await turn("p1", "done", "c1");
+    await turn("p1", "working", "c1");
+    await turn("p1", "done", "c1");
+    await turn("p2", "done", "c1");
+    await turn("p1", "blocked", "c1");
+    await turn("p3", "done", "c2");
+    await turn("p4", "done");
+    await turn("p4", "done");
+    expect(fired).toEqual(["done:c1", "blocked:c1", "done:c2", "done:undefined", "done:undefined"]);
+  });
+
+  test("a silenced alert leaves no bell entry and does not use up the card's `done`", async () => {
+    let silent = true;
+    const { fired, turn } = run(() => (silent ? "silent" : false));
+    await turn("p1", "done", "c1");
+    expect(fired).toEqual([]);
+    silent = false;
+    await turn("p1", "done", "c1");
+    expect(fired).toEqual(["done:c1"]);
+  });
+});

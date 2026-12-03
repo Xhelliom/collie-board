@@ -1,6 +1,7 @@
 // Pendant un lot lancé, l'orchestrateur du dépôt reçoit déjà chaque fin de carte (orchestrator-nudge.ts)
 // et en fait le bilan : le push revient à lui (POST /api/board/notify). Cette règle décide, pour une
-// alerte qui vient de tirer, si elle part au téléphone ou reste dans la cloche (ADR 0040). Pure : le
+// alerte qui vient de tirer, si elle part au téléphone, reste dans la cloche ou se tait (ADR 0040) : la
+// cloche garde une entrée par lot, le détail des cartes est sur les cartes. Pure : le
 // coordinateur la reçoit en crochet (index.ts), rien ne passe par server.ts.
 
 import type { Alert } from "./notifications.ts";
@@ -25,11 +26,12 @@ export interface LotPushDeps {
 }
 
 /**
- * Cette alerte reste-t-elle dans la cloche ? `key` est celle du coordinateur : `note:` est la parole
+ * Cette alerte est-elle retenue ? `false` : push ; `true` : cloche seule ; `"silent"` : ni l'un ni
+ * l'autre (une carte d'un lot en cours). `key` est celle du coordinateur : `note:` est la parole
  * explicite d'un agent (celle de l'orchestrateur compris), jamais retenue ; `run:` est la fin d'un
- * lot, qui par définition n'est plus « ouvert » quand elle tire.
+ * lot, son entrée de cloche ; le lot arrêté (`card:` bloquée) et une mention y restent aussi.
  */
-export function lotHoldsPush(key: string, alert: Alert, d: LotPushDeps): boolean {
+export function lotHoldsPush(key: string, alert: Alert, d: LotPushDeps): boolean | "silent" {
   if (key.startsWith("note:")) return false;
   const card = alert.cardId ? d.db.getCard(alert.cardId) : null;
   if (!card?.runId || !card.repoPath) return false;
@@ -37,5 +39,6 @@ export function lotHoldsPush(key: string, alert: Alert, d: LotPushDeps): boolean
   if (key.startsWith("run:") && d.goalOpen?.(card.repoPath)) return true;
   if (!d.enabled()) return false;
   if (!key.startsWith("run:") && !d.db.listOpenRuns().some((r) => r.id === card.runId && d.db.ownsRun(r))) return false;
-  return d.orchestratorAlive(card.repoPath);
+  if (!d.orchestratorAlive(card.repoPath)) return false;
+  return key.startsWith("run:") || key.startsWith("mention:") || (key.startsWith("card:") && alert.status === "blocked") ? true : "silent";
 }

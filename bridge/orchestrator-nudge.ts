@@ -9,7 +9,7 @@ import { findOrchestrator } from "./orchestrator.ts";
 import { promptAndConfirm } from "./cards.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 import { endOfLot } from "./autonomy.ts";
-import { openGoalOf } from "./goal-mode.ts";
+import { openGoalOf, pauseCheckpoint } from "./goal-mode.ts";
 import type { NotifyLog } from "./notify-log.ts";
 import type { PrStatus } from "./git.ts";
 import { prStatusFor } from "./integrate.ts";
@@ -258,7 +258,9 @@ export class OrchestratorNudger {
       if (stop === "claimed") return null;
       // A bound pauses the objective; the pause moving from active is what makes the operator hear it once.
       const tell = !v.go && !!v.why && (stop !== "pause" || this.db.setGoalStatus(v.goal!.id, ["active"], "paused"));
-      if (tell) this.log?.add({ cwd: run.repoPath, status: "blocked", subtitle: `${stop === "pause" ? "objectif en pause" : "orchestrateur arrêté"} — ${v.why}`, pushed: false });
+      // An objective's pause is its checkpoint (goal-mode.ts), said once; without one, the bell.
+      if (tell && stop === "pause") pauseCheckpoint(this.db, v.goal!.id, v.why!, weekPercent(usageTracker.peek()));
+      else if (tell) this.log?.add({ cwd: run.repoPath, status: "blocked", subtitle: `orchestrateur arrêté — ${v.why}`, pushed: false });
       const goalId = v.go ? v.goalId : stop === "plan" ? v.goal!.id : undefined;
       const goal = goalId ? this.goalWake(goalId) : null;
       const auto = v.go ? v : v.why ? { go: false as const, why: v.why } : null;

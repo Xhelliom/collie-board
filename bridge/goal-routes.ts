@@ -31,7 +31,7 @@ const OPEN = MOVES.abandon!.from;
 /** The objective's journal: what goes there instead of the phone while it is open (goal-mode.ts). */
 export const GOAL_JOURNAL = "goal.journal";
 export const GOAL_CHECKPOINT = "goal.checkpoint";
-export type CheckpointReason = "half" | "spent" | "claimed" | "decision";
+export type CheckpointReason = "half" | "spent" | "claimed" | "decision" | "paused";
 export interface GoalJournalEntry {
   ts: number;
   type: typeof GOAL_JOURNAL | typeof GOAL_CHECKPOINT;

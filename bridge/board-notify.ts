@@ -18,16 +18,10 @@
 //
 // IT WRITES TO TWO PLACES, AND THE DIFFERENCE IS THE RETRACTION. {@link tell} is the bell: a story,
 // told once, never taken back — `NotifyLog.add()` in the clear, no push, no debounce (§6.6 step 1).
-// {@link alarm} and {@link unblocks} are the PHONE: facts that go through the herd's own
+// {@link alarm} is the PHONE: facts that go through the herd's own
 // coordinator, and each is here only because it can say WHEN IT STOPS BEING TRUE (§6.1). A fact with
 // no retraction predicate would sit in the herd's slot for ever and the digest would keep announcing
 // a three-day-old state as if it were now — so it goes to the bell or nowhere.
-//
-// AND ONE OF THEM OPENS INSTEAD OF ASKING. Everything else in this file reports something that went
-// wrong; {@link unblocks} reports that a predecessor finished and a card may now be started (§6.3,
-// B4). It is the same slot and the same digest, but its own marker — `Ready`, never `Needs you` —
-// and a preference that ships OFF, because nothing is late because the buzz never came. It starts
-// nothing: the gate at `startCard` stays a gate, and you are still the one who opens it.
 //
 // AND THERE IS NO SECOND CHANNEL. Same `collie:herd` slot, same digest, same snooze, same settings
 // screen as an agent going blocked. What the coordinator had to give up for that is the assumption
@@ -35,7 +29,6 @@
 
 import { basename } from "node:path";
 
-import { DERIVED_REASON, paneReason } from "./cards.ts";
 import type { BoardEvent } from "./db.ts";
 import type { NotifyLog, NotifyLogEntry } from "./notify-log.ts";
 import type { Alert, NotifiableStatus } from "./notifications.ts";
@@ -65,20 +58,12 @@ const str = (payload: unknown, key: string): string | null => {
  * nothing there. THE FILTER IS THE FACT, NOT THE TRIGGER: the tailer hands everything to this, and
  * a `card.merged` being dropped here is the design working, not a gap.
  *
- * Three facts, and each earns its place by the same test — nobody asked for it, nothing else says
- * it, and there is something to decide once you know (§6.3, B2/B7/B10).
+ * Each earns its place by the same test — nobody asked for it, nothing else says it, and there is
+ * something to decide once you know (§6.3, B7/B15).
  *
  * Exported for the test: it is the whole editorial judgement of this module.
  */
 export function tell(e: BoardEvent): Pick<NotifyLogEntry, "status" | "subtitle"> | null {
-  // B2 — the copilot has an opinion on a card you have already stopped watching, and it asks for
-  // something. The verdict is already in the payload (`complete | partial | drift`), so this costs no
-  // read; a `complete` (or no verdict) asks nothing and is not told. A card in a lot is the lead's to
-  // judge, not yours: the notifier drops that one where it reads the card ({@link BoardNotifier}).
-  if (e.type === "review.created") {
-    const verdict = str(e.payload, "verdict");
-    return verdict && verdict.trim().toLowerCase() !== "complete" ? { status: "done", subtitle: `Copilot review: ${verdict}` } : null;
-  }
   // B7 — the worktree or branch is still on your disk because the automatic cleanup refused to
   // touch it. Nothing else reports this: `autoCleanup` is fired by the wrapup coordinator with no
   // tap behind it, so its refusal has no HTTP response to land in (wrapup.ts, integrate.ts).
@@ -107,21 +92,14 @@ export function tell(e: BoardEvent): Pick<NotifyLogEntry, "status" | "subtitle">
   if (e.type === "card.released" && str(e.payload, "why") === "expired") {
     return { status: "done", subtitle: "En main depuis 2 h sans message — rendu au lead" };
   }
-  // B10 — a tap that produced nothing. Every copilot request is asynchronous and answers into the
-  // card; when it fails there is no answer, and no way to learn that except this.
-  if (e.type.startsWith("copilot.") && e.type.endsWith("_failed")) {
-    const what = e.type.slice("copilot.".length, -"_failed".length);
-    return { status: "blocked", subtitle: `Copilot ${what} failed — ask again` };
-  }
   return null;
 }
 
 /**
  * What a journal entry is worth WAKING A PHONE for ABOUT ITS OWN CARD, or null — which is all but
- * three of the thirty-odd types ({@link unblocks} carries the fourth fact, which is about another
- * card). The bar is higher than {@link tell}'s by exactly one condition: §6.1 lets a
- * board fact into the herd's slot only if there is a readable predicate for when it stops being
- * true, and {@link fingerprint} below is that predicate for all four.
+ * three of the thirty-odd types. The bar is higher than {@link tell}'s by exactly one condition: §6.1
+ * lets a board fact into the herd's slot only if there is a readable predicate for when it stops
+ * being true, and {@link fingerprint} below is that predicate for all of them.
  *
  * THE STATUS IS THE ALERT'S, NOT THE CARD'S COLUMN. It is what the marker and the digest count by
  * (notify-content.ts, notifications.ts), so it is decided here, per fact, and never derived from
@@ -135,22 +113,6 @@ export function alarm(e: BoardEvent): { status: NotifiableStatus; subtitle: stri
   // whole board in one tick — which the herd's coalescing slot absorbs into one notification.
   if (e.type === "card.status" && str(e.payload, "to") === "orphaned") {
     return { status: "stalled", subtitle: "its agent's pane is gone — relaunch from the last handoff" };
-  }
-  // B12 — the card entered `review` and NO PANE said so: a status posted by hand, a review asked for
-  // again. The exact complement of N4, which is §4.3's last open case: same `Review` marker, same tap
-  // to the card, other trigger — which is why the status here is `done` and not `stalled`. It rides
-  // the `done` preference a finished pane rides, because the operator's question is "do I want to be
-  // told there is something to read", not "which code path told me" (notify-prefs.ts).
-  //
-  // AND TEST 3 OF §6.1 IS THE WHOLE SUBTLETY: a fact a pane already tells must not tell it twice. The
-  // reason `reconcile()` stamps is that provenance (cards.ts) — `agent done` IS the transition N4
-  // notified, and a container deriving `review` from a child would make two alerts out of one landing
-  // (§4.3 again). A payload with no reason at all stays silent too: "can't tell" has to fall on the
-  // side of not buzzing twice.
-  if (e.type === "card.status" && str(e.payload, "to") === "review") {
-    const reason = str(e.payload, "reason");
-    if (!reason || reason === paneReason("done") || reason === DERIVED_REASON) return null;
-    return { status: "done", subtitle: "moved to review — no session finished it" };
   }
   // B5 — the handoff never landed, so the card keeps a session whose agent is out of context and
   // has no successor. THE ONE FAILURE OF THE BOARD NOTHING ELSE REPORTS TODAY: the handoff runs off
@@ -172,25 +134,6 @@ export function alarm(e: BoardEvent): { status: NotifiableStatus; subtitle: stri
   return null;
 }
 
-/**
- * B4 — whether this entry FREED somebody: a card reaching `done` or `archived` lifts the gate on
- * whatever was waiting for it (`dependsOn`, the gate at cards.ts's `startCard`).
- *
- * Alone of everything in this file it does not describe the card the event is about, so it cannot
- * return a subtitle the way {@link alarm} does: the fact belongs to the SUCCESSORS, which only a
- * query knows ({@link BoardNotifySource.dependentsOf}). That query is the only cost this fact adds
- * over the tailer, and it is paid on a `done`/`archived` and nowhere else (§6.3).
- *
- * AND IT STILL STARTS NOTHING. The gate stays a gate; this is the notification that you may now
- * open it yourself — which is why its marker is `Ready` and its preference ships off (§6.3, note
- * de priorité sur B4).
- */
-export function unblocks(e: BoardEvent): boolean {
-  if (e.type !== "card.status") return false;
-  const to = str(e.payload, "to");
-  return to === "done" || to === "archived";
-}
-
 /** Reviews in a row that must fail before the board calls the copilot down. ponytail: fixed — three
  *  five-minute deadlines is a quarter of an hour of a lot waiting; make it a setting if that's wrong. */
 export const COPILOT_DOWN_AFTER = 3;
@@ -206,27 +149,18 @@ export function copilotDown(failuresInARow: number): boolean {
   return failuresInARow >= COPILOT_DOWN_AFTER;
 }
 
-/** The columns a card can sit in and still be waiting to be started — the successors this says
- *  anything about, and the exact set its retraction predicate watches it leave. */
-const UNSTARTED = new Set(["backlog", "ready"]);
-
 /** The corner of `BoardDb` this needs — enough to keep the test from standing up a database. */
 export interface BoardNotifySource {
   lastEventId(): number;
   eventsAfter(after: number): BoardEvent[];
-  getCard(id: string): { id: string; title: string; status: string; repoPath: string | null; runId?: string | null; held?: { lastTouch: number } | null } | null;
-  /** The cards waiting on this one, for B4 ({@link unblocks}) — one unindexed scan, on a `done`. */
-  dependentsOf(id: string): { id: string; title: string; status: string; repoPath: string | null; runId?: string | null }[];
-  /** For B4: a successor in a launched, unfinished lot is the lot's to start, not the operator's. */
-  getRun(id: string): { launchedAt: number | null } | null;
-  runFinished(id: string): boolean;
+  getCard(id: string): { id: string; title: string; status: string; repoPath: string | null } | null;
   /** The card's live session, for {@link fingerprint} — two indexed reads per armed alert per tick,
    *  of which there are normally none. */
   openSessionFor(id: string): { id: string; handoffRequestedAt: number | null } | null;
   /** A run's cards, for `run.finished` — read on the finish and per tick while its alert is armed. */
   runMembers(runId: string): { id: string; title: string; status: string; repoPath: string | null }[];
   /** An objective, for its checkpoint's retraction predicate (goal-mode.ts). */
-  getGoal?(id: string): { status: string; updatedAt: number } | null;
+  getGoal?(id: string): { status: string; updatedAt: number; budget?: unknown } | null;
   /** Who is who on each shared repo, for a comment's mention of this pair (comments.ts). */
   identities?(): Record<string, { me: string | null; names: Record<string, PersonName> }>;
 }
@@ -251,24 +185,20 @@ const GOAL_LABEL: Record<string, string> = {
   half: "Objectif : moitié du budget",
   spent: "Objectif : budget atteint, à toi",
   claimed: "Objectif déclaré atteint, à valider",
+  paused: "Objectif en pause",
 };
 /** A note's `kind` → the alert status, hence its marker: `Note`, `Needs you`, `Done`/`Review`. */
 const NOTE_STATUS: Record<string, NotifiableStatus> = { note: "note", question: "blocked", done: "done" };
 
 /**
- * How the card reads RIGHT NOW, as one comparable string — and the retraction predicate of all four
+ * How the card reads RIGHT NOW, as one comparable string — and the retraction predicate of the card
  * facts above. Deliberately ONE predicate rather than one per fact: §6.1 asks each fact to say when
- * it stops being true, and all four answer the same way. **The alert holds while the card still reads
+ * it stops being true, and they all answer the same way. **The alert holds while the card still reads
  * exactly as the fact left it** — same column, same session, same handoff state.
  *
  *   • B1 retracts when the card leaves `orphaned`: relaunched, archived, or moved by hand.
  *   • B5 retracts when the card gets a new session (the handoff landed after all, or the operator
  *     restarted it), when a fresh handoff is requested, or when the card leaves the live columns.
- *   • B12 retracts when the card leaves `review` — read and filed, restarted, or moved back by hand.
- *   • B4 retracts when the card STARTS — a start moves its column and opens a session, so either
- *     half of this catches it — and when it leaves `backlog`/`ready` any other way. Being dragged
- *     `backlog` → `ready` by hand retracts too, and that is the right answer rather than a near
- *     miss: somebody had the card in front of them.
  *
  * Null once the card is gone, which retracts too — there is no longer anything to open.
  */
@@ -325,7 +255,7 @@ export class BoardNotifier {
       // Advanced per row and BEFORE the work, so a fact this can't render is still consumed.
       this.cursor = e.id;
       if (e.type === "agent.notify") {
-        if (this.alerts) this.note(e);
+        this.note(e);
         continue;
       }
       if (e.type === "goal.checkpoint") {
@@ -346,13 +276,8 @@ export class BoardNotifier {
         if (this.alerts && e.cardId?.startsWith("repo:")) this.projectMention(e.cardId, e.payload);
         continue;
       }
-      if (e.type === "card.held_reminder") {
-        if (this.alerts && e.cardId) this.heldReminder(e.cardId, e.payload);
-        continue;
-      }
       const said = tell(e);
       const alarmed = this.alerts ? alarm(e) : null;
-      const freed = this.alerts ? unblocks(e) : false;
       // The one fact here about no card: the coordinator journals it with a null card id (run.ts).
       if (this.alerts && e.type === "run.finished") {
         const runId = str(e.payload, "runId");
@@ -360,14 +285,13 @@ export class BoardNotifier {
         continue;
       }
       // The card is read only for a fact worth something — the other thirty types cost no query.
-      if ((!said && !alarmed && !freed) || !e.cardId) continue;
+      if ((!said && !alarmed) || !e.cardId) continue;
       // The card as it reads NOW, not as the event left it: both surfaces compose their sentence
       // from the same `cardTitle`/`cardStatus` a pane alert carries (notify-content.ts), and a card
       // deleted since simply has no story left to tell.
       const card = this.db.getCard(e.cardId);
       if (!card) continue;
-      // B2 on a lot's card: the lead judges it, the copilot's opinion is not the operator's (§6.3).
-      if (said && !(e.type === "review.created" && card.runId)) {
+      if (said) {
         this.log.add({
           ...said,
           cwd: card.repoPath ?? "",
@@ -381,27 +305,18 @@ export class BoardNotifier {
       // hook 30 seconds later (index.ts), so a fact that retracted inside the debounce — you
       // relaunched the card at your desk — leaves no trace on either surface.
       if (alarmed) this.raise(card, alarmed.status, alarmed.subtitle);
-      // B4, and the only fact here whose alert is NOT about the card the event names: the event is
-      // the predecessor finishing, the news belongs to whoever it was blocking. A successor already
-      // past `backlog`/`ready` is a card somebody started by hand before its gate lifted — nothing
-      // opened for it, so it is not told.
-      if (freed) {
-        for (const next of this.db.dependentsOf(card.id)) {
-          if (!UNSTARTED.has(next.status) || this.lotStarts(next.runId)) continue;
-          this.raise(next, "ready", oneLine(`“${card.title}” is ${card.status} — this one can start`));
-        }
-      }
     }
     if (this.alerts) this.copilotStalled();
     this.sweep();
   }
 
   /**
-   * An agent's note (`POST /api/board/notify`). Test 3 holds — no pane state says "look at this"
-   * while the agent is still working — but the card's fingerprint is not its predicate: an agent
-   * reporting as it goes never moves its card (ADR 0019). Either kind retracts once its pane is
-   * gone or its bell entry was read or dismissed. A TEMPORARY note (the default) also retracts when
-   * the pane changes status or after {@link NOTE_TTL_MS}; a PERSISTENT one waits for the first two.
+   * An agent's note (`POST /api/board/notify`). A plain `note` asks nothing: bell only, never rings,
+   * whatever `persistent` says. A `question` or a `done` takes the herd's slot: test 3 holds — no pane
+   * state says "look at this" while the agent is still working — but the card's fingerprint is not its
+   * predicate: an agent reporting as it goes never moves its card (ADR 0019). Either retracts once its
+   * pane is gone or its bell entry was read or dismissed. A TEMPORARY note (the default) also retracts
+   * when the pane changes status or after {@link NOTE_TTL_MS}; a PERSISTENT one waits for the first two.
    *
    * PANELESS on purpose, although it comes from a pane: an alert with a `paneId` gets its subtitle
    * rewritten from the transcript before it fires (index.ts's `beforeFire`), and the note IS the
@@ -417,6 +332,18 @@ export class BoardNotifier {
     const status = NOTE_STATUS[str(e.payload, "kind") ?? "note"] ?? "note";
     const cwd = card?.repoPath ?? pane.cwd;
     const subtitle = oneLine(message);
+    const alert: Alert = {
+      cwd,
+      workspaceLabel: pane.workspaceLabel,
+      status,
+      ...(card ? { cardId: card.id, cardTitle: card.title, cardStatus: card.status } : {}),
+      subtitle,
+    };
+    if (status === "note") {
+      this.log.add({ ...alert, pushed: false });
+      return;
+    }
+    if (!this.alerts) return;
     const since = this.now();
     const expires = since + NOTE_TTL_MS;
     // The bell entry the fire will write, found by what it says: the note keeps its subtitle, since
@@ -434,13 +361,7 @@ export class BoardNotifier {
       return this.now() > expires ? null : alive.status;
     };
     this.armed.set(noteKey(paneId), { mark: persistent ? "persistent" : pane.status, read });
-    this.alerts!.arm(noteKey(paneId), {
-      cwd,
-      workspaceLabel: pane.workspaceLabel,
-      status,
-      ...(card ? { cardId: card.id, cardTitle: card.title, cardStatus: card.status } : {}),
-      subtitle,
-    });
+    this.alerts.arm(noteKey(paneId), alert);
   }
 
   /**
@@ -472,41 +393,21 @@ export class BoardNotifier {
     const reason = str(e.payload, "reason");
     const summary = str(e.payload, "summary") ?? "";
     if (!goalId || !reason || reason === "decision" || !this.db.getGoal) return;
+    // `spent` must survive the pause the bridge itself writes right after: only the operator ends it
+    // (a new budget, validate, abandon).
     const read = () => {
       const g = this.db.getGoal!(goalId);
-      return g ? `${g.status}|${g.updatedAt}` : null;
+      if (!g) return null;
+      if (reason !== "spent") return `${g.status}|${g.updatedAt}`;
+      return g.status === "active" || g.status === "paused" ? JSON.stringify(g.budget) : null;
     };
     const mark = read();
     if (mark === null) return;
     this.armed.set(`goal:${goalId}`, { mark, read });
     this.alerts!.arm(`goal:${goalId}`, {
       cwd: str(e.payload, "repoPath") ?? "",
-      status: reason === "half" ? "note" : reason === "spent" ? "blocked" : "done",
-      subtitle: oneLine(`${GOAL_LABEL[reason] ?? "Objectif"} — ${summary}`),
-    });
-  }
-
-  /**
-   * ADR 0058: a card « en main » for an hour with no message from the operator. Test 3 holds — no pane
-   * says "you took this and left". Its own key, so it never displaces the card's other alert. It retracts
-   * when the card is given back (or expires: `held` absent) or the operator writes again (`lastTouch` moved).
-   */
-  private heldReminder(cardId: string, payload: unknown): void {
-    const read = () => {
-      const held = this.db.getCard(cardId)?.held;
-      return held ? String(held.lastTouch) : null;
-    };
-    const mark = read();
-    const card = this.db.getCard(cardId);
-    if (!card || mark === null || mark !== String((payload as { lastTouch?: unknown } | null)?.lastTouch)) return;
-    this.armed.set(`held:${cardId}`, { mark, read });
-    this.alerts!.arm(`held:${cardId}`, {
-      cwd: card.repoPath ?? "",
-      status: "note",
-      cardId: card.id,
-      cardTitle: card.title,
-      cardStatus: card.status,
-      subtitle: "En main depuis 1 h, rendu au lead dans 1 h",
+      status: reason === "half" ? "note" : reason === "claimed" ? "done" : "blocked",
+      subtitle: oneLine(`${GOAL_LABEL[reason] ?? "Objectif"} — ${str(e.payload, "message") ?? summary}`),
     });
   }
 
@@ -542,11 +443,6 @@ export class BoardNotifier {
     const since = Date.now();
     this.armed.set(`mention:${key}`, { mark: "unread", read: () => (lastReadOf(key) < since ? "unread" : null) });
     this.alerts!.arm(`mention:${key}`, { cwd: repo, status: "note", subtitle: oneLine(`${who} t'a mentionné dans la discussion du projet ${basename(repo)}`) });
-  }
-
-  /** Whether a launched lot still running will start this card itself — then B4 has nobody to tell. */
-  private lotStarts(runId: string | null | undefined): boolean {
-    return !!runId && !!this.db.getRun(runId)?.launchedAt && !this.db.runFinished(runId);
   }
 
   /** `run.finished`: a `Done` in the herd's slot, keyed on the run, tapping to its first card. */

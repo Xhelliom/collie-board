@@ -197,7 +197,7 @@ au plus 37 « lot fini » plus les questions. C'est plus fiable, pas forcément 
 1. **Taire le récapitulatif des terminaux perdus** — plus de push ; en cloche seulement si un agent
    est repris, sans ré-annonce après redémarrage.
    `bridge/resume-lost.ts`, `bridge/board-notify.ts`, leurs tests.
-2. **Supprimer les alertes sans geste et les doublons** — B4, B12, H1, L1, L5 retirés, L6 fondu dans
+2. **Supprimer les alertes sans geste et les doublons** (fait, [ADR 0069](../../.adr/0069-une-alerte-doit-demander-un-geste.md)) — B4, B12, H1, L1, L5 retirés, L6 fondu dans
    G1, un seul « agent fini » par carte, rien en cloche pour les cartes d'un lot en cours (D5).
    `bridge/board-notify.ts`, `bridge/notifications.ts`, `bridge/orchestrator-nudge.ts`,
    `bridge/lot-push.ts`, `bridge/notify-prefs.ts`, `web/src/components/notify-prefs-control.tsx`.

@@ -18,9 +18,13 @@ function deps(over: Partial<{ enabled: boolean; alive: boolean; open: string[]; 
 }
 
 describe("lotHoldsPush", () => {
-  test("carte d'un lot ouvert, orchestrateur vivant : retenue", () => {
-    expect(lotHoldsPush("%1", alert("c1"), deps())).toBe(true);
-    expect(lotHoldsPush("card:c1", alert("c1"), deps())).toBe(true);
+  test("carte d'un lot ouvert, orchestrateur vivant : ni push ni cloche", () => {
+    expect(lotHoldsPush("%1", alert("c1"), deps())).toBe("silent");
+    expect(lotHoldsPush("card:c1", { ...alert("c1"), status: "stalled" }, deps())).toBe("silent");
+  });
+  test("le lot arrêté et une mention restent en cloche", () => {
+    expect(lotHoldsPush("card:c1", { ...alert("c1"), status: "blocked" }, deps())).toBe(true);
+    expect(lotHoldsPush("mention:c1", { ...alert("c1"), status: "note" }, deps())).toBe(true);
   });
   test("fin de lot (run:) : retenue même si le lot est déjà fini", () => {
     expect(lotHoldsPush("run:run1", alert("c1"), deps({ open: [] }))).toBe(true);
@@ -38,7 +42,7 @@ describe("lotHoldsPush", () => {
   });
   test("lot d'un autre pair (ADR 0048 §7) : son orchestrateur ici ne le pousse pas — push", () => {
     expect(lotHoldsPush("%1", alert("c1"), deps({ pair: "other" }))).toBe(false);
-    expect(lotHoldsPush("%1", alert("c1"), deps({ pair: "me" }))).toBe(true);
+    expect(lotHoldsPush("%1", alert("c1"), deps({ pair: "me" }))).toBe("silent");
   });
   test("la note de l'orchestrateur n'est jamais retenue", () => {
     expect(lotHoldsPush("note:%9", alert("c1"), deps())).toBe(false);

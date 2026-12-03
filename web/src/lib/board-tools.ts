@@ -360,7 +360,7 @@ export function createTools(api: BoardApi): BoardTool[] {
     },
     {
       name: "notify", readOnly: false, destructive: false, button: false,
-      description: "Envoie une notification au téléphone de l'opérateur (une ligne). Réservé à un agent du board : absent sans HERDR_PANE_ID. Pour parler à l'orchestrateur, voir message_orchestrator.",
+      description: "Dit quelque chose à l'opérateur (une ligne) : question ou done sonnent sur son téléphone, une note simple va en cloche sans sonner. Réservé à un agent du board : absent sans HERDR_PANE_ID. Pour parler à l'orchestrateur, voir message_orchestrator.",
       props: { message: { type: "string" } }, required: ["message"],
       run: async (a) => { await api("POST", "/api/board/notify", { message: a.message }); return "Notification envoyée."; },
     },
