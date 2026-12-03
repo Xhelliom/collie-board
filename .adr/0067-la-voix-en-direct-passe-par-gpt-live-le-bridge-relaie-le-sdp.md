@@ -47,7 +47,10 @@ est en écriture seule côté bridge (ADR 0065, `transcribe-openai.ts`).
   (« Je raccroche ? ») en **retenant lui-même** qu'il l'a posée (mémoire seule, 60 s). La délégation
   suivante ne raccroche que si les mots de l'opérateur ne sont qu'un oui ; tout autre mot referme la
   question. Si la voix ne délègue pas ce oui, le téléphone envoie ce qu'il a entendu après qu'elle a
-  parlé (`confirm`) : le bridge raccroche ou ne fait rien. Tant qu'une demande transmise à l'agent
+  parlé (`confirm`) : le bridge raccroche ou ne fait rien. La demande elle-même n'est
+  parfois jamais déléguée : après un silence, des mots qui évoquent une fin d'appel partent au bridge
+  (`ending`) pour ce seul jugement, sans rien écrire dans le pane ni en mémoire ; le mot ne fait que
+  déclencher la question. Tant qu'une demande transmise à l'agent
   attend sa réponse, la question doit le dire. Le navigateur raccroche par le chemin de la croix, après
   un « À plus ! » ; la demande reste dans le pane de l'agent. Écartés : chercher « Je raccroche ? » dans
   la transcription de la voix (elle reformule, et les fragments se chevauchent — jamais raccroché) ; un

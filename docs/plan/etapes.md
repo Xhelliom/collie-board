@@ -376,7 +376,7 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
 
 ### Lot — Voix · raccrocher pour de bon (launched)
 
-- **Appel en direct : « raccroche » marche même si la voix ne transmet pas la demande** — review
+- **Appel en direct : « raccroche » marche même si la voix ne transmet pas la demande** — done
 
   L'opérateur dit « raccroche » pendant un appel en direct et rien ne se passe. Troisième correctif sur ce point (#619, #630) : les deux premiers supposent que la voix délègue la demande.
   
@@ -392,11 +392,11 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   
   Vérifier d'abord dans la doc GPT-Live (pas l'API Realtime) que les événements de transcription arrivent bien sans délégation. Un test doit rejouer la séquence réelle : transcription « raccroche », AUCUNE délégation, question, « oui », appel fermé.
 
-  - [ ] Test : « raccroche » transcrit sans aucune délégation → question posée → « oui » → appel fermé
-  - [ ] Test : des mots non délégués avant la question n'empêchent pas le « oui » d'être reconnu
-  - [ ] Test : « il a raccroché hier » ne ferme pas l'appel, et un « non » à la question le laisse ouvert
-  - [ ] Le contrôle de fin d'appel n'écrit rien dans le pane de l'agent
-  - [ ] journalctl montre chaque étape du raccrochage, sans les paroles de l'opérateur
+  - [x] Test : « raccroche » transcrit sans aucune délégation → question posée → « oui » → appel fermé
+  - [x] Test : des mots non délégués avant la question n'empêchent pas le « oui » d'être reconnu
+  - [x] Test : « il a raccroché hier » ne ferme pas l'appel, et un « non » à la question le laisse ouvert
+  - [x] Le contrôle de fin d'appel n'écrit rien dans le pane de l'agent
+  - [x] journalctl montre chaque étape du raccrochage, sans les paroles de l'opérateur
 
 ## Phase 68 — Refonte des notifications
 
