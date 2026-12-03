@@ -9,6 +9,19 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.394.0] - 2026-12-03
+
+### Changed
+
+- Notifications : titre « projet · fait », corps « geste » ou rien, en français ou en anglais selon la langue de l'app (7a131f2)
+- À plusieurs : « 2 choses à faire », une ligne par alerte (7a131f2)
+- Une alerte qui ne demande rien quitte l'emplacement à l'arrivée de la suivante (7a131f2)
+- La reformulation par le copilote ne porte plus que sur la question d'un agent bloqué (7a131f2)
+
+### Removed
+
+- Dernier message de l'agent, diff et sorties git dans le corps des notifications (7a131f2)
+
 ## [0.393.0] - 2026-12-03
 
 ### Changed
