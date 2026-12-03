@@ -40,6 +40,7 @@ const PERSISTENCE: Record<string, string> = {
   "server.ts": "uploads/ under the state dir — walked by collectFiles",
   "snooze.ts": "state dir file — walked by collectFiles",
   "update.ts": "state dir file — walked by collectFiles",
+  "voice-persona.ts": "state dir file (voice-persona.json) — walked by collectFiles",
   "voice-preview.ts": "voice-previews/ under the state dir — a regenerable audio cache, skipped by collectFiles",
 };
 

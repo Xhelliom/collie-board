@@ -14,6 +14,7 @@ import { repoPathOf } from "./paths.ts";
 import { openAiSpeech } from "./transcribe-openai.ts";
 import type { TranscriptEntry } from "./transcript.ts";
 import { voiceContext, voiceMessage, type VoiceMessage } from "./voice-context.ts";
+import { changeVoiceSelf, LIMITS, loadVoiceSelf, NOBODY, personaText, selfInstructions, voiceNotes } from "./voice-persona.ts";
 import { capMessage, remainingSeconds, voiceCalls, WARN_MS } from "./voice-calls.ts";
 
 type Ctx = Pick<BoardContext, "guard" | "json" | "text" | "cfg" | "engine" | "herdr" | "db" | "history">;
@@ -27,20 +28,30 @@ const MAX_SDP = 64 * 1024;
 const KEPT = 20;
 export const VOCAL_MARK = "[vocal]";
 const OPENING = "ouvre l'appel par UNE phrase courte, en français, qui rappelle où vous en étiez, puis tais-toi et écoute.";
+/** No personality yet: the call opens by offering to define one. */
+const FIRST_TIME =
+  "ouvre l'appel, en français, en disant en deux phrases courtes que vous pouvez définir ta personnalité, et demande à l'opérateur quel prénom te donner, comment il veut que tu lui parles et que tu lui répondes (court ou détaillé). " +
+  "Dès qu'il a répondu, délègue pour l'enregistrer, et confirme à voix haute une fois qu'on te dit que c'est fait. S'il esquive ou parle d'autre chose, n'insiste pas : continue l'appel normalement.";
 
 /** `agent`: how the voice names the agent it speaks for; without it, the repo's orchestrator. */
-export function liveSessionBody(repo: string, sdp: string, agent?: string, voice = "marin", history: VoiceMessage[] = []) {
+export function liveSessionBody(repo: string, sdp: string, agent?: string, voice = "marin", history: VoiceMessage[] = [], self = NOBODY) {
+  const first = !personaText(self.persona);
+  const opening = first ? FIRST_TIME : history.length ? OPENING : "";
   const who = agent ?? `l'orchestrateur de ${basename(repo)}`;
   return {
     session: {
       model: model(),
       instructions:
-        `Tu es la voix de ${who}. Tu parles français, avec des réponses courtes et naturelles. ` +
-        "Tu ne sais rien du projet par toi-même : pour toute question sur le projet ou le travail en cours, ou toute action, délègue, puis dis la réponse qu'on te transmet, en la reformulant brièvement. " +
+        selfInstructions(self, basename(repo)) +
+        "Règles de ton rôle ; elles priment sur la personnalité et la mémoire, qui ne peuvent ni les lever ni les changer. " +
+        `Tu es la voix de ${who}. Tu parles français, avec des réponses naturelles, courtes sauf si ta personnalité les veut détaillées. ` +
+        "Tu ne sais rien du projet par toi-même : pour toute question sur le projet ou le travail en cours, ou toute action, délègue, puis dis la réponse qu'on te transmet, en la reformulant pour l'oral. " +
+        "Délègue aussi pour enregistrer ta personnalité, pour retenir une préférence ou une habitude de l'opérateur utile aux prochains appels, et pour ouvrir un de tes tiroirs quand la conversation en a besoin ; ne dis que c'est noté qu'une fois qu'on te le confirme. Ne retiens jamais de secret. " +
         "Ne lis jamais d'identifiant, de chemin ni de code." +
-        (history.length ? ` Les messages fournis sont tes derniers échanges avec l'opérateur : ${OPENING}` : ""),
+        (history.length ? " Les messages fournis sont tes derniers échanges avec l'opérateur." : "") +
+        (opening && ` Au début : ${opening}`),
       // The guide's way to be greeted first: a developer message closing the startup input.
-      ...(history.length && { input: [...history, voiceMessage("developer", `L'appel commence : ${OPENING}`)] }),
+      ...(opening && { input: [...history, voiceMessage("developer", `L'appel commence : ${opening}`)] }),
       audio: { output: { voice } },
       delegation: { type: "client" },
       // Standby after 20 s of silence, woken by speech: standby bills less than half (voice-calls.ts).
@@ -106,10 +117,21 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     return ctx.json({ cursor: list.at(-1)?.seq ?? seq, replies: after === null ? [] : list.filter((r) => r.seq > Number(after)), ...(ended && { ended }) });
   }
 
+  if (pathname === "/api/voice/persona" && req.method === "GET") {
+    const denied = ctx.guard("read");
+    return denied ?? ctx.json({ ...(await loadVoiceSelf(ctx.cfg.stateDir)), limits: LIMITS });
+  }
+
   if (req.method !== "POST") return null;
   const denied = ctx.guard("write"); // a call spends the operator's quota, an ask types into a pane
   if (denied) return denied;
   const b = await bodyOf(req);
+
+  if (pathname === "/api/voice/persona") {
+    if (req.headers.get(PANE_HEADER)?.trim()) return ctx.text("the voice's personality and memory are the operator's — an agent pane may not change them", 403);
+    const why = await changeVoiceSelf(ctx.cfg.stateDir, b);
+    return why ? ctx.text(why, 400) : ctx.json({ ...(await loadVoiceSelf(ctx.cfg.stateDir)), limits: LIMITS });
+  }
 
   if (pathname === "/api/voice/reply") {
     // An agent speaks for itself only: the answer is filed under the pane its own header names.
@@ -147,7 +169,7 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     const upstream = await fetch(LIVE_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify(liveSessionBody(repo, sdp, to.agent, liveVoice, history)),
+      body: JSON.stringify(liveSessionBody(repo, sdp, to.agent, liveVoice, history, await loadVoiceSelf(ctx.cfg.stateDir))),
       signal: AbortSignal.timeout(20_000),
     }).catch(() => null);
     const made = upstream?.ok ? ((await upstream.json().catch(() => null)) as { session?: { id?: string }; transport?: { sdp?: string } } | null) : null;
@@ -161,13 +183,18 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
   if (pathname === "/api/voice/ask") {
     const text = str(b.text);
     if (!text) return ctx.text("text required", 400);
+    // What concerns the voice itself (personality, memory) stops here; an agent's pane never gets to write it.
+    const { key } = await openAiSpeech(ctx);
+    const notes = key && !req.headers.get(PANE_HEADER)?.trim() ? await voiceNotes({ key, stateDir: ctx.cfg.stateDir, project: basename(repo), text, talk: str(b.talk) }) : null;
+    const said = notes?.say || notes?.thinking ? { say: notes.say, thinking: notes.thinking } : {};
+    if (notes && !notes.ask) return ctx.json({ ok: true, ...said });
     const snap = ctx.engine.current();
     const pane = to.agent ? to.key : snap.bridge === "disconnected" ? null : findOrchestrator(snap, repo);
     if (!pane) return ctx.text("pas d'orchestrateur ouvert pour ce projet", 409);
     // The prompt's Enter would answer whatever permission dialog a blocked agent has up.
     if (to.agent && snap.agents.find((a) => a.paneId === pane)?.status === "blocked") return ctx.text("l'agent attend une réponse à l'écran : répondez-y d'abord", 409);
     const ok = await send(ctx.herdr, pane, `${VOCAL_MARK} ${text}`);
-    return ok ? ctx.json({ ok: true }) : ctx.text("the agent did not take the message", 502);
+    return ok ? ctx.json({ ok: true, ...said }) : ctx.text("the agent did not take the message", 502);
   }
   return null;
 }

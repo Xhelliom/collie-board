@@ -9,7 +9,7 @@ import { openAiSpeech } from "./transcribe-openai.ts";
 type Ctx = Pick<BoardContext, "guard" | "json" | "text" | "cfg">;
 const API = "https://api.openai.com/v1";
 export const ttsModel = () => process.env.COLLIE_BOARD_OPENAI_TTS_MODEL || "gpt-4o-mini-tts";
-const summaryModel = () => process.env.COLLIE_BOARD_OPENAI_SUMMARY_MODEL || "gpt-4o-mini";
+export const summaryModel = () => process.env.COLLIE_BOARD_OPENAI_SUMMARY_MODEL || "gpt-4o-mini";
 const MAX_TEXT = 4000; // the TTS endpoint refuses more than 4096 characters
 const TIMEOUT_MS = 30_000;
 export const TTS_INSTRUCTIONS = "Parle en français naturel, ton posé et chaleureux, débit normal.";

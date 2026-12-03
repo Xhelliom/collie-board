@@ -776,8 +776,11 @@ without a key, 502 when OpenAI fails); `POST /api/voice/session` `{repo, sdp}` (
 WebRTC offer to `/v1/live/sessions` with the OpenAI key and returns `{sdp, call}` (503 without a key —
 it never leaves the bridge; 429 once the day's cap of call minutes is spent); the session goes on
 standby after 20 s of silence, and the bridge hangs it up after 5 min of standby or at the cap;
-`POST /api/voice/hangup` `{call}` ends one; `POST /api/voice/ask` `{repo | pane, text}` types the `[vocal]` line (409 without an orchestrator, or for a
-gone or blocked agent);
+`POST /api/voice/hangup` `{call}` ends one; `POST /api/voice/ask` `{repo | pane, text, talk?}` types the `[vocal]` line (409 without an orchestrator, or for a
+gone or blocked agent), unless the request is about the voice itself (its personality, its memory): then the bridge files it and answers `{say, thinking}`, and you hear nothing of it;
+`GET /api/voice/persona` → `{persona: {name, speech, answers, more}, memory, drawers: [{name, text}], limits}` — who the voice is and what it
+remembers, for the whole install; `POST` takes `{persona? | null, memory?, drawer?: {name, text}}` (empty text deletes the drawer; 400 past a cap:
+memory 1000 characters, drawer 2000) — the operator's, **403 to any pane**. It keeps how to talk with them, not the project's memory: that is yours;
 `GET /api/voice/replies?repo=<repo>|pane=<pane>&after=<seq>[&call=<id>]` hands your answers to the phone, from memory
 only (`ended`: why the bridge hung that call up).
 

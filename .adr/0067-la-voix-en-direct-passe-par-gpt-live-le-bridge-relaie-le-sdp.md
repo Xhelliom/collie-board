@@ -34,6 +34,14 @@ est en écriture seule côté bridge (ADR 0065, `transcribe-openai.ts`).
   dialogue). L'agent répond par `POST /api/voice/reply` : tout pane d'agent vivant, pour lui-même,
   d'après son `x-collie-pane` ; la réponse reste en mémoire et le tick de poll existant du navigateur la
   porte à la voix. Pas de nouvelle boucle, rien de persisté.
+- **La voix a une personnalité et une petite mémoire, tenues par le bridge** (`voice-persona.json` dans
+  le state dir, pour toute l'installation). En délégation client, GPT-Live n'a ni outil ni fonction, et
+  l'événement de délégation ne porte pas de texte. À chaque délégation, un petit modèle texte
+  (`chat/completions`, celui du résumé à l'oral) décide donc si la demande concerne la voix (prénom,
+  préférence, tiroir) ou l'agent. En cas de doute, de panne ou après 10 s, elle part à l'agent, mot pour
+  mot. Écarté : la délégation `responses`, qui a des fonctions mais ferait passer chaque demande à
+  l'agent par un modèle d'OpenAI qui la réécrit. Les règles du rôle suivent la personnalité dans les
+  consignes et priment sur elle. Un pane d'agent ne peut pas écrire dans cette mémoire.
 - **CSP inchangée.** La signalisation va au bridge (`'self'`) ; le flux WebRTC (ICE/DTLS/SRTP) n'est
   pas soumis à `connect-src`. `Permissions-Policy: microphone=(self)` suffit déjà.
 
@@ -46,7 +54,11 @@ est en écriture seule côté bridge (ADR 0065, `transcribe-openai.ts`).
   même route que la vue de l'agent (donc masqués pareil), débarrassés des blocs de code, chemins, URL et
   ids ; jamais d'appel d'outil, de sortie, de réflexion, de note ni de résumé de compaction. Les plus
   récents dans le budget (128 messages, 8 192 tokens) : on tronque, sans appel de modèle pour résumer.
-  Rien ne part qui ne soit déjà visible dans la vue de l'agent. Le nettoyage vise l'oral, ce n'est pas
+  Partent aussi, à l'ouverture : la personnalité, la mémoire de base (1 000 caractères au plus), le nom
+  des tiroirs et le contenu du seul tiroir du projet appelé. À chaque délégation, le petit modèle texte
+  reçoit la même chose, la demande et la fin de la conversation (2 000 caractères) ; un autre tiroir ne
+  part que si la conversation l'ouvre.
+  De l'historique, rien ne part qui ne soit déjà visible dans la vue de l'agent. Le nettoyage vise l'oral, ce n'est pas
   un filtre de secrets.
 - **Reste local :** la clé (fichier 0600 du bridge, jamais dans une réponse), le pane, le dépôt, le
   code ; l'agent ne lit et n'écrit que sur cette machine. Ce que la voix sait du projet, c'est

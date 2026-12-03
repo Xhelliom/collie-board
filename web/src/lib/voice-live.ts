@@ -48,12 +48,24 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
 
   let ended = false;
   let heard = ""; // what the user said since the last delegation
+  let talk = ""; // both sides of the call, so the bridge can tell what a delegation is about
+  let speaker: Speaker | null = null;
   let delegation: string | null = null;
   let stopPull = () => {};
   let call = ""; // the bridge's handle on this session
   const replies = (after?: number) => `/api/voice/replies?${new URLSearchParams(to)}&call=${encodeURIComponent(call)}${after === undefined ? "" : `&after=${after}`}`;
   const send = (type: string, content: string) => {
     if (dc.readyState === "open") dc.send(JSON.stringify({ type, event_id: crypto.randomUUID(), delegation_id: delegation, content }));
+  };
+  const tell = ({ say, thinking }: { say?: string; thinking?: string }) => {
+    // One append holds 500 tokens; a full memory drawer is more.
+    for (const part of thinking?.match(/[\s\S]{1,1500}/g) ?? []) send("session.thinking.append", part);
+    if (say) send("session.commentary.append", say);
+  };
+  const said = (who: Speaker, delta: string) => {
+    talk = (talk + (who === speaker ? delta : `\n${who === "you" ? "Opérateur" : "Voix"} : ${delta.trimStart()}`)).slice(-2000);
+    speaker = who;
+    h.onLine(who, delta);
   };
   const hangUp = (error?: string, notice?: string) => {
     if (ended) return;
@@ -81,15 +93,15 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
     else if (ev.type === "session.paused" || ev.type === "session.resumed") h.onStandby(ev.type === "session.paused");
     else if (ev.type === "session.input_transcript.delta" && ev.delta) {
       heard += ev.delta;
-      h.onLine("you", ev.delta);
-    } else if (ev.type === "session.output_transcript.delta" && ev.delta) h.onLine("voice", ev.delta);
+      said("you", ev.delta);
+    } else if (ev.type === "session.output_transcript.delta" && ev.delta) said("voice", ev.delta);
     else if (ev.type === "session.delegation.created") {
       delegation = ev.delegation?.id ?? null;
       setTimeout(() => {
         const text = heard.trim();
         heard = "";
         if (!text || ended) return;
-        apiRequest("/api/voice/ask", { method: "POST", body: JSON.stringify({ ...to, text }) }).catch((err: unknown) =>
+        apiRequest<{ say?: string; thinking?: string }>("/api/voice/ask", { method: "POST", body: JSON.stringify({ ...to, text, talk }) }, 25_000).then(tell, (err: unknown) =>
           send("session.commentary.append", `Je n'ai pas pu transmettre la question à l'agent (${err instanceof Error ? err.message : "erreur"}).`),
         );
       }, SETTLE_MS);
@@ -117,10 +129,7 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
       const r = await apiRequest<{ cursor: number; replies: { say: string; thinking: string }[]; ended?: string }>(replies(cursor)).catch(() => null);
       if (!r || ended) return undefined;
       cursor = r.cursor;
-      for (const { say, thinking } of r.replies) {
-        if (thinking) send("session.thinking.append", thinking);
-        send("session.commentary.append", say);
-      }
+      r.replies.forEach(tell);
       if (r.ended) hangUp(undefined, r.ended);
       return undefined;
     });
