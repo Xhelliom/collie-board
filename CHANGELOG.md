@@ -9,6 +9,15 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.396.4] - 2026-12-03
+
+### Fixed
+
+- Dépôt partagé : chacun est appelé par son nom, plus jamais « moi » ni « Toi » comme auteur. (efbf0b3)
+- L'historique d'une carte nomme qui a agi (personne, agent, orchestrateur), y compris via le journal partagé ; « card.edited » a sa phrase. (efbf0b3)
+- L'adresse GitHub masquée `12345+alice@users.noreply.github.com` s'affiche « alice » et `@alice` la mentionne. (efbf0b3)
+- Journal complet d'une carte : une modification est signée de son auteur, plus de « Tu as modifié » pour un collègue, un agent ou le board. (efbf0b3)
+
 ## [0.396.3] - 2026-12-03
 
 ### Added
