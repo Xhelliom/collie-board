@@ -73,7 +73,7 @@ import { handleUpdateRepairRoute } from "./update-repair.ts";
 import { handleTidyRoute } from "./tidy.ts";
 import { handleFlowRoute } from "./flow-routes.ts";
 import { handleCostRoute, type CostTracker } from "./cost.ts";
-import { handleCommentRoute, unreadCounts } from "./comments.ts";
+import { handleCommentRoute, unreadCounts, paneAuthor } from "./comments.ts";
 import { handleCostSumRoute } from "./cost-routes.ts";
 import { handleTranscribeRoute } from "./transcribe.ts";
 import { handleOpenAiRoute } from "./transcribe-openai.ts";
@@ -460,7 +460,8 @@ export async function handleBoardRoute(
     // ADR 0048 §3: a shared repo whose remote refused this pair's push takes no more entity writes.
     const readOnly = await readOnlyRefusal(pathname, req, ctx.db);
     if (readOnly) return ctx.json({ ok: false, error: readOnly, kind: "read-only" }, 403);
-    return await route(pathname, req, ctx);
+    // The same pane signs the card's history (db.ts `recordEvent`): derived here, never read from a body.
+    return await ctx.db.writtenBy(pane ? () => paneAuthor(ctx.engine, pane) : null, () => route(pathname, req, ctx));
   } catch (err) {
     // An unhandled throw here reaches Bun.serve, which answers with its own HTML error page and a
     // 500 — so a client polling JSON gets a document, and the cause is only visible in journalctl.

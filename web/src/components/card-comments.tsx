@@ -10,7 +10,7 @@ import { useT } from "@/i18n";
 import { cardPath, fetchComments, postComment, type CardComment, type ThreadSync } from "@/lib/board";
 import { useThreadOnScreen } from "@/lib/unread";
 import { addTickPull } from "@/lib/tick";
-import { mainEmail, useIdentities, type RepoIdentities } from "@/lib/identities";
+import { mainEmail, useIdentities, type RepoIdentities, localPart, personName } from "@/lib/identities";
 import { setStatus } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +32,7 @@ export function mentionChoices(query: string, ids: RepoIdentities | undefined): 
   if (!ids) return [];
   const members = ids.people
     .filter((e) => e !== ids.me && e !== ids.names?.[ids.me ?? ""]?.email)
-    .map((email) => ({ email, name: ids.names?.[email]?.name ?? email.split("@")[0]! }));
+    .map((email) => ({ email, name: personName(email, ids) }));
   const first = (name: string) => fold(name.split(/\s+/)[0]!);
   const whole = (name: string) => fold(name.replace(/\s+/g, ""));
   const word = (h: string) => /^[\p{L}\p{N}_.+-]+$/u.test(h);
@@ -80,7 +80,7 @@ export function mentionedEmail(handle: string, ids: RepoIdentities | undefined):
   const h = fold(handle);
   const hits = new Set<string>();
   for (const [email, p] of Object.entries(ids?.names ?? {})) {
-    const keys = [email, email.split("@")[0]!, p.name.split(/\s+/)[0]!, p.name.replace(/\s+/g, ""), p.initials];
+    const keys = [email, localPart(email), email.split("@")[0]!, p.name.split(/\s+/)[0]!, p.name.replace(/\s+/g, ""), p.initials];
     if (keys.some((k) => k && fold(k) === h)) hits.add(p.email);
   }
   return hits.size === 1 ? [...hits][0]! : null;
@@ -178,9 +178,9 @@ export function CardComments({ thread, repoPath, version = 0, cards, poll = fals
   const mine = (c: CardComment) => c.as === "person" && (!ids || !c.by || !ids.me || mainEmail(c.by, ids) === mainEmail(ids.me, ids));
   const author = (c: CardComment) => (c.as === "person" ? `p:${c.by ? mainEmail(c.by, ids) : ""}` : c.as);
   const token = (c: CardComment) =>
-    c.as !== "person" ? <ActorToken actor={c.as} /> : c.by && ids ? <ActorToken person={personOf(c.by, ids, t("people.me"))} /> : <ActorToken actor="you" />;
+    c.as !== "person" ? <ActorToken actor={c.as} /> : !ids ? <ActorToken actor="you" /> : c.by ? <ActorToken person={personOf(c.by, ids)} /> : null;
   const name = (c: CardComment) =>
-    c.as !== "person" ? t(`fiche.actor.${c.as}`) : c.by && ids ? personOf(c.by, ids, t("people.me")).name : t("fiche.actor.you");
+    c.as !== "person" ? t(`fiche.actor.${c.as}`) : !ids ? t("fiche.actor.you") : c.by ? personName(c.by, ids) : "";
   const today = dayKey(Date.now());
   const yesterday = dayKey(Date.now() - 86_400_000);
   const dayLabel = (ts: number) =>
@@ -196,7 +196,7 @@ export function CardComments({ thread, repoPath, version = 0, cards, poll = fals
     if (h === "orchestrateur" || h === "orchestrator") return t("fiche.actor.orchestrator");
     const email = mentionedEmail(handle, ids);
     // An unknown handle that is an email still never shows the address: its local part, at most.
-    return email && ids ? personOf(email, ids, t("people.me")).name : handle.split("@")[0]!;
+    return email ? personName(email, ids) : localPart(handle);
   };
 
   const pending = new Set(sync?.pending);

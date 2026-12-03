@@ -4,7 +4,9 @@ import { useT } from "@/i18n";
 import { Panel, PanelLink } from "@/components/card-panel";
 import { CollapsibleText } from "@/components/collapsible-text";
 import { CardJournal, describeEvent } from "@/components/card-journal";
-import { historyRows } from "@/lib/card-fiche";
+import { historyRows, type Who } from "@/lib/card-fiche";
+import { useRepoIdentities } from "@/lib/identities";
+import { personOf } from "@/components/card-people";
 import { ActorToken } from "@/components/actor-token";
 import { ago } from "@/lib/project-facts";
 import type { BoardEvent, CardView } from "@/lib/board";
@@ -22,7 +24,7 @@ export function CardHistory({
   onRestore,
   more,
 }: {
-  card: Pick<CardView, "origin" | "originCardId">;
+  card: Pick<CardView, "repoPath" | "origin" | "originCardId" | "createdBy">;
   events: BoardEvent[];
   milestoneEvents?: BoardEvent[];
   count?: ReactNode;
@@ -32,7 +34,16 @@ export function CardHistory({
 }) {
   const t = useT();
   const [full, setFull] = useState(false);
-  const rows = historyRows(milestoneEvents ?? events, events, card, describeEvent, (n) => t("timeline.sentBack", { count: n }));
+  const ids = useRepoIdentities(card.repoPath);
+  const rows = historyRows(milestoneEvents ?? events, events, card, describeEvent, (n) => t("timeline.sentBack", { count: n }), !!ids);
+  const token = (who: Who, className: string) =>
+    who === null ? (
+      <span className={className} />
+    ) : typeof who === "string" ? (
+      <ActorToken actor={who} named className={className} />
+    ) : (
+      <ActorToken person={personOf(who.by, ids!)} named className={className} />
+    );
   return (
     <Panel
       title={t("fiche.history")}
@@ -52,10 +63,10 @@ export function CardHistory({
           {rows.map((r) => (
             <li key={r.id} className="grid grid-cols-[64px_128px_minmax(0,1fr)] gap-x-3 py-1.5 text-sm max-sm:grid-cols-[minmax(0,1fr)] max-sm:gap-y-0.5">
               <span className="whitespace-nowrap text-[13px] tabular-nums text-muted-foreground max-sm:hidden">{ago(r.ts)}</span>
-              <ActorToken actor={r.actor} named className="text-[13px] font-medium max-sm:hidden" />
+              {token(r.actor, "text-[13px] font-medium max-sm:hidden")}
               {/* Phone: time and actor share one small line over the sentence. */}
               <span className="flex items-center gap-2 text-xs text-muted-foreground sm:hidden">
-                <ActorToken actor={r.actor} named className="text-foreground" /> {ago(r.ts)}
+                {token(r.actor, "text-foreground")} {ago(r.ts)}
               </span>
               <CollapsibleText lines={2} className="min-w-0 whitespace-pre-wrap break-words">
                 {r.text}
@@ -67,7 +78,7 @@ export function CardHistory({
       {full && (
         <div className="flex flex-col gap-4 border-t border-border/60 pt-3">
           {more}
-          <CardJournal events={events} onRestore={onRestore} />
+          <CardJournal events={events} repo={card.repoPath} onRestore={onRestore} />
         </div>
       )}
     </Panel>

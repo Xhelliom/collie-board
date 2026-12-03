@@ -54,14 +54,14 @@ describe("describe", () => {
 
   it("quotes the correction back — 'the copilot corrected this' alone says nothing", () => {
     expect(describeEvent(event("copilot.refined", { instruction: "say the format is json" }))).toBe(
-      "Corrected on your instruction: “say the format is json”",
+      "Corrected on instruction: “say the format is json”",
     );
   });
 
   it("says how far a correction on a container went, and where a sub-task's came from", () => {
     expect(
       describeEvent(event("copilot.refined", { instruction: "the format is json", subtasks: 2 })),
-    ).toBe("Corrected on your instruction: “the format is json” — and 2 sub-tasks");
+    ).toBe("Corrected on instruction: “the format is json” — and 2 sub-tasks");
     // On the sub-task itself: you never typed an instruction here, its parent did.
     expect(
       describeEvent(event("copilot.refined", { instruction: "the format is json", parentId: "c1" })),
@@ -142,7 +142,7 @@ describe("describeEvent in French", () => {
     expect(describeEvent(ev("card.created", {}))).toBe("Carte créée");
     expect(describeEvent(ev("card.status", { from: "ready", to: "working" }))).toBe("Passée de ready à working");
     expect(describeEvent(ev("run.gate", { ok: true, command: "make" }))).toBe("Barrière verte (make)");
-    expect(describeEvent(ev("copilot.refined", { instruction: "x", subtasks: 2 }))).toBe("Corrigée sur ta consigne : “x” — et 2 sous-tâches");
+    expect(describeEvent(ev("copilot.refined", { instruction: "x", subtasks: 2 }))).toBe("Corrigée sur consigne : “x” — et 2 sous-tâches");
     expect(fieldList({ title: "t", spec: "s" })).toBe("le titre et la spec");
   });
 });

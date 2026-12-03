@@ -374,6 +374,30 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] Elle connaît toujours les derniers échanges et s'en sert quand on en parle
   - [x] Tests bun verts
 
+### Lot — Voix · raccrocher pour de bon (launched)
+
+- **Appel en direct : « raccroche » marche même si la voix ne transmet pas la demande** — review
+
+  L'opérateur dit « raccroche » pendant un appel en direct et rien ne se passe. Troisième correctif sur ce point (#619, #630) : les deux premiers supposent que la voix délègue la demande.
+  
+  **Constat (3 décembre, bridge à jour avec #632).** `GET /api/diag/routes` : 2 appels ouverts et terminés, 1 seul `POST /api/voice/ask`, qui était une question sur le projet. La demande de raccrocher n'a donc jamais atteint le bridge : GPT-Live ne l'a pas déléguée, malgré ses instructions. Tout le reste de la chaîne (`voiceNotes`, « Je raccroche ? », `bye`) attend cette délégation.
+  
+  **À faire : ne plus dépendre de la délégation.** Le téléphone reçoit déjà les mots de l'opérateur (`session.input_transcript.delta`, web/src/lib/voice-live.ts).
+  1. Après un court silence, si ces mots n'ont pas été délégués et évoquent une fin d'appel (raccroche, coupe l'appel, au revoir, à plus, bonne journée…), le téléphone les envoie au bridge pour ce seul contrôle. Le mot ne fait que déclencher la question : c'est `voiceNotes` (bridge/voice-persona.ts) qui juge l'intention, comme aujourd'hui. Ce contrôle n'écrit jamais dans le pane de l'agent, ne note rien en mémoire, et ne double pas une délégation arrivée entre-temps.
+  2. Si l'intention est là, la voix pose « Je raccroche ? » (ou l'avertissement si une réponse est attendue), puis le chemin existant ferme l'appel sur un oui.
+  3. Le oui doit passer. À la délégation, le texte envoyé est `heard`, c'est-à-dire tout ce qui a été dit depuis la délégation PRÉCÉDENTE : « tu peux raccrocher s'il te plaît … oui » n'est pas reconnu par `isYes` et la question repart. Tant que la question est ouverte, ne juger que les mots dits après elle. Accepter aussi « oui au revoir », « oui s'il te plaît », « oui merci bonne journée ».
+  4. Laisser une trace, sans les paroles : une ligne de log du bridge par étape (demande vue, question posée, oui reçu, refus), pour que le prochain échec se lise dans journalctl.
+  
+  Garder la règle de l'opérateur : jamais de raccrochage non voulu. « Il a raccroché », une citation ou une question sur le raccrochage ne ferment rien, et un oui est toujours demandé.
+  
+  Vérifier d'abord dans la doc GPT-Live (pas l'API Realtime) que les événements de transcription arrivent bien sans délégation. Un test doit rejouer la séquence réelle : transcription « raccroche », AUCUNE délégation, question, « oui », appel fermé.
+
+  - [ ] Test : « raccroche » transcrit sans aucune délégation → question posée → « oui » → appel fermé
+  - [ ] Test : des mots non délégués avant la question n'empêchent pas le « oui » d'être reconnu
+  - [ ] Test : « il a raccroché hier » ne ferme pas l'appel, et un « non » à la question le laisse ouvert
+  - [ ] Le contrôle de fin d'appel n'écrit rien dans le pane de l'agent
+  - [ ] journalctl montre chaque étape du raccrochage, sans les paroles de l'opérateur
+
 ## Phase 68 — Refonte des notifications
 
 Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est passé et ce que l'opérateur doit faire, ou rien.

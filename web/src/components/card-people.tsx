@@ -1,20 +1,19 @@
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import type { CardView } from "@/lib/board";
-import { claimHolder, mainEmail, personName, useIdentities, type RepoIdentities } from "@/lib/identities";
+import { claimHolder, localPart, mainEmail, personName, useIdentities, type RepoIdentities } from "@/lib/identities";
 import { ActorToken, type PersonToken } from "@/components/actor-token";
 
 type PeopleCard = Pick<CardView, "repoPath" | "createdBy" | "assignee" | "claim" | "status">;
 
 /** An email as a token: its person's main email (the colour), name and initials from `.collie/people.toml`. */
-export function personOf(email: string, ids: RepoIdentities, meLabel: string): PersonToken {
+export function personOf(email: string, ids: RepoIdentities): PersonToken {
   const known = ids.names?.[email];
   const main = mainEmail(email, ids);
-  const local = email.split("@")[0] || email;
   return {
     email: main,
-    name: ids.me && main === mainEmail(ids.me, ids) ? meLabel : (known?.name ?? personName(email, ids.me, meLabel)),
-    initials: known?.initials || local.slice(0, 2).toUpperCase(),
+    name: personName(email, ids),
+    initials: known?.initials || localPart(email).slice(0, 2).toUpperCase(),
     ...(known?.photo ? { photo: known.photo } : {}),
   };
 }
@@ -26,11 +25,10 @@ export function personOf(email: string, ids: RepoIdentities, meLabel: string): P
  * Nothing at all on an unshared repo.
  */
 export function useCardPeople(card: PeopleCard) {
-  const t = useT();
   const all = useIdentities();
   const ids = card.repoPath ? all[card.repoPath] : undefined;
   if (!ids) return null;
-  const tok = (email: string | null | undefined) => (email ? personOf(email, ids, t("people.me")) : null);
+  const tok = (email: string | null | undefined) => (email ? personOf(email, ids) : null);
   const creator = tok(card.createdBy);
   const by = card.createdBy && card.createdBy !== ids.me ? creator : null;
   const to = tok(card.assignee);
