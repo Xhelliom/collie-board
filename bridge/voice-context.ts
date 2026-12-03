@@ -8,6 +8,9 @@ import type { TranscriptEntry } from "./transcript.ts";
 export const MAX_MESSAGES = 127;
 /** shortcut: ~3 characters a token, on the safe side of French; count real tokens if OpenAI ever refuses. */
 export const MAX_CHARS = 7800 * 3;
+/** Opens the how-to-answer the bridge types after a [vocal] request (voice-live.ts): never spoken. */
+export const VOCAL_HOW = " — Réponds aussi à voix haute";
+
 /** One long brief must not evict the whole conversation. */
 const MAX_PER_MESSAGE = 4000;
 
@@ -24,6 +27,7 @@ export const voiceMessage = (role: VoiceMessage["role"], text: string): VoiceMes
 });
 
 const NOISE: [RegExp, string][] = [
+  [new RegExp(`${VOCAL_HOW}[^\\n]*`, "g"), " "],
   [/```[\s\S]*?(```|$)/g, " "],
   [/!?\[([^\]]*)\]\([^)]*\)/g, "$1"],
   [/`[^`\n]*`/g, " "],

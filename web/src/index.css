@@ -533,6 +533,29 @@
   }
 }
 
+/* Live call, waiting on the agent (components/voice-call): a ripple passing along the wave's bars and
+   the pill's dots — a rhythm of its own, unlike the level-driven wave. Reduced motion: held still. */
+.voice-think {
+  animation: voice-think 1.2s ease-in-out infinite;
+}
+@keyframes voice-think {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  30% {
+    transform: translateY(-0.5rem);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-think {
+    animation: none;
+  }
+}
+
 /* ── State signal (components/status-signal.tsx) ─────────────────────────────────────────────────
    One shape per state, so it reads without colour. A 16 px box the mark sits centred in; the box
    keeps rows aligned whatever the mark. Motion: the bar's sweep (1.4 s, linear: a light travelling)

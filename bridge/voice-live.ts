@@ -13,7 +13,8 @@ import { repoRootOf } from "./orchestrator-routes.ts";
 import { repoPathOf } from "./paths.ts";
 import { openAiSpeech } from "./transcribe-openai.ts";
 import type { TranscriptEntry } from "./transcript.ts";
-import { voiceContext, voiceMessage, type VoiceMessage } from "./voice-context.ts";
+import type { EngineSnapshot } from "./state-engine.ts";
+import { cleanForSpeech, VOCAL_HOW, voiceContext, voiceMessage, type VoiceMessage } from "./voice-context.ts";
 import { changeVoiceSelf, LIMITS, loadVoiceSelf, NOBODY, personaText, selfInstructions, voiceNotes } from "./voice-persona.ts";
 import { capMessage, remainingSeconds, voiceCalls, WARN_MS } from "./voice-calls.ts";
 
@@ -27,6 +28,11 @@ const MAX_TEXT = 2000;
 const MAX_SDP = 64 * 1024;
 const KEPT = 20;
 export const VOCAL_MARK = "[vocal]";
+
+/** The typed line carries its own way back: an agent that never read the skill still answers the voice. */
+export const vocalLine = (text: string, port: number) =>
+  `${VOCAL_MARK} ${text}${VOCAL_HOW} (say : 1 à 3 phrases orales, sans id, code ni liste ; apostrophes ’) : ` +
+  `curl -s -X POST "http://127.0.0.1:\${COLLIE_BOARD_PORT:-${port}}/api/voice/reply" -H "x-collie-pane: \${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -H 'content-type: application/json' -d '{"say":"…"}'`;
 /** The operator starts the conversation: no recap. */
 const OPENING = "dis seulement « Salut » — ce seul mot, sans prénom, sans phrase ni résumé —, puis tais-toi et écoute.";
 /** No personality yet: the call opens by offering to define one. */
@@ -48,6 +54,16 @@ const FILLER = /\b(euh|heu|uh|hum|bah|ben|alors|allez|merci|salut|stp|tu peux)\b
 function isYes(said: string): boolean {
   const rest = said.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z]+/g, " ").replace(YES, "|");
   return rest.includes("|") && !rest.replace(FILLER, "").replace(/[| ]/g, "");
+}
+
+const NUDGE = /\b(et alors|alors|toujours (pas|rien|la)|rien|allo|t(u)? (es|as) (la|plante)|tu m entends|des nouvelles|ca (donne quoi|en est ou|avance)|quoi de neuf|c est long)\b/g;
+const NUDGE_FILLER = /\b(euh|heu|bah|ben|ah|oh|et|bon|hein|donc|toujours|encore)\b/g;
+const STILL_WAITING = "J'attends encore sa réponse, je te dis dès qu'il répond.";
+
+/** « Et alors ? », « t'as planté » and nothing else: a push for the answer owed, not a new request. */
+function isNudge(said: string): boolean {
+  const rest = said.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z]+/g, " ").replace(NUDGE, "|");
+  return rest.includes("|") && !rest.replace(NUDGE_FILLER, "").replace(/[| ]/g, "");
 }
 
 /** Never hang up unasked: a yes counts only to an open question — the pending one while an answer is due. */
@@ -101,9 +117,56 @@ interface Reply {
   thinking: string;
 }
 const replies = new Map<string, Reply[]>();
+interface Owed {
+  pane: string;
+  at: number;
+  worked: boolean;
+  idleAt?: number;
+  reading?: boolean;
+  history: Ctx["history"];
+}
 /** Calls' targets whose agent was handed a request and has not answered since. */
-const waiting = new Set<string>();
+const waiting = new Map<string, Owed>();
 let seq = 0;
+
+function file(key: string, say: string, thinking: string): void {
+  replies.set(key, [...(replies.get(key) ?? []), { seq: ++seq, say, thinking }].slice(-KEPT));
+}
+
+/** Idle without having been seen working: the snapshot may predate the message. */
+const SEEN_MS = 10_000;
+/** How long a finished turn's last message may take to reach the transcript. */
+const FLUSH_MS = 20_000;
+const FALLBACK = "L'agent a fini sans répondre à la voix. Résume en 1 à 3 phrases orales ce qu'il a écrit dans sa vue : ";
+
+/** The agent's last prose since `since`, cleaned for the ear; none: "". */
+async function lastSaid(history: Ctx["history"], pane: string, since: number): Promise<string> {
+  const page = (await history?.(pane).then((r) => r.json()).catch(() => null)) as { entries?: TranscriptEntry[] } | null | undefined;
+  const fresh = (page?.entries ?? []).filter((e) => e.role === "assistant" && Date.parse(e.ts) >= since);
+  return fresh.map((e) => cleanForSpeech(e.parts.flatMap((p) => (p.kind === "text" ? [p.text] : [])).join("\n"))).findLast(Boolean) ?? "";
+}
+
+/** The safety net, on `engine.onUpdate`: a turn that ended without answering the route is spoken from the pane. */
+export async function voiceFollow(snap: EngineSnapshot, now = Date.now()): Promise<void> {
+  if (snap.bridge === "disconnected") return;
+  for (const [key, w] of waiting) {
+    const a = snap.agents.find((x) => x.paneId === w.pane);
+    if (a && a.status !== "idle" && a.status !== "done") {
+      w.worked ||= a.status === "working";
+      w.idleAt = undefined;
+      continue;
+    }
+    if (w.reading || (a && !w.worked && now - w.at < SEEN_MS)) continue;
+    w.idleAt ??= now;
+    w.reading = true;
+    const text = await lastSaid(w.history, w.pane, w.at);
+    w.reading = false;
+    if (waiting.get(key) !== w || (!text && a && now - w.idleAt < FLUSH_MS)) continue; // answered meanwhile, or not written yet
+    waiting.delete(key);
+    if (text) file(key, (FALLBACK + text).slice(0, MAX_TEXT), "");
+    else file(key, a ? "L'agent a fini sans répondre à la voix : sa réponse, s'il y en a une, est dans sa vue." : `Pas de réponse : ${GONE}.`, "");
+  }
+}
 
 /** Who a call is with: one agent's pane, or — no pane — the repo's orchestrator, whichever pane that is. */
 function targetOf(ctx: Ctx, pane: string, repoParam: unknown): { repo: string; key: string; agent?: string } | null {
@@ -168,13 +231,13 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     const me = pane && snap.bridge !== "disconnected" ? snap.agents.find((a) => a.paneId === pane) : undefined;
     if (!me) return ctx.text("only a live agent pane answers the voice", 403);
     const say = str(b.say);
-    if (!say) return ctx.text("say required", 400);
-    const reply = { seq: ++seq, say, thinking: str(b.thinking) };
+    const thinking = str(b.thinking);
+    if (!say && !thinking) return ctx.text("say required", 400);
     // An orchestrator's answer also goes to its repo's call, which survives a renewal of its pane.
     const keys = [me.paneId, ...(me.cwd && findOrchestrator(snap, me.cwd) === me.paneId ? [repoPathOf(me.cwd) ?? me.cwd] : [])];
     for (const k of keys) {
-      replies.set(k, [...(replies.get(k) ?? []), reply].slice(-KEPT));
-      waiting.delete(k);
+      file(k, say, thinking);
+      if (say) waiting.delete(k); // `thinking` alone is progress: the answer is still owed
     }
     return ctx.json({ ok: true });
   }
@@ -220,6 +283,7 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     // `confirm`: the phone's own check for a yes the voice did not delegate — it hangs up or does nothing.
     if (b.confirm) return ctx.json({});
     asked.delete(to.key); // anything else the operator said closes the question
+    if (waiting.has(to.key) && isNudge(text)) return ctx.json({ ok: true, waiting: true, say: STILL_WAITING });
     // What concerns the voice itself (personality, memory) stops here; an agent's pane never gets to write it.
     const { key } = await openAiSpeech(ctx);
     const notes = key && operator ? await voiceNotes({ key, stateDir: ctx.cfg.stateDir, project: basename(repo), text, talk: str(b.talk) }) : null;
@@ -228,9 +292,9 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
       if (notes?.hangup) {
         const pending = waiting.has(to.key);
         asked.set(to.key, { at: Date.now(), pending });
-        return ctx.json({ ok: true, confirm: true, say: pending ? pendingQuestion(to.agent ? "L'agent" : "L'orchestrateur") : QUESTION });
+        return ctx.json({ ok: true, confirm: true, waiting: waiting.has(to.key), say: pending ? pendingQuestion(to.agent ? "L'agent" : "L'orchestrateur") : QUESTION });
       }
-      return ctx.json({ ok: true, ...(notes && (notes.say || notes.thinking) ? { say: notes.say, thinking: notes.thinking } : {}) });
+      return ctx.json({ ok: true, waiting: waiting.has(to.key), ...(notes && (notes.say || notes.thinking) ? { say: notes.say, thinking: notes.thinking } : {}) });
     };
     if (notes && !notes.ask) return done();
     const snap = ctx.engine.current();
@@ -238,9 +302,15 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     if (!pane) return ctx.text("pas d'orchestrateur ouvert pour ce projet", 409);
     // The prompt's Enter would answer whatever permission dialog a blocked agent has up.
     if (to.agent && snap.agents.find((a) => a.paneId === pane)?.status === "blocked") return ctx.text("l'agent attend une réponse à l'écran : répondez-y d'abord", 409);
-    const ok = await send(ctx.herdr, pane, `${VOCAL_MARK} ${text}`);
-    if (!ok) return ctx.text("the agent did not take the message", 502);
-    waiting.add(to.key);
+    // Owed before the send: an agent may answer while the prompt is still being confirmed.
+    const before = waiting.get(to.key);
+    const owed: Owed = { pane, at: Date.now(), worked: false, history: ctx.history };
+    waiting.set(to.key, owed);
+    const ok = await send(ctx.herdr, pane, vocalLine(text, ctx.cfg.port));
+    if (!ok) {
+      if (waiting.get(to.key) === owed) before ? waiting.set(to.key, before) : waiting.delete(to.key);
+      return ctx.text("the agent did not take the message", 502);
+    }
     return done();
   }
   return null;

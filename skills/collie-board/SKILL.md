@@ -756,7 +756,8 @@ curl -s "$B/api/orchestrator/since?since=<cursor>" "${H[@]}"   # {cursor, count,
 Whether you are an orchestrator or a card's agent (or any other): the user is on a live call from their
 phone, from your view. A voice (OpenAI GPT-Live) talks with them and hands you every question about
 the project, your work, or action to take. The bridge types it into your pane as
-`[vocal] <what they said>` (a speech transcript: expect missing punctuation and misheard words).
+`[vocal] <what they said> — Réponds aussi à voix haute … curl …` (a speech transcript: expect missing
+punctuation and misheard words). The line carries its own reply command.
 Do the work as usual, then answer **through the route, not only in your pane** — the voice reads it out:
 
 ```bash
@@ -766,7 +767,10 @@ curl -s -X POST "$B/api/voice/reply" "${H[@]}" -H 'content-type: application/jso
 
 - `say` (required): what the voice says. **Spoken French, 1 to 3 short sentences** — no id, no path, no
   code, no markdown, no list. Say what is done, what blocks, what you need from them. ≤ 2000 chars.
-- `thinking` (optional): quiet facts the voice may use if asked a follow-up; not read out.
+- `thinking` (optional): quiet facts the voice may use if asked a follow-up; not read out. Sent **alone**
+  (no `say`) it is progress: the answer stays owed and the voice may mention it while waiting.
+- A turn that ends (idle or done) with no `say` is not silence: the bridge takes your last message from the
+  pane, cleans it and has the voice sum it up. A fallback — answer through the route.
 - A long job: send a first `say` at once (« Je lance le lot, je te dis quand c'est fini »), then another
   when it ends — the call may be over by then; that is fine.
 - Any live agent pane answers for itself — a card's agent the same way as an orchestrator: short spoken
@@ -782,7 +786,7 @@ WebRTC offer to `/v1/live/sessions` with the OpenAI key and returns `{sdp, call}
 it never leaves the bridge; 429 once the day's cap of call minutes is spent); the session goes on
 standby after 20 s of silence, and the bridge hangs it up after 5 min of standby or at the cap;
 `POST /api/voice/hangup` `{call}` ends one; `POST /api/voice/ask` `{repo | pane, text, talk?, confirm?}` (`confirm`: the phone's yes to « Je raccroche ? », types nothing) types the `[vocal]` line (409 without an orchestrator, or for a
-gone or blocked agent), unless the request is about the voice itself (its personality, its memory): then the bridge files it and answers `{say, thinking}`, and you hear nothing of it;
+gone or blocked agent; answers `waiting` while a reply is owed, and a bare nudge — « et alors ? » — is then not retyped), unless the request is about the voice itself (its personality, its memory): then the bridge files it and answers `{say, thinking}`, and you hear nothing of it;
 `GET /api/voice/persona` → `{persona: {name, speech, answers, more}, memory, drawers: [{name, text}], limits}` — who the voice is and what it
 remembers, for the whole install; `POST` takes `{persona? | null, memory?, drawer?: {name, text}}` (empty text deletes the drawer; 400 past a cap:
 memory 1000 characters, drawer 2000) — the operator's, **403 to any pane**. It keeps how to talk with them, not the project's memory: that is yours;

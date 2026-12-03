@@ -121,6 +121,7 @@ export const pane = defineMessages({
   "pane.voice.titleAgent": { en: "On a call with {name}", fr: "En ligne avec {name}" },
   "pane.voice.connecting": { en: "Connecting…", fr: "Connexion…" },
   "pane.voice.hint": { en: "Speak — you can interrupt the voice at any time.", fr: "Parlez — vous pouvez couper la parole à la voix." },
+  "pane.voice.thinking": { en: "Thinking…", fr: "Réfléchit…" },
   "pane.voice.standby": { en: "On standby — speak to resume.", fr: "En veille — parlez pour reprendre." },
   "pane.voice.hangUp": { en: "Hang up", fr: "Raccrocher" },
   "pane.voice.minimize": { en: "Minimize the call", fr: "Réduire l'appel" },

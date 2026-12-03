@@ -56,6 +56,7 @@ interface Active {
   call: LiveCall | null;
   live: boolean;
   standby: boolean;
+  thinking: boolean;
   lines: Line[];
   minimized: boolean;
   muted: boolean;
@@ -81,7 +82,7 @@ export function startVoiceCall(target: VoiceTarget): void {
   const attempt = {};
   current = attempt;
   const mine = () => current === attempt;
-  set({ target, call: null, live: false, standby: false, lines: [], minimized: false, muted: false });
+  set({ target, call: null, live: false, standby: false, thinking: false, lines: [], minimized: false, muted: false });
   startLiveCall(target, {
     onLive: () => {
       if (!mine()) return;
@@ -89,6 +90,7 @@ export function startVoiceCall(target: VoiceTarget): void {
       patch({ live: true });
     },
     onStandby: (standby) => mine() && patch({ standby }),
+    onThinking: (thinking) => mine() && patch({ thinking }),
     // Deltas of one speaker grow the last line; a change of speaker starts a new one.
     onLine: (who, delta) => {
       if (!mine() || !active) return;
@@ -163,8 +165,8 @@ export function VoiceCallButton({ onClick, disabled, quiet = false }: { onClick:
 // The wave's five bars, tallest in the middle — the AudioLines glyph, alive.
 const BAR_WEIGHTS = [0.45, 0.75, 1, 0.75, 0.45];
 
-const status = (tr: typeof t, { live, standby, muted }: Active) =>
-  tr(!live ? "pane.voice.connecting" : muted ? "pane.voice.muted" : standby ? "pane.voice.standby" : "pane.voice.hint");
+const status = (tr: typeof t, { live, standby, muted, thinking }: Active) =>
+  tr(!live ? "pane.voice.connecting" : thinking ? "pane.voice.thinking" : muted ? "pane.voice.muted" : standby ? "pane.voice.standby" : "pane.voice.hint");
 
 // Drag down past this (px, projected from the release velocity) and the call reduces.
 const REDUCE_AT = 160;
@@ -203,7 +205,7 @@ function useSwipeDown(onDown: () => void) {
 /** Full screen. Stays mounted while reduced, so it shrinks into the bar and grows back from it. */
 function CallView(state: Active & { title: string }) {
   const tr = useT();
-  const { call, lines, minimized, title } = state;
+  const { call, lines, minimized, thinking, title } = state;
   const wave = useWave(minimized ? null : call);
   const swipe = useSwipeDown(() => patch({ minimized: true }));
   return (
@@ -225,16 +227,16 @@ function CallView(state: Active & { title: string }) {
         <ChevronDown className="size-6" />
       </Button>
       <p className="px-10 text-center text-sm text-muted-foreground">{title}</p>
-      <p className="mt-1 px-10 text-center text-xs text-muted-foreground/70" aria-live="polite">
+      <p className={cn("mt-1 px-10 text-center text-xs text-muted-foreground/70", thinking && "text-sm font-medium text-primary")} aria-live="polite">
         {status(tr, state)}
       </p>
 
-      <div ref={wave} data-who="you" className="group flex flex-1 items-center justify-center gap-3" style={{ ["--lvl" as string]: 0 }} aria-hidden>
+      <div ref={wave} data-who="you" data-thinking={thinking || undefined} className="group flex flex-1 items-center justify-center gap-3" style={{ ["--lvl" as string]: 0 }} aria-hidden>
         {BAR_WEIGHTS.map((w, i) => (
           <span
             key={i}
-            className="w-4 rounded-full bg-foreground/80 transition-[height,background-color] duration-100 ease-out group-data-[who=voice]:bg-primary motion-reduce:transition-none"
-            style={{ height: `calc(1rem + var(--lvl) * ${w * 9}rem)` }}
+            className={cn("w-4 rounded-full bg-foreground/80 transition-[height,background-color] duration-100 ease-out group-data-[who=voice]:bg-primary motion-reduce:transition-none", thinking && "voice-think bg-primary")}
+            style={{ height: `calc(1rem + var(--lvl) * ${w * 9}rem)`, animationDelay: `${i * 120}ms` }}
           />
         ))}
       </div>
@@ -281,7 +283,7 @@ function HangUpButton({ call, icon: Icon, className }: { call: LiveCall | null; 
  */
 function CallBar(state: Active & { title: string }) {
   const tr = useT();
-  const { call, lines, muted, standby, title } = state;
+  const { call, lines, muted, standby, thinking, title } = state;
   const wave = useWave<HTMLButtonElement>(call);
   const dock = useAboveComposer();
   const last = lines.at(-1);
@@ -305,6 +307,7 @@ function CallBar(state: Active & { title: string }) {
           type="button"
           ref={wave}
           data-who="you"
+          data-thinking={thinking || undefined}
           style={{ ["--lvl" as string]: 0 }}
           onClick={() => patch({ minimized: false })}
           aria-label={tr("pane.voice.expand")}
@@ -312,11 +315,17 @@ function CallBar(state: Active & { title: string }) {
           className="group relative h-14 w-32 overflow-hidden rounded-full bg-muted transition-transform duration-100 active:scale-95"
         >
           {/* The glow rises from the floor of the pill with whoever is speaking; mic off or standby, it dims. */}
-          <span
+          {thinking ? (
+            <span aria-hidden className="absolute inset-0 flex items-center justify-center gap-2">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="voice-think size-2.5 rounded-full bg-primary" style={{ animationDelay: `${i * 160}ms` }} />
+              ))}
+            </span>
+          ) : <span
             aria-hidden
             className={cn("absolute inset-x-[-15%] bottom-[-55%] h-[110%] origin-bottom rounded-[50%] bg-foreground/70 blur-md group-data-[who=voice]:bg-primary", (muted || standby) && "opacity-30", !call && "motion-safe:animate-pulse")}
             style={{ transform: "scaleY(calc(0.7 + var(--lvl) * 0.8))" }}
-          />
+          />}
         </button>
         <HangUpButton call={call} icon={X} className="size-12" />
       </div>
