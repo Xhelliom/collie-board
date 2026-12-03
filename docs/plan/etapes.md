@@ -301,9 +301,9 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] Les minutes actives et en veille sont comptées juste
   - [x] Test bun qui reproduit le bug, vert
 
-### Lot — Voix · raccrocher à la voix (planned)
+### Lot — Voix · raccrocher à la voix (launched)
 
-- **Appel en direct : dire « raccroche », avec confirmation** — backlog
+- **Appel en direct : dire « raccroche », avec confirmation** — done
   - after: Appel en direct : raccroché à 5 min alors qu'on parlait
 
   Demande de l'opérateur : pouvoir dire « raccroche » pendant un appel en direct, sans risque de couper par erreur.
@@ -319,11 +319,11 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   
   5. AJOUT opérateur : si une demande déléguée à l agent est encore en attente de réponse quand on veut raccrocher, la confirmation le dit (« L orchestrateur n a pas encore répondu, je raccroche quand même ? Sa réponse restera dans sa vue. »). Raccrocher ne coupe jamais le travail de l agent : la demande est déjà dans son pane et sa réponse reste lisible dans sa vue.
 
-  - [ ] Dire « raccroche » : la voix demande confirmation, puis raccroche sur un oui
-  - [ ] Une phrase qui contient « raccroché » sans le vouloir ne coupe rien
-  - [ ] Même vibration et mêmes bips qu'avec la croix
-  - [ ] Tests verts
-  - [ ] Si l agent n a pas encore répondu, la confirmation le signale ; raccrocher ne coupe pas son travail
+  - [x] Dire « raccroche » : la voix demande confirmation, puis raccroche sur un oui
+  - [x] Une phrase qui contient « raccroché » sans le vouloir ne coupe rien
+  - [x] Même vibration et mêmes bips qu'avec la croix
+  - [x] Tests verts
+  - [x] Si l agent n a pas encore répondu, la confirmation le signale ; raccrocher ne coupe pas son travail
 
 ## Phase 68 — Refonte des notifications
 
