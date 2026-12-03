@@ -141,3 +141,48 @@ describe("what the voice writes during a call", () => {
     expect(typed).toEqual(["[vocal] où en est le lot ?", "[vocal] et la carte ?"]);
   });
 });
+
+describe("hanging up by voice", () => {
+  const ask = async (text: string, talk: string) => (await (await call("/api/voice/ask", { repo, text, talk })).json()) as { say?: string; hangup?: boolean };
+  const yes = (question: string) => `\nOpérateur : raccroche\nVoix : ${question}\nOpérateur : oui`;
+  const pending = "L'orchestrateur n'a pas encore répondu, je raccroche quand même ? Sa réponse restera dans sa vue.";
+  const answered = () => call("/api/voice/reply", { say: "fait" }, { "x-collie-pane": "p-orch" });
+
+  it("declares the tool, and tells the voice to confirm first", async () => {
+    const seen = model([["ask_agent", {}]]) as unknown as { tools: { function: { name: string } }[] }[];
+    await ask("où en est le lot ?", "");
+    expect(seen[0]!.tools.map((t) => t.function.name)).toContain("hang_up");
+    const text = instructions(self({}));
+    for (const rule of ["« Je raccroche ? »", "oui clair", "l'appel continue", "il a raccroché", "je raccroche quand même ?"]) expect(text).toContain(rule);
+  });
+
+  it("hangs up on a yes to the voice's question, and types nothing into the agent", async () => {
+    await answered();
+    model([["hang_up", {}]]);
+    expect(await ask("oui", yes("Je raccroche ?"))).toMatchObject({ hangup: true });
+    expect(typed).toEqual([]);
+  });
+
+  it("asks instead when the voice had not asked", async () => {
+    await answered();
+    model([["hang_up", {}]]);
+    const r = await ask("raccroche", "\nVoix : Il a raccroché.\nOpérateur : raccroche");
+    expect(r.hangup).toBeUndefined();
+    expect(r.say).toBe("Je raccroche ?");
+  });
+
+  it("warns while the agent has not answered, without touching its request", async () => {
+    model([["ask_agent", {}]]);
+    await ask("lance le lot", "");
+    model([["hang_up", {}]]);
+    const r = await ask("oui", yes("Je raccroche ?"));
+    expect(r.hangup).toBeUndefined();
+    expect(r.say).toBe(pending);
+    model([["hang_up", {}]]);
+    expect(await ask("oui", yes(pending))).toMatchObject({ hangup: true });
+    expect(typed).toEqual(["[vocal] lance le lot"]);
+    await answered();
+    model([["hang_up", {}]]);
+    expect(await ask("oui", yes("Je raccroche ?"))).toMatchObject({ hangup: true });
+  });
+});

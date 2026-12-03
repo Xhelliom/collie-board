@@ -1,7 +1,7 @@
 // Who the live voice is, and what it keeps from one call to the next (ADR 0067): a personality, a short
 // memory always loaded, and named drawers opened on demand. One file in the state dir, for the whole
 // install. GPT-Live has no tools under client delegation, so a small text model reads each delegation
-// and does the filing (voiceNotes) before anything reaches the agent.
+// and does the filing, or asks to hang up (voiceNotes), before anything reaches the agent.
 
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -104,10 +104,12 @@ const TOOLS = [
   tool("write_memory", `Remplace TOUTE la mémoire de base (${MAX_MEMORY} caractères au plus) : redonner ce qui reste vrai, avec l'ajout.`, "text"),
   tool("open_drawer", "Lit un tiroir fermé.", "name"),
   tool("write_drawer", `Crée ou remplace TOUT un tiroir (${MAX_DRAWER} caractères au plus) ; un texte vide le supprime.`, "name", "text"),
+  tool("hang_up", "Raccroche CET appel : seulement quand l'opérateur veut le terminer, ou répond un oui clair à « Je raccroche ? ». Jamais pour une citation, un récit (« il a raccroché »), une question sur le raccrochage, un refus ou une réponse floue."),
 ];
 const PROMPT =
   "Tu tiens les notes d'une voix qui parle au téléphone avec un opérateur. On te donne la fin de la conversation et la demande qui vient d'être déléguée. " +
   "Si elle concerne le projet, le travail en cours ou une action, appelle ask_agent ; dans le doute, ask_agent. " +
+  "Si l'opérateur veut terminer cet appel, ou vient de dire un oui clair à « Je raccroche ? », appelle hang_up et rien d'autre pour ce oui ; le sens compte, pas le mot « raccrocher ». " +
   "Si l'opérateur dit comment la voix doit s'appeler, parler ou répondre, appelle set_personality. " +
   "S'il exprime une préférence, une habitude ou un fait qui servira aux prochains appels, note-le : dans la mémoire de base s'il sert partout, dans le tiroir du projet (à son nom) ou d'un thème sinon. " +
   "Les tiroirs ne gardent que ce qui concerne la conversation vocale, pas l'état du projet : lui, c'est l'agent qui le connaît. " +
@@ -121,8 +123,8 @@ interface Message {
 const ROUNDS = 3;
 const TIMEOUT_MS = 10_000;
 
-/** Files what a delegation says about the voice itself. `ask`: the agent still has to hear it — also whenever this fails. */
-export async function voiceNotes({ key, stateDir, project, text, talk }: { key: string; stateDir: string; project: string; text: string; talk: string }): Promise<{ ask: boolean; say: string; thinking: string }> {
+/** Files what a delegation says about the voice itself. `ask`: the agent still has to hear it — also whenever this fails. `hangup`: the operator wants the call over. */
+export async function voiceNotes({ key, stateDir, project, text, talk }: { key: string; stateDir: string; project: string; text: string; talk: string }): Promise<{ ask: boolean; say: string; thinking: string; hangup: boolean }> {
   const self = await loadVoiceSelf(stateDir);
   const own = drawerOf(self, project);
   const read = new Set(own && [own.name]);
@@ -138,6 +140,7 @@ export async function voiceNotes({ key, stateDir, project, text, talk }: { key: 
   const done = new Set<string>();
   let ask = false;
   let touched = false;
+  let hangup = false;
   let refused = false;
   let answer = "";
 
@@ -152,6 +155,7 @@ export async function voiceNotes({ key, stateDir, project, text, talk }: { key: 
     const clean = (v: unknown) => (typeof v === "string" ? cleanForSpeech(redactText(v)) : undefined);
     if (name === "ask_agent") return (ask = true), "Transmis.";
     touched = true;
+    if (name === "hang_up") return (hangup = true), "Vu.";
     if (name === "set_personality") {
       const persona = Object.fromEntries(KEYS.map((k) => [k, clean(args[k]) || undefined]));
       if (!Object.values(persona).some(Boolean)) return (refused = true), "Refusé : donne au moins un champ.";
@@ -206,5 +210,5 @@ export async function voiceNotes({ key, stateDir, project, text, talk }: { key: 
   }
   if (refused) done.add("Je n'ai pas réussi à le noter.");
   const say = answer || [...done].join(" ") || (touched && !ask ? "J'ai regardé dans mes notes." : "");
-  return { ask: ask || !touched, say, thinking: [...thinking].join("\n") };
+  return { ask: ask || !touched, say, thinking: [...thinking].join("\n"), hangup };
 }

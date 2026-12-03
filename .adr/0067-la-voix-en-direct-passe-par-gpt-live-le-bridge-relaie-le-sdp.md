@@ -42,6 +42,13 @@ est en écriture seule côté bridge (ADR 0065, `transcribe-openai.ts`).
   mot. Écarté : la délégation `responses`, qui a des fonctions mais ferait passer chaque demande à
   l'agent par un modèle d'OpenAI qui la réécrit. Les règles du rôle suivent la personnalité dans les
   consignes et priment sur elle. Un pane d'agent ne peut pas écrire dans cette mémoire.
+- **La voix raccroche sur l'intention, après confirmation.** Même voie que la personnalité : elle
+  demande « Je raccroche ? », ne délègue qu'après un oui clair, et le petit modèle texte appelle alors
+  `hang_up`. Le bridge ne rend `hangup` au navigateur que si la dernière réplique de la voix avant celle
+  de l'opérateur était cette question ; sinon il la lui fait poser. Tant qu'une demande transmise à
+  l'agent attend sa réponse, la question doit le dire. Le navigateur raccroche par le chemin de la croix ;
+  la demande reste dans le pane de l'agent. Écarté : un mot-clé repéré dans la transcription, qui couperait
+  sur « il a raccroché ».
 - **CSP inchangée.** La signalisation va au bridge (`'self'`) ; le flux WebRTC (ICE/DTLS/SRTP) n'est
   pas soumis à `connect-src`. `Permissions-Policy: microphone=(self)` suffit déjà.
 

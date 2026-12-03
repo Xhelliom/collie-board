@@ -33,6 +33,17 @@ const FIRST_TIME =
   "ouvre l'appel, en français, en disant en deux phrases courtes que vous pouvez définir ta personnalité, et demande à l'opérateur quel prénom te donner, comment il veut que tu lui parles et que tu lui répondes (court ou détaillé). " +
   "Dès qu'il a répondu, délègue pour l'enregistrer, et confirme à voix haute une fois qu'on te dit que c'est fait. S'il esquive ou parle d'autre chose, n'insiste pas : continue l'appel normalement.";
 
+const QUESTION = "Je raccroche ?";
+const pendingQuestion = (who: string) => `${who} n'a pas encore répondu, je raccroche quand même ? Sa réponse restera dans sa vue.`;
+
+/** Never hang up unasked: the voice's turn before the operator's last one must be the question — the pending one while an answer is due. */
+function confirmed(talk: string, pending: boolean): boolean {
+  const turns = talk.split(/\n(?=(?:Opérateur|Voix) : )/);
+  const yes = turns.findLastIndex((t) => t.startsWith("Opérateur : "));
+  const asked = turns.slice(0, Math.max(yes, 0)).findLast((t) => t.startsWith("Voix : ")) ?? "";
+  return /je raccroche[^?]*\?/i.test(asked) && (!pending || /pas encore répondu/i.test(asked));
+}
+
 /** `agent`: how the voice names the agent it speaks for; without it, the repo's orchestrator. */
 export function liveSessionBody(repo: string, sdp: string, agent?: string, voice = "marin", history: VoiceMessage[] = [], self = NOBODY) {
   const first = !personaText(self.persona);
@@ -47,7 +58,10 @@ export function liveSessionBody(repo: string, sdp: string, agent?: string, voice
         `Tu es la voix de ${who}. Tu parles français, avec des réponses naturelles, courtes sauf si ta personnalité les veut détaillées. ` +
         "Tu ne sais rien du projet par toi-même : pour toute question sur le projet ou le travail en cours, ou toute action, délègue, puis dis la réponse qu'on te transmet, en la reformulant pour l'oral. " +
         "Délègue aussi pour enregistrer ta personnalité, pour retenir une préférence ou une habitude de l'opérateur utile aux prochains appels, et pour ouvrir un de tes tiroirs quand la conversation en a besoin ; ne dis que c'est noté qu'une fois qu'on te le confirme. Ne retiens jamais de secret. " +
-        "Ne lis jamais d'identifiant, de chemin ni de code." +
+        "Ne lis jamais d'identifiant, de chemin ni de code. " +
+        `Quand l'opérateur veut terminer l'appel (juge l'intention, pas le mot : « il a raccroché », une citation ou une question sur le raccrochage ne demandent rien), ne délègue pas encore : demande « ${QUESTION} » et attends. ` +
+        `Si une demande que tu as déléguée à l'agent attend encore sa réponse, demande à la place : « ${pendingQuestion(agent ? "L'agent" : "L'orchestrateur")} » ` +
+        "Seulement après un oui clair, délègue pour raccrocher, sans rien ajouter ; sans réponse, ou pour toute autre réponse, l'appel continue. Raccrocher n'arrête pas le travail de l'agent." +
         (history.length ? " Les messages fournis sont tes derniers échanges avec l'opérateur." : "") +
         (opening && ` Au début : ${opening}`),
       // The guide's way to be greeted first: a developer message closing the startup input.
@@ -75,6 +89,8 @@ interface Reply {
   thinking: string;
 }
 const replies = new Map<string, Reply[]>();
+/** Calls' targets whose agent was handed a request and has not answered since. */
+const waiting = new Set<string>();
 let seq = 0;
 
 /** Who a call is with: one agent's pane, or — no pane — the repo's orchestrator, whichever pane that is. */
@@ -144,7 +160,10 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     const reply = { seq: ++seq, say, thinking: str(b.thinking) };
     // An orchestrator's answer also goes to its repo's call, which survives a renewal of its pane.
     const keys = [me.paneId, ...(me.cwd && findOrchestrator(snap, me.cwd) === me.paneId ? [repoPathOf(me.cwd) ?? me.cwd] : [])];
-    for (const k of keys) replies.set(k, [...(replies.get(k) ?? []), reply].slice(-KEPT));
+    for (const k of keys) {
+      replies.set(k, [...(replies.get(k) ?? []), reply].slice(-KEPT));
+      waiting.delete(k);
+    }
     return ctx.json({ ok: true });
   }
 
@@ -186,15 +205,24 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     // What concerns the voice itself (personality, memory) stops here; an agent's pane never gets to write it.
     const { key } = await openAiSpeech(ctx);
     const notes = key && !req.headers.get(PANE_HEADER)?.trim() ? await voiceNotes({ key, stateDir: ctx.cfg.stateDir, project: basename(repo), text, talk: str(b.talk) }) : null;
-    const said = notes?.say || notes?.thinking ? { say: notes.say, thinking: notes.thinking } : {};
-    if (notes && !notes.ask) return ctx.json({ ok: true, ...said });
+    // Asked once the agent has what it must hear: hanging up never drops a request, it only warns that its answer is due.
+    const done = () => {
+      if (notes?.hangup) {
+        const pending = waiting.has(to.key);
+        return ctx.json({ ok: true, ...(confirmed(str(b.talk), pending) ? { hangup: true } : { say: pending ? pendingQuestion(to.agent ? "L'agent" : "L'orchestrateur") : QUESTION }) });
+      }
+      return ctx.json({ ok: true, ...(notes && (notes.say || notes.thinking) ? { say: notes.say, thinking: notes.thinking } : {}) });
+    };
+    if (notes && !notes.ask) return done();
     const snap = ctx.engine.current();
     const pane = to.agent ? to.key : snap.bridge === "disconnected" ? null : findOrchestrator(snap, repo);
     if (!pane) return ctx.text("pas d'orchestrateur ouvert pour ce projet", 409);
     // The prompt's Enter would answer whatever permission dialog a blocked agent has up.
     if (to.agent && snap.agents.find((a) => a.paneId === pane)?.status === "blocked") return ctx.text("l'agent attend une réponse à l'écran : répondez-y d'abord", 409);
     const ok = await send(ctx.herdr, pane, `${VOCAL_MARK} ${text}`);
-    return ok ? ctx.json({ ok: true, ...said }) : ctx.text("the agent did not take the message", 502);
+    if (!ok) return ctx.text("the agent did not take the message", 502);
+    waiting.add(to.key);
+    return done();
   }
   return null;
 }

@@ -236,6 +236,15 @@ describe("retour physique de l'appel", () => {
     expect(tones).toEqual([400, 300]);
   });
 
+  // The voice's own hang-up ends through the lib's common path, which calls onEnd without error nor notice.
+  it("de même quand la voix raccroche à la demande", async () => {
+    const { h } = await dial();
+    act(() => h.onEnd());
+    expect(vibrate.mock.calls).toEqual([[12]]);
+    expect(tones).toEqual([400, 300]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("de même quand l'app se démonte en plein appel", async () => {
     const { view } = await dial();
     view.unmount();
