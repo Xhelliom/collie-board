@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { VoicePersonaBlock } from "@/components/voice-persona-block";
 import { getLocale, useT } from "@/i18n";
 import { apiRequest } from "@/lib/api";
 import { PAUSE_CHOICES, setDictationPrefs, STOP_CHOICES, useDictationPrefs } from "@/lib/dictation-vad";
@@ -153,6 +154,7 @@ function OpenAiBlock({ readOnly }: { readOnly: boolean }) {
       {error && <p className="text-sm text-destructive">{t("settings.dictation.failed")}</p>}
     </div>
     {state.liveVoices && <LiveVoiceBlock state={state} disabled={readOnly || !state.keyConfigured} onPick={(liveVoice) => void save({ liveVoice })} />}
+    <VoicePersonaBlock readOnly={readOnly} />
     <div className="space-y-3 border-t p-4">
       <div className="font-medium text-sm">{t("settings.speech.title")}</div>
       {(

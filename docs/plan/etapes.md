@@ -226,9 +226,9 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] Test Vitest vert
   - [x] Le son de raccrochage est discret : bas, court, doux
 
-### Lot — Voix · personnalité (planned)
+### Lot — Voix · personnalité (launched)
 
-- **Appel en direct : une personnalité et une petite mémoire pour la voix** — backlog
+- **Appel en direct : une personnalité et une petite mémoire pour la voix** — done
   - after: Appel en direct : vibration et son de raccrochage
 
   Utilise le skill frontend-design pour Réglages.
@@ -245,12 +245,12 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   
   6. AJOUT opérateur — mémoire à TIROIRS : la mémoire de base (point 5, ≤ 1 000 caractères, toujours chargée) sert d index ; à côté, des tiroirs nommés (un par projet, plus quelques thèmes), chacun plafonné (~2 000 caractères), stockés côté bridge, NON chargés au démarrage. L index dit quels tiroirs existent ; la voix ouvre un tiroir seulement quand la conversation en a besoin (outil/fonction côté client → route du bridge, même voie que l enregistrement), et peut y écrire/condenser. Par défaut, ouvrir le tiroir du projet de l agent appelé si l index en mentionne un. Ne pas dupliquer ce qui existe : la mémoire profonde d un PROJET reste celle de son orchestrateur (GET /api/orchestrator/memory) et ses docs, que la voix atteint déjà en déléguant — le tiroir garde seulement ce qui concerne la conversation vocale (préférences, façon d en parler). Réglages : liste des tiroirs, voir / éditer / supprimer. Tests bun : tiroir non chargé au démarrage, ouvert sur demande, plafonds.
 
-  - [ ] Réglages : on définit le prénom, la façon de parler et de répondre de la voix, et on peut la réinitialiser
-  - [ ] Les appels utilisent cette personnalité sans perdre les règles du rôle
-  - [ ] Personnalité vide : la voix propose d'abord de la définir et l'enregistre
-  - [ ] Tests verts
-  - [ ] La voix tient une petite mémoire (≤ 1 000 caractères) qu elle édite elle-même et que l opérateur voit et édite dans Réglages
-  - [ ] Mémoire à tiroirs : index toujours chargé, tiroirs ouverts à la demande par la voix, visibles et éditables dans Réglages
+  - [x] Réglages : on définit le prénom, la façon de parler et de répondre de la voix, et on peut la réinitialiser
+  - [x] Les appels utilisent cette personnalité sans perdre les règles du rôle
+  - [x] Personnalité vide : la voix propose d'abord de la définir et l'enregistre
+  - [x] Tests verts
+  - [x] La voix tient une petite mémoire (≤ 1 000 caractères) qu elle édite elle-même et que l opérateur voit et édite dans Réglages
+  - [x] Mémoire à tiroirs : index toujours chargé, tiroirs ouverts à la demande par la voix, visibles et éditables dans Réglages
 
 ### Lot — Voix · mode réduit (planned)
 

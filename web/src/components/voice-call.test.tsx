@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -64,6 +64,7 @@ describe("choix de la voix", () => {
       http.get("/api/transcribe/models", () => HttpResponse.json({ models: [] })),
       http.get("/api/transcribe/openai", () => HttpResponse.json(view)),
       http.post("/api/transcribe/openai", async ({ request }) => (posted.push(await request.json()), HttpResponse.json({ ...view, liveVoice: "brise" }))),
+      http.get("/api/voice/persona", () => new Promise<never>(() => {})),
       http.post("/api/voice/preview", async ({ request }) => (heard.push(await request.json()), new HttpResponse(null, { status: 502 }))),
     );
     const user = userEvent.setup();
@@ -74,6 +75,57 @@ describe("choix de la voix", () => {
     await user.click(screen.getByRole("radio", { name: /Brise/ }));
     await waitFor(() => expect(posted).toEqual([{ liveVoice: "brise" }]));
     vi.unstubAllGlobals();
+  });
+});
+
+describe("personnalité et mémoire de la voix", () => {
+  const limits = { name: 40, speech: 300, answers: 300, more: 600, memory: 1000, drawer: 2000 };
+  const blank = { name: "", speech: "", answers: "", more: "" };
+  const setup = async (stored: object) => {
+    const posted: Record<string, unknown>[] = [];
+    let self = { persona: blank, memory: "", drawers: [] as object[], limits, ...stored };
+    server.use(
+      http.get("/api/transcribe/models", () => HttpResponse.json({ models: [] })),
+      http.get("/api/transcribe/openai", () => HttpResponse.json({ enabled: false, keyConfigured: true, voice: "marin", voices: ["marin"], liveCapMin: 30 })),
+      http.get("/api/voice/persona", () => HttpResponse.json(self)),
+      http.post("/api/voice/persona", async ({ request }) => {
+        const b = (await request.json()) as Record<string, unknown>;
+        posted.push(b);
+        self = { ...self, ...b, persona: (b.persona === null ? blank : (b.persona ?? self.persona)) as typeof blank };
+        return HttpResponse.json(self);
+      }),
+    );
+    render(<DictationControl device={undefined} />);
+    await screen.findByLabelText("First name");
+    return { posted, user: userEvent.setup() };
+  };
+
+  it("définit la personnalité, puis la réinitialise en deux touches", async () => {
+    const { posted, user } = await setup({});
+    expect(screen.getByText(/Not defined yet/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("First name"), "Léa");
+    await user.type(screen.getByLabelText("How it speaks"), "tutoiement{Enter}");
+    await user.click(screen.getAllByRole("button", { name: "Save" }).find((b) => b.getAttribute("type") === "submit")!);
+    const reset = await screen.findByRole("button", { name: "Reset" });
+    expect(posted).toEqual([{ persona: { ...blank, name: "Léa", speech: "tutoiement\n" } }]);
+    await user.click(reset);
+    expect(posted).toHaveLength(1);
+    await user.click(reset);
+    await waitFor(() => expect(posted[1]).toEqual({ persona: null }));
+    await waitFor(() => expect(screen.getByLabelText("First name")).toHaveValue(""));
+  });
+
+  it("montre la mémoire et les tiroirs, vide l'une et édite les autres", async () => {
+    const { posted, user } = await setup({ memory: "préfère le matin", drawers: [{ name: "Vacances", text: "août" }] });
+    expect(screen.getByLabelText("Voice memory")).toHaveValue("préfère le matin");
+    const empty = screen.getByRole("button", { name: "Empty" });
+    await user.click(empty);
+    await user.click(empty);
+    await waitFor(() => expect(posted).toEqual([{ memory: "" }]));
+    const drawer = screen.getByLabelText("Vacances");
+    await user.type(drawer, " en Corse");
+    await user.click(within(drawer.closest("li")!).getByText("Save"));
+    await waitFor(() => expect(posted[1]).toEqual({ drawer: { name: "Vacances", text: "août en Corse" } }));
   });
 });
 
