@@ -1702,7 +1702,7 @@ export interface Goal {
   /** Absent from a bridge older than goal mode. */
   progress?: { lotsDone: number; cardsDone: number; cardsBlocked: number; recettes: number };
   /** Newest first: the orchestrator's lot bilans and the bridge's checkpoints. */
-  journal?: { ts: number; type: "goal.journal" | "goal.checkpoint"; reason: "half" | "spent" | "claimed" | "decision" | null; message: string }[];
+  journal?: { ts: number; type: "goal.journal" | "goal.checkpoint"; reason: "half" | "spent" | "claimed" | "decision" | "paused" | null; message: string }[];
   /** The orchestrator's newest claim: one proof per criterion, in their order. */
   claim?: { ts: number; proofs: string[] } | null;
 }

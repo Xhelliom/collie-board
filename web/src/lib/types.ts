@@ -372,7 +372,7 @@ export interface BridgeConfig {
 export interface NotifyPrefs {
   /** Push when an agent becomes blocked (waiting on your input). Default on. */
   blocked: boolean;
-  /** Push when an agent finishes its task. Default off. */
+  /** Push when an agent finishes its task (once per card) or a run finishes. Default on. */
   done: boolean;
   /** Push when a new Collie version is available (a restart or upgrade is waiting). Default on. */
   updates: boolean;
@@ -383,12 +383,8 @@ export interface NotifyPrefs {
   /** Push when the BOARD reports a card whose work has stopped and which nothing will restart — its
    *  pane vanished, or its handoff never landed. Default on. One switch for the whole family. */
   board: boolean;
-  /** Push when a finished predecessor leaves a card free to START. Default OFF — the one fact that
-   *  opens a possibility instead of reporting a problem, so nothing is late because it never came.
-   *  Its own switch, because it is its own marker: `Ready`, never `Needs you`. */
-  ready: boolean;
   /** « Lots : laisser l'orchestrateur notifier » — during a launched lot whose repo has a live
-   *  orchestrator, the lot's alerts stay in the bell and the orchestrator does the pushing. Default on. */
+   *  orchestrator, the lot's cards stay silent (the bell keeps one entry per lot) and the orchestrator does the pushing. Default on. */
   lots: boolean;
 }
 
@@ -407,7 +403,7 @@ export interface NotifyLogEntry {
   cwd: string;
   /** `stalled` and `ready` are the board's own (bridge/board-notify.ts): a card whose work stopped
    *  and which nothing will restart, and a card a finished predecessor has just unblocked. */
-  status: "blocked" | "done" | "stalled" | "ready" | "note";
+  status: "blocked" | "done" | "stalled" | "note";
   /** The pane that pinged — the entry deep-links to it. ABSENT on a board entry, which is what sends
    *  its tap to the card instead. */
   paneId?: string;

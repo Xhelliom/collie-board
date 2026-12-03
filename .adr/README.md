@@ -52,7 +52,7 @@ A superseded ADR is never deleted or edited into agreement with the present. Mar
 | [0008](./0008-the-user-unit-cannot-have-a-mount-namespace.md) | The user unit cannot have a mount namespace | Accepted |
 | [0009](./0009-the-usage-gauge-shells-out-to-the-cli-not-the-copilot.md) | The usage gauge shells out to the CLI, not the copilot | Accepted |
 | [0010](./0010-an-agent-filed-card-is-traced-on-the-card.md) | An agent-filed card is traced on the card, not on the session | Accepted |
-| [0011](./0011-the-board-may-raise-an-alert-that-can-retract.md) | The board may raise its own alerts, if they can retract | Accepted |
+| [0011](./0011-the-board-may-raise-an-alert-that-can-retract.md) | The board may raise its own alerts, if they can retract | Amended by [0069](./0069-une-alerte-doit-demander-un-geste.md) |
 | [0012](./0012-the-review-is-markdown-the-app-already-renders.md) | The review is Markdown the app already renders | Accepted |
 | [0013](./0013-the-bridge-does-not-know-its-consumers.md) | The bridge does not know its consumers | Amended by [0046](./0046-multi-machine-un-collie-central-et-des-noeuds.md) |
 | [0014](./0014-a-conflicting-pr-does-not-file-the-card.md) | A PR that conflicts does not file its card; a filed card reopens on demand | Accepted |
@@ -60,7 +60,7 @@ A superseded ADR is never deleted or edited into agreement with the present. Mar
 | [0016](./0016-the-version-is-cut-on-main-by-ci.md) | The version is cut on main by CI; a branch only drops a fragment | Accepted |
 | [0017](./0017-a-run-is-consent-given-once-over-a-chosen-set-of-cards.md) | A run is consent given once, over a chosen set of cards | Accepted |
 | [0018](./0018-no-parasite-cards-from-a-review.md) | A review files no parasite cards | Accepted |
-| [0019](./0019-an-agents-note-retracts-with-its-pane-or-in-ten-minutes.md) | An agent's note retracts with its pane, or in ten minutes | Accepted |
+| [0019](./0019-an-agents-note-retracts-with-its-pane-or-in-ten-minutes.md) | An agent's note retracts with its pane, or in ten minutes | Amended by [0069](./0069-une-alerte-doit-demander-un-geste.md) |
 | [0027](./0027-the-board-merges-the-pr-when-github-will-not.md) | The board merges the PR itself when GitHub's auto-merge is not there | Partially superseded by [0036](./0036-github-not-answering-yet-is-a-wait-and-only-a-landing-files-the-card.md) |
 | [0029](./0029-the-board-reads-the-prs-checks-before-it-merges.md) | The board reads the PR's GitHub checks before it merges | Amended by [0036](./0036-github-not-answering-yet-is-a-wait-and-only-a-landing-files-the-card.md) |
 | [0030](./0030-the-orchestrator-may-launch-a-lot-when-the-operator-allows-it-per-project.md) | The orchestrator may launch a lot when the operator allows it, per project | Amended by [0047](./0047-the-orchestrator-may-start-a-lot-when-nothing-runs-if-the-operator-allows-it.md) |
@@ -88,3 +88,4 @@ A superseded ADR is never deleted or edited into agreement with the present. Mar
 | [0062](./0062-le-copilote-est-actif-a-l-installation-pas-a-la-mise-a-jour.md) | Le copilote est actif à l'installation, jamais allumé par une mise à jour | Accepted |
 | [0063](./0063-l-operateur-fixe-combien-de-lots-l-orchestrateur-garde-ouverts.md) | L'opérateur fixe combien de lots l'orchestrateur garde ouverts | Accepted — supersedes « un lot à la fois » of 0047 and 0056 |
 | [0066](./0066-l-agent-d-aide-lit-le-guide-et-ne-fait-aucun-geste-reserve.md) | L'agent d'aide lit le guide et ne fait aucun geste réservé | Accepted |
+| [0069](./0069-une-alerte-doit-demander-un-geste.md) | Une alerte demande un geste, et un lot n'a qu'une entrée de cloche | Accepted |

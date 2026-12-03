@@ -58,6 +58,17 @@ export function recordCheckpoint(db: BoardDb, v: GoalView, reason: CheckpointRea
   db.recordEvent(null, GOAL_CHECKPOINT, { goalId: v.id, repoPath: v.repoPath, reason, key, summary: goalSummary(v), ...(message ? { message } : {}) });
 }
 
+/** A bound paused the objective: the operator hears it as ONE checkpoint — the budget's own if that
+ *  is the bound (nothing more if the watch already said it), else the pause and why. */
+export function pauseCheckpoint(db: BoardDb, goalId: string, why: string, quotaPct: number | null, now = Date.now()): void {
+  const g = db.getGoal(goalId);
+  if (!g) return;
+  const v = goalView(db, g, quotaPct);
+  const spent = dueCheckpoints({ ...v, status: "active" }, now).find((c) => c.reason === "spent");
+  if (!spent) return recordCheckpoint(db, v, "paused", `paused:${v.updatedAt}`, why);
+  if (!db.goalJournal(goalId, 200).some((e) => (e.payload as { key?: string } | null)?.key === spent.key)) recordCheckpoint(db, v, "spent", spent.key);
+}
+
 /** How often the watch reads the goals — the quota gauge itself moves on minutes, not ticks. */
 export const GOAL_WATCH_EVERY_MS = 30_000;
 

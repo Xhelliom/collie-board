@@ -124,29 +124,21 @@ describe("« En main » (ADR 0058)", () => {
     expect(db.getCard(c.id)!.held).toBeNull();
   });
 
-  it("the reminder retracts when the operator writes again or gives it back; the expiry is told in the bell", () => {
+  it("the reminder rings nowhere; the expiry is told in the bell", () => {
     const db = new BoardDb(":memory:");
     const c = db.createCard({ title: "c", repoPath: "/r" });
     db.openSession({ cardId: c.id, paneId: "p" });
     const log = new NotifyLog();
-    const armed = new Map<string, string>();
-    const notifier = new BoardNotifier(db, log, { arm: (k, a) => void armed.set(k, a.subtitle ?? ""), retract: (k) => void armed.delete(k) });
-    const key = `held:${c.id}`;
+    const armed: string[] = [];
+    const notifier = new BoardNotifier(db, log, { arm: (k) => void armed.push(k), retract: () => {} });
 
     hold(db, c.id, 0);
     sweepHeld(db, HELD_REMIND_MS);
     notifier.update();
-    expect(armed.get(key)).toBe("En main depuis 1 h, rendu au lead dans 1 h");
-    touchHeld(db, "p", HELD_REMIND_MS + 1);
+    expect(armed).toEqual([]);
+    expect(log.recent()).toEqual([]);
+    sweepHeld(db, HELD_EXPIRE_MS);
     notifier.update();
-    expect(armed.has(key)).toBe(false);
-
-    sweepHeld(db, 2 * HELD_REMIND_MS + 1);
-    notifier.update();
-    expect(armed.has(key)).toBe(true);
-    sweepHeld(db, HELD_REMIND_MS + 1 + HELD_EXPIRE_MS);
-    notifier.update();
-    expect(armed.has(key)).toBe(false);
     expect(log.recent().map((l) => l.subtitle)).toEqual(["En main depuis 2 h sans message — rendu au lead"]);
   });
 

@@ -27,13 +27,11 @@ import type { NotifyLogEntry } from "@/lib/types";
  *  the copilot back-patched into the entry after the push had already gone out. */
 const content = (e: NotifyLogEntry) => notifyContent(e, e.subtitle ?? null);
 
-/** The state dot, one colour per notifiable state. The board's own two reuse the tint the board
- *  already gives that card — `orphaned` for `stalled`, `ready` for `ready` (lib/board.ts) — so the
- *  bell and the column agree at a glance. */
+/** The state dot, one colour per notifiable state. The board's own `stalled` reuses the tint the
+ *  board already gives an `orphaned` card (lib/board.ts), so the bell and the column agree at a glance. */
 const SIGNAL: Record<NotifyLogEntry["status"], Signal> = {
   blocked: "blocked",
   stalled: "stuck",
-  ready: "idle",
   done: "done",
   note: "idle",
 }

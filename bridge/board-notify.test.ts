@@ -9,9 +9,8 @@ import {
   COPILOT_DOWN_AFTER,
   NOTE_TTL_MS,
   tell,
-  unblocks,
 } from "./board-notify.ts";
-import { DERIVED_REASON, paneReason } from "./cards.ts";
+import { paneReason } from "./cards.ts";
 import type { BoardEvent } from "./db.ts";
 import { NotifyLog } from "./notify-log.ts";
 import { notifyCardId, notifyContent, notifyMarker } from "./notify-content.ts";
@@ -42,17 +41,6 @@ function source(events: BoardEvent[], seed: Partial<Record<string, Row>> = {}) {
       const c = cards[id];
       return c ? { id, title: c.title, status: c.status, repoPath: c.repoPath, runId: c.runId ?? null } : null;
     },
-    dependentsOf: (id: string) =>
-      Object.entries(cards)
-        .filter(([, c]) => c.dependsOn === id)
-        .map(([k, c]) => ({ id: k, title: c.title, status: c.status, repoPath: c.repoPath, runId: c.runId ?? null })),
-    runs: {} as Record<string, { launchedAt: number | null; finished: boolean }>,
-    getRun(id: string) {
-      return this.runs[id] ?? null;
-    },
-    runFinished(id: string) {
-      return this.runs[id]?.finished ?? false;
-    },
     openSessionFor: (id: string) => {
       const c = cards[id];
       return c?.session ? { id: c.session, handoffRequestedAt: c.handoff } : null;
@@ -61,7 +49,7 @@ function source(events: BoardEvent[], seed: Partial<Record<string, Row>> = {}) {
       Object.entries(cards)
         .filter(([, c]) => c.runId === runId)
         .map(([k, c]) => ({ id: k, title: c.title, status: c.status, repoPath: c.repoPath })),
-  } satisfies BoardNotifySource & { events: BoardEvent[]; cards: Record<string, Row>; runs: Record<string, { launchedAt: number | null; finished: boolean }> };
+  } satisfies BoardNotifySource & { events: BoardEvent[]; cards: Record<string, Row> };
 }
 
 interface Row {
@@ -70,8 +58,6 @@ interface Row {
   repoPath: string | null;
   session: string | null;
   handoff: number | null;
-  /** The card this one waits on — the successor half is what B4 notifies. */
-  dependsOn?: string;
   runId?: string;
 }
 
@@ -94,25 +80,18 @@ function sink() {
 }
 
 describe("tell", () => {
-  test("keeps the three facts, with what happened in the subtitle", () => {
-    expect(tell(event(1, "review.created", { verdict: "partial" }))).toEqual({
-      status: "done",
-      subtitle: "Copilot review: partial",
-    });
-    expect(tell(event(2, "card.cleanup_failed", { stage: "worktree", error: "has uncommitted changes" }))).toEqual({
+  test("keeps a refused cleanup and an expired hold, with what happened in the subtitle", () => {
+    expect(tell(event(1, "card.cleanup_failed", { stage: "worktree", error: "has uncommitted changes" }))).toEqual({
       status: "blocked",
       subtitle: "worktree kept: has uncommitted changes",
     });
-    expect(tell(event(3, "copilot.refine_failed", { instruction: "shorter" }))).toEqual({
-      status: "blocked",
-      subtitle: "Copilot refine failed — ask again",
-    });
+    expect(tell(event(2, "card.released", { why: "expired" }))?.status).toBe("done");
   });
 
-  test("B2 only for a verdict that asks something — a complete review asks nothing", () => {
-    expect(tell(event(1, "review.created", { verdict: "complete" }))).toBeNull();
-    expect(tell(event(2, "review.created", { verdict: " Complete " }))).toBeNull();
-    expect(tell(event(3, "review.created", { verdict: "drift" }))?.subtitle).toBe("Copilot review: drift");
+  test("a copilot review or a failed copilot request says nothing: the card and the stalled-copilot alert do", () => {
+    expect(tell(event(1, "review.created", { verdict: "partial" }))).toBeNull();
+    expect(tell(event(2, "review.created", { verdict: "drift" }))).toBeNull();
+    expect(tell(event(3, "copilot.refine_failed", { instruction: "shorter" }))).toBeNull();
   });
 
   test("drops everything else — the filter is the fact, not the trigger", () => {
@@ -122,15 +101,14 @@ describe("tell", () => {
   });
 
   test("survives a payload that isn't the shape it expects", () => {
-    expect(tell(event(1, "review.created", null))).toBeNull();
-    expect(tell(event(2, "card.cleanup_failed", { stage: 7 }))?.subtitle).toBe("cleanup kept");
+    expect(tell(event(1, "card.cleanup_failed", { stage: 7 }))?.subtitle).toBe("cleanup kept");
   });
 });
 
 describe("BoardNotifier", () => {
   test("a restart replays nothing: the cursor starts at the newest id", () => {
     const log = new NotifyLog(() => 0);
-    const db = source([event(1, "review.created", { verdict: "complete" })]);
+    const db = source([event(1, "card.cleanup_failed", { stage: "branch", error: "not merged" })]);
     new BoardNotifier(db, log).update();
     expect(log.recent()).toHaveLength(0);
   });
@@ -140,7 +118,7 @@ describe("BoardNotifier", () => {
     const db = source([event(1, "card.merged")]);
     const notifier = new BoardNotifier(db, log);
 
-    db.events.push(event(2, "review.created", { verdict: "drift" }), event(3, "card.merged"));
+    db.events.push(event(2, "card.cleanup_failed", { stage: "branch", error: "not merged" }), event(3, "card.merged"));
     notifier.update();
     notifier.update();
 
@@ -152,20 +130,9 @@ describe("BoardNotifier", () => {
     expect(entry?.cardId).toBe("c1");
     // …and the bell renders it through the same composition a pane alert goes through.
     expect(notifyContent({ ...entry!, status: entry!.status }, entry?.subtitle ?? null)).toEqual({
-      title: "Review · Ship the bell",
-      body: "collie-board · Copilot review: drift",
+      title: "Needs you · Ship the bell",
+      body: "collie-board · branch kept: not merged",
     });
-  });
-
-  test("a review on a lot's card tells nothing: the lead judges that card, not the operator", () => {
-    const log = new NotifyLog(() => 0);
-    const db = source([], { c1: { title: "In a lot", status: "review", repoPath: null, session: null, handoff: null, runId: "r1" } });
-    const alerts = sink();
-    const notifier = new BoardNotifier(db, log, alerts);
-    db.events.push(event(1, "review.created", { verdict: "partial" }));
-    notifier.update();
-    expect(log.recent()).toHaveLength(0);
-    expect(alerts.log).toEqual([]);
   });
 
   test("a fact it can't render still advances the cursor", () => {
@@ -174,7 +141,7 @@ describe("BoardNotifier", () => {
     const notifier = new BoardNotifier(db, log);
 
     // A card deleted since: nothing to say, and it must not be looked at again on the next tick.
-    db.events.push({ ...event(1, "review.created", { verdict: "complete" }), cardId: "gone" });
+    db.events.push({ ...event(1, "card.cleanup_failed", { stage: "branch", error: "not merged" }), cardId: "gone" });
     notifier.update();
     db.events.push(event(2, "card.cleanup_failed", { stage: "branch", error: "not merged" }));
     notifier.update();
@@ -200,23 +167,9 @@ describe("alarm", () => {
     });
   });
 
-  test("B12: a card that reached `review` with no pane behind it is `done`, so it reads `Review`", () => {
-    // `done` and not `stalled`: the marker is what the operator reads, and this card is one to READ,
-    // not one whose work stopped (§6.3, B12 — the exact complement of N4).
-    expect(alarm(event(1, "card.status", { to: "review", reason: "manual" }))).toEqual({
-      status: "done",
-      subtitle: "moved to review — no session finished it",
-    });
-  });
-
-  test("B12 stays quiet for a column the board DERIVED — test 3 of §6.1, do not say it twice", () => {
-    // The pane's own `done` transition already armed the `Review` alert N4 sends…
-    expect(alarm(event(1, "card.status", { to: "review", reason: paneReason("done") }))).toBeNull();
-    // …and a container following a child into `review` would be two alerts for one landing (§4.3).
-    expect(alarm(event(2, "card.status", { to: "review", reason: DERIVED_REASON }))).toBeNull();
-    // A reason we can't read at all falls the same way: silence beats a second buzz.
-    expect(alarm(event(3, "card.status", { to: "review" }))).toBeNull();
-    expect(alarm(event(4, "card.status", { to: "review", reason: 7 }))).toBeNull();
+  test("a card moved to `review` by hand raises nothing: the operator made the gesture", () => {
+    expect(alarm(event(1, "card.status", { to: "review", reason: "manual" }))).toBeNull();
+    expect(alarm(event(2, "card.status", { to: "review", reason: paneReason("done") }))).toBeNull();
   });
 
   test("drops every other column move, and everything the bell already tells", () => {
@@ -325,183 +278,37 @@ describe("BoardNotifier — the board's own alerts", () => {
     expect(new Set([...alerts.armed.values()].map((a) => a.status))).toEqual(new Set(["stalled"]));
   });
 
-  test("B12: a card put up for review by hand arms `Review`, and the tap goes to the card", () => {
-    const db = source([], { c1: { title: "Ship the bell", status: "review", repoPath: "/src/collie-board", session: null, handoff: null } });
-    const alerts = sink();
-    const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
-
-    db.events.push(event(1, "card.status", { to: "review", reason: "manual" }));
-    notifier.update();
-
-    const alert = alerts.armed.get("card:c1");
-    expect(alert).toBeDefined();
-    // The complement of N4 renders as N4 does — same marker, same destination, no pane in sight.
-    expect(alert?.paneId).toBeUndefined();
-    expect(notifyMarker(alert!)).toBe("Review");
-    expect(notifyCardId(alert!)).toBe("c1");
-    expect(notifyContent(alert!, alert!.subtitle ?? null)).toEqual({
-      title: "Review · Ship the bell",
-      body: "collie-board · moved to review — no session finished it",
-    });
-
-    // It holds while the card is still sitting there unread, and goes the moment it is filed.
-    notifier.update();
-    expect(alerts.log).toEqual(["arm card:c1"]);
-    db.cards.c1!.status = "done";
-    notifier.update();
-    expect(alerts.log).toEqual(["arm card:c1", "retract card:c1"]);
-  });
-
-  test("B12: a pane that finishes moves its card to `review` and the board stays out of it", () => {
-    // What `reconcile()` writes when a pane reports `done` — and what the sub-task's container then
-    // derives from it, in the same tick. The pane's own transition is already arming the `Review`
-    // alert through `onTransition`; neither of these may arm a second one (§6.1 test 3, §4.3).
-    const cards: Record<string, Row> = {
-      c1: { title: "Sub-task", status: "review", repoPath: null, session: "s1", handoff: null },
-      c2: { title: "Container", status: "review", repoPath: null, session: null, handoff: null },
-    };
-    const db = source([], cards);
-    const alerts = sink();
-    const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
-
-    db.events.push(
-      { ...event(1, "card.status", { to: "review", reason: paneReason("done") }), cardId: "c1" },
-      { ...event(2, "card.status", { to: "review", reason: DERIVED_REASON }), cardId: "c2" },
-    );
-    notifier.update();
-
-    expect(alerts.log).toEqual([]);
-  });
-
   test("without a coordinator it stays the bell-only tailer it shipped as", () => {
     const db = source([], { c1: { title: "Ship it", status: "orphaned", repoPath: null, session: null, handoff: null } });
     const log = new NotifyLog(() => 0);
     const notifier = new BoardNotifier(db, log);
 
-    db.events.push(orphan(1), event(2, "review.created", { verdict: "partial" }));
+    db.events.push(orphan(1), event(2, "card.cleanup_failed", { stage: "branch", error: "not merged" }));
     notifier.update();
 
     // The orphan produced nothing — an alarm with nowhere to go is not silently turned into a bell
     // entry, because a bell entry cannot be retracted and this fact needs to be.
     expect(log.recent()).toHaveLength(1);
-    expect(log.recent()[0]?.subtitle).toBe("Copilot review: partial");
+    expect(log.recent()[0]?.subtitle).toBe("branch kept: not merged");
   });
 });
 
-describe("unblocks", () => {
-  test("fires on the two column moves that lift a dependency gate, and nothing else", () => {
-    expect(unblocks(event(1, "card.status", { to: "done" }))).toBe(true);
-    expect(unblocks(event(2, "card.status", { to: "archived" }))).toBe(true);
-    for (const to of ["review", "working", "orphaned", "ready"]) {
-      expect(unblocks(event(3, "card.status", { to }))).toBe(false);
-    }
-    expect(unblocks(event(4, "card.status", null))).toBe(false);
-    expect(unblocks(event(5, "card.merged", { to: "done" }))).toBe(false);
-  });
-});
-
-describe("BoardNotifier — B4, the one that opens a door", () => {
-  /** A predecessor `c1` reaching done, with `c2` waiting on it in the column named. */
-  const waiting = (status: string) =>
-    source([], {
-      c1: { title: "Write the parser", status: "done", repoPath: "/src/collie-board", session: null, handoff: null },
-      c2: { title: "Wire the parser in", status, repoPath: "/src/collie-board", session: null, handoff: null, dependsOn: "c1" },
-    });
-  const finished = (id: number) => ({ ...event(id, "card.status", { to: "done" }), cardId: "c1" });
-
-  test("the alert is about the SUCCESSOR, wears `Ready`, and says what freed it", () => {
-    const db = waiting("ready");
+describe("BoardNotifier — the removed alerts", () => {
+  test("a finished predecessor, a manual review, a held reminder and a copilot verdict raise nothing anywhere", () => {
+    const db = source([], { c1: { title: "Done one", status: "done", repoPath: "/r", session: null, handoff: null } });
     const alerts = sink();
-    const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
-
-    db.events.push(finished(1));
-    notifier.update();
-
-    // Not the card the event names: nothing is owed about `c1`, it is finished.
-    expect([...alerts.armed.keys()]).toEqual(["card:c2"]);
-    const alert = alerts.armed.get("card:c2")!;
-    expect(notifyMarker(alert)).toBe("Ready");
-    expect(notifyCardId(alert)).toBe("c2");
-    expect(notifyContent(alert, alert.subtitle ?? null)).toEqual({
-      title: "Ready · Wire the parser in",
-      body: "collie-board · “Write the parser” is done — this one can start",
-    });
-  });
-
-  test("a successor in a launched lot is the lot's to start — nobody is told", () => {
-    const db = waiting("ready");
-    db.cards.c2!.runId = "r1";
-    db.runs.r1 = { launchedAt: 1, finished: false };
-    const alerts = sink();
-    const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
-    db.events.push(finished(1));
-    notifier.update();
-    expect(alerts.armed.size).toBe(0);
-    // A lot only planned, or already finished, starts nothing: the operator does.
-    db.runs.r1 = { launchedAt: null, finished: false };
-    db.events.push(finished(2));
-    notifier.update();
-    expect([...alerts.armed.keys()]).toEqual(["card:c2"]);
-  });
-
-  test("it notifies and STOPS THERE — the gate is still a gate", () => {
-    const db = waiting("ready");
-    const alerts = sink();
-    new BoardNotifier(db, new NotifyLog(() => 0), alerts).update();
-
-    db.events.push(finished(1));
-    // The successor has not moved a column and has no session: the operator starts it, or nobody does.
-    expect(db.cards.c2!.status).toBe("ready");
-    expect(db.cards.c2!.session).toBeNull();
-  });
-
-  test("a successor already under way is told nothing — no door opened for it", () => {
-    for (const status of ["working", "review", "done", "orphaned"]) {
-      const db = waiting(status);
-      const alerts = sink();
-      const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
-      db.events.push(finished(1));
-      notifier.update();
-      expect(alerts.log).toEqual([]);
-    }
-  });
-
-  test("a backlog card counts too — the gate was the only thing between it and a start", () => {
-    const db = waiting("backlog");
-    const alerts = sink();
-    const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
-    db.events.push(finished(1));
-    notifier.update();
-    expect(alerts.armed.has("card:c2")).toBe(true);
-  });
-
-  test("it retracts the moment the card is started", () => {
-    const db = waiting("ready");
-    const alerts = sink();
-    const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
-
-    db.events.push(finished(1));
-    notifier.update();
-    // Untouched on the next tick: the offer stands until somebody takes it.
-    notifier.update();
-    expect(alerts.log).toEqual(["arm card:c2"]);
-
-    db.cards.c2!.status = "working";
-    db.cards.c2!.session = "s1";
-    notifier.update();
-    expect(alerts.log).toEqual(["arm card:c2", "retract card:c2"]);
-  });
-
-  test("a done card nobody was waiting on costs one query and says nothing", () => {
-    const db = source([], {
-      c1: { title: "Solo", status: "done", repoPath: null, session: null, handoff: null },
-    });
-    const alerts = sink();
-    const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
-    db.events.push(finished(1));
+    const log = new NotifyLog(() => 0);
+    const notifier = new BoardNotifier(db, log, alerts);
+    db.events.push(
+      event(1, "card.status", { to: "done" }),
+      event(2, "card.status", { to: "review", reason: "manual" }),
+      event(3, "card.held_reminder", { lastTouch: 1 }),
+      event(4, "review.created", { verdict: "drift" }),
+      event(5, "copilot.refine_failed", {}),
+    );
     notifier.update();
     expect(alerts.log).toEqual([]);
-    expect(new NotifyLog(() => 0).recent()).toHaveLength(0);
+    expect(log.recent()).toEqual([]);
   });
 });
 
@@ -573,7 +380,7 @@ describe("BoardNotifier — an agent's note (POST /api/board/notify, ADR 0019)",
       bridge: "connected",
     }) as unknown as EngineSnapshot;
   const note = (id: number, cardId: string | null, message = "Tests pass, starting the migration") => ({
-    ...event(id, "agent.notify", { paneId: "p1", sessionId: null, message }),
+    ...event(id, "agent.notify", { paneId: "p1", sessionId: null, message, kind: "question" }),
     cardId,
   });
 
@@ -609,16 +416,33 @@ describe("BoardNotifier — an agent's note (POST /api/board/notify, ADR 0019)",
     expect(alerts.log).toEqual(["arm note:p1", "retract note:p1"]);
   });
 
-  test("the agent picks the marker; a note asks nothing by default", () => {
+  test("the agent picks the marker", () => {
     const db = source([], {});
     const alerts = sink();
     const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
     db.events.push(note(1, null));
     notifier.update(pane("working"));
-    expect(notifyMarker(alerts.armed.get("note:p1")!)).toBe("Note");
-    db.events.push({ ...note(2, null), payload: { paneId: "p1", message: "Which DB?", kind: "question" } });
-    notifier.update(pane("working"));
     expect(notifyMarker(alerts.armed.get("note:p1")!)).toBe("Needs you");
+    db.events.push({ ...note(2, null), payload: { paneId: "p1", message: "Shipped", kind: "done" } });
+    notifier.update(pane("working"));
+    expect(notifyMarker(alerts.armed.get("note:p1")!)).toBe("Done");
+  });
+
+  test("a plain note asks nothing: bell only, nothing rings, even persistent", () => {
+    const db = source([], {});
+    const alerts = sink();
+    const log = new NotifyLog(() => 0);
+    const notifier = new BoardNotifier(db, log, alerts);
+    db.events.push(
+      { ...note(1, null), payload: { paneId: "p1", message: "Starting the migration", kind: "note" } },
+      { ...note(2, null), payload: { paneId: "p1", message: "Halfway", persistent: true } },
+    );
+    notifier.update(pane("working"));
+    expect(alerts.log).toEqual([]);
+    expect(log.recent().map((e) => [e.status, e.subtitle, e.cwd, e.pushed]).sort()).toEqual([
+      ["note", "Halfway", "/src/app", false],
+      ["note", "Starting the migration", "/src/app", false],
+    ]);
   });
 
   test("a persistent note outlives the timeout and a status change, and retracts once read in the bell", () => {
@@ -627,7 +451,7 @@ describe("BoardNotifier — an agent's note (POST /api/board/notify, ADR 0019)",
     const alerts = sink();
     const db = source([], {});
     const notifier = new BoardNotifier(db, log, alerts, () => now);
-    db.events.push({ ...note(1, null), payload: { paneId: "p1", message: "Deployed: check it", persistent: true } });
+    db.events.push({ ...note(1, null), payload: { paneId: "p1", message: "Deployed: check it", kind: "done", persistent: true } });
     notifier.update(pane("working"));
     // What the coordinator's onFire writes, 30 s later.
     now = 30_000;

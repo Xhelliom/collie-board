@@ -5,9 +5,7 @@ import type { NotifiableStatus } from "./notifications.ts";
 import type { AgentStatus } from "./types.ts";
 
 // Which agent lifecycle events are worth a push. A companion to Snooze (the do-not-disturb deadline):
-// where Snooze mutes everything for a while, this decides which *kinds* of alert ever fire. By default
-// only "agent needs your input" (blocked) pushes; a "done" push is off — most people don't want a buzz
-// for every completed task. Bridge-wide (not per-device), like Snooze, because a push fans out to
+// where Snooze mutes everything for a while, this decides which *kinds* of alert ever fire. Bridge-wide (not per-device), like Snooze, because a push fans out to
 // every subscribed device. Persisted to the state dir so a preference survives the `systemctl restart`
 // that backend changes require. Missing file / missing keys fall back to defaults.
 
@@ -15,10 +13,8 @@ import type { AgentStatus } from "./types.ts";
 export interface NotifyPrefs {
   /** Push when an agent becomes blocked (waiting on your input). Default on. */
   blocked: boolean;
-  /** Push when an agent finishes its task — and, since B12, when a card lands in `review` with no
-   *  pane behind it at all (board-notify.ts). Both read `Review · <card>` and both tap through to
-   *  the card, so both hang off one switch: the question is "do I want to be told there is
-   *  something to read", not which code path noticed. Default off. */
+  /** Push when an agent finishes its task (once per card) or a run finishes. Default on; a saved
+   *  `false` is kept. */
   done: boolean;
   /** Push when a newer Collie release is available. Default on — the off-switch for update alerts,
    *  which otherwise bypass snooze (an update isn't quiet-hours material). Not an agent status, so it
@@ -36,14 +32,8 @@ export interface NotifyPrefs {
    *  ONE boolean for the whole family, not one per event — otherwise this screen becomes the
    *  recensement of NOTIFY_AUDIT.md §6.3. */
   board: boolean;
-  /** Push when a finished predecessor leaves a card free to START (bridge/board-notify.ts).
-   *  **Default off**, like `done` and for the same reason turned around: this is the one fact of
-   *  the set that opens a possibility instead of reporting a problem, so nothing is late because
-   *  the push never came. Its own switch and not `board`'s, because it is its own marker —
-   *  `Ready`, never `Needs you` (NOTIFY_AUDIT.md §6.3, note de priorité sur B4). */
-  ready: boolean;
   /** « Lots : laisser l'orchestrateur notifier ». While a launched lot runs and its repo's
-   *  orchestrator lives, the alerts of the lot's cards stay in the bell and the push is the
+   *  orchestrator lives, the lot's cards stay silent (the bell keeps one entry per lot) and the push is the
    *  orchestrator's (bridge/lot-push.ts, ADR 0040). Default on. Not an event kind: it never flows
    *  through {@link NotifyPrefsStore.isNotifiable}, it only decides who speaks. */
   lots: boolean;
@@ -51,11 +41,10 @@ export interface NotifyPrefs {
 
 export const DEFAULT_NOTIFY_PREFS: NotifyPrefs = {
   blocked: true,
-  done: false,
+  done: true,
   updates: true,
   copilotSubtitle: false,
   board: true,
-  ready: false,
   lots: true,
 };
 
@@ -72,7 +61,6 @@ export function coerceNotifyPrefs(raw: unknown): NotifyPrefs {
     copilotSubtitle:
       typeof o.copilotSubtitle === "boolean" ? o.copilotSubtitle : DEFAULT_NOTIFY_PREFS.copilotSubtitle,
     board: typeof o.board === "boolean" ? o.board : DEFAULT_NOTIFY_PREFS.board,
-    ready: typeof o.ready === "boolean" ? o.ready : DEFAULT_NOTIFY_PREFS.ready,
     lots: typeof o.lots === "boolean" ? o.lots : DEFAULT_NOTIFY_PREFS.lots,
   };
 }
@@ -106,7 +94,6 @@ export class NotifyPrefsStore {
     if (status === "blocked") return this.prefs.blocked;
     if (status === "done") return this.prefs.done;
     if (status === "stalled") return this.prefs.board;
-    if (status === "ready") return this.prefs.ready;
     // ponytail: no switch of its own — an agent asked for it by name; snooze still silences it.
     if (status === "note") return true;
     return false;

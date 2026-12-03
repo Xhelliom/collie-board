@@ -64,6 +64,7 @@ export const goal = defineMessages({
   "goal.entry.half": { en: "Checkpoint — half the budget", fr: "Point d'étape — moitié du budget" },
   "goal.entry.spent": { en: "Checkpoint — budget spent", fr: "Point d'étape — budget atteint" },
   "goal.entry.claimed": { en: "Checkpoint — claimed reached", fr: "Point d'étape — déclaré atteint" },
+  "goal.entry.paused": { en: "Checkpoint — paused", fr: "Point d'étape — en pause" },
   "goal.entry.decision": { en: "Checkpoint — decision asked", fr: "Point d'étape — décision demandée" },
   "goal.status.queued": { en: "next", fr: "suivant" },
   "goal.next": { en: "Next objective", fr: "Objectif suivant" },

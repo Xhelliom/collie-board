@@ -41,7 +41,7 @@ describe("coerceNotifyPrefs", () => {
 });
 
 describe("NotifyPrefsStore", () => {
-  test("defaults to blocked-on / done-off when nothing is saved", async () => {
+  test("defaults to blocked-on / done-on when nothing is saved", async () => {
     const store = new NotifyPrefsStore(await tempCfg());
     await store.load();
     expect(store.current()).toEqual(DEFAULT_NOTIFY_PREFS);
@@ -51,28 +51,29 @@ describe("NotifyPrefsStore", () => {
     const store = new NotifyPrefsStore(await tempCfg());
     await store.load();
     expect(store.isNotifiable("blocked")).toBe(true);
-    expect(store.isNotifiable("done")).toBe(false);
+    expect(store.isNotifiable("done")).toBe(true);
     expect(store.isNotifiable("working")).toBe(false);
     expect(store.isNotifiable("idle")).toBe(false);
-    // The board's own two: `stalled` ships on, `ready` ships OFF — it opens a door rather than
-    // asking for something, so it is the one push nobody misses (NOTIFY_AUDIT.md §6.3, B4).
     expect(store.isNotifiable("stalled")).toBe(true);
-    expect(store.isNotifiable("ready")).toBe(false);
-    await store.set({ done: true, ready: true });
-    expect(store.isNotifiable("done")).toBe(true);
-    expect(store.isNotifiable("ready")).toBe(true);
+    await store.set({ done: false });
+    expect(store.isNotifiable("done")).toBe(false);
+  });
+
+  test("done never set takes the new default; an explicit off is kept", () => {
+    expect(coerceNotifyPrefs({ blocked: true }).done).toBe(true);
+    expect(coerceNotifyPrefs({ done: false }).done).toBe(false);
   });
 
   test("set merges a partial patch, persists, and returns the updated prefs", async () => {
     const cfg = await tempCfg();
     const store = new NotifyPrefsStore(cfg);
     const updated = await store.set({ done: true, updates: false, copilotSubtitle: true });
-    expect(updated).toEqual({ blocked: true, done: true, updates: false, copilotSubtitle: true, board: true, ready: false, lots: true });
+    expect(updated).toEqual({ blocked: true, done: true, updates: false, copilotSubtitle: true, board: true, lots: true });
 
     // Round-trips through disk: a fresh store reloads the same values (survives a restart).
     const reloaded = new NotifyPrefsStore(cfg);
     await reloaded.load();
-    expect(reloaded.current()).toEqual({ blocked: true, done: true, updates: false, copilotSubtitle: true, board: true, ready: false, lots: true });
+    expect(reloaded.current()).toEqual({ blocked: true, done: true, updates: false, copilotSubtitle: true, board: true, lots: true });
   });
 
   test("current() returns a copy — callers can't mutate the store's state", async () => {
