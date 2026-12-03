@@ -352,7 +352,7 @@ Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est 
 
 ### Lot — Notifications · moins (launched)
 
-- **Notifications : supprimer les alertes sans geste et les doublons** — working
+- **Notifications : supprimer les alertes sans geste et les doublons** — done
   - after: Notifications : taire « Terminaux perdus »
 
   Décisions de l'opérateur (03/12) sur docs/dev/notifications-refonte-2026-12.md §7 : D1 le board écrit la fin de lot, l'orchestrateur ne pousse plus que ses questions ; D2 sonner seulement si une carte est bloquée, sinon UN point quand plus aucun lot ne tourne sur le dépôt ; D3 les notes kind:note des agents vont en cloche, sans sonnerie ; D4 une alerte qui ne demande rien est chassée de l'emplacement par la suivante ; D5 la cloche garde une entrée par lot, pas par carte ; D6 la langue des notifications suit la langue réglée dans l'app (fr/en, i18n existant), pas de français en dur ; D7 le réglage « done » reste, et devient ACTIVÉ par défaut (nouvelle installation et préférence jamais posée ; un « off » explicite est respecté).
@@ -361,11 +361,11 @@ Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est 
   Carte 2 du §6 (lot « moins »). Retirer B4, B12, H1, L1, L5 ; fondre L6 dans G1 ; un seul « agent fini » par carte ; rien en cloche pour les cartes d'un lot en cours (D5) ; notes kind:note en cloche seule (D3) ; D7 : « done » activé par défaut. Fichiers : bridge/board-notify.ts, bridge/notifications.ts, bridge/orchestrator-nudge.ts, bridge/lot-push.ts, bridge/notify-prefs.ts, web/src/components/notify-prefs-control.tsx. Mettre à jour NOTIFY_AUDIT.md/ADR concernés si une règle change.
   Fragment changes/.
 
-  - [ ] Les alertes B4, B12, H1, L1, L5 n'existent plus ; L6 est dans G1
-  - [ ] Un seul « agent fini » par carte, rien en cloche par carte pendant un lot
-  - [ ] Les notes simples d'agent ne sonnent plus
-  - [ ] « done » activé par défaut
-  - [ ] Tests verts
+  - [x] Les alertes B4, B12, H1, L1, L5 n'existent plus ; L6 est dans G1
+  - [x] Un seul « agent fini » par carte, rien en cloche par carte pendant un lot
+  - [x] Les notes simples d'agent ne sonnent plus
+  - [x] « done » activé par défaut
+  - [x] Tests verts
 - **Notifications : taire « Terminaux perdus »** — done
 
   Décisions de l'opérateur (03/12) sur docs/dev/notifications-refonte-2026-12.md §7 : D1 le board écrit la fin de lot, l'orchestrateur ne pousse plus que ses questions ; D2 sonner seulement si une carte est bloquée, sinon UN point quand plus aucun lot ne tourne sur le dépôt ; D3 les notes kind:note des agents vont en cloche, sans sonnerie ; D4 une alerte qui ne demande rien est chassée de l'emplacement par la suivante ; D5 la cloche garde une entrée par lot, pas par carte ; D6 la langue des notifications suit la langue réglée dans l'app (fr/en, i18n existant), pas de français en dur ; D7 le réglage « done » reste, et devient ACTIVÉ par défaut (nouvelle installation et préférence jamais posée ; un « off » explicite est respecté).
