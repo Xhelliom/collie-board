@@ -2,3 +2,5 @@
 {"v":1,"hlc":"1796284404218.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"phase_id":"8dc617d3-0795-417f-87a6-4da1f320df59"}}
 {"v":1,"hlc":"1796284404218.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"template_id":"0971bbc3-7bd3-4786-9c53-ba347970f9d4"}}
 {"v":1,"hlc":"1796284404218.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Notifications : taire « Terminaux perdus »","status":"backlog"},"ts":1796284403997}}
+{"v":1,"hlc":"1796284428216.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"555e0126-a76a-410f-b9a9-1dc549d1cc6d"}}
+{"v":1,"hlc":"1796284428205.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
