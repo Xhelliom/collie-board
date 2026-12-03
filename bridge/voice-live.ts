@@ -47,13 +47,17 @@ const pendingQuestion = (who: string) => `${who} n'a pas encore répondu, je rac
 const ASKED_MS = 60_000;
 /** Calls' targets whose operator asked to hang up and owes a yes. The bridge keeps this itself: the voice rewords what it is told, and transcripts are cut and late. */
 const asked = new Map<string, { at: number; pending: boolean }>();
-const YES = /\b(oui|ouais|ouaip|yes|ok|okay|d accord|vas y|c est bon|bien sur|je veux bien|raccroche[rz]?|a plus)\b/g;
-const FILLER = /\b(euh|heu|uh|hum|bah|ben|alors|allez|merci|salut|stp|tu peux)\b/g;
+const YES = /\b(oui|ouais|ouaip|yes|ok|okay|d accord|vas y|c est bon|bien sur|je veux bien|raccroche[rz]?|a plus( tard)?)\b/g;
+const FILLER = /\b(euh|heu|uh|hum|bah|ben|alors|allez|merci|salut|stp|s il (te|vous) plait|au revoir|bonne (journee|soiree|nuit)|tu peux)\b/g;
 
-/** Nothing but a yes: one other word — « non », « attends », « pas » — and the call goes on. */
-function isYes(said: string): boolean {
+/** One step of a hang-up, for journalctl: never the operator's words. */
+const logHangup = (key: string, step: string) => console.log(`[voice] raccrocher (${basename(key)}) : ${step}`);
+
+/** Nothing but a yes: one other word — « non », « attends », « pas » — and it is a no. "": nothing said yet. */
+function answerIn(said: string): "yes" | "no" | "" {
   const rest = said.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z]+/g, " ").replace(YES, "|");
-  return rest.includes("|") && !rest.replace(FILLER, "").replace(/[| ]/g, "");
+  if (rest.replace(FILLER, "").replace(/[| ]/g, "")) return "no";
+  return rest.includes("|") ? "yes" : "";
 }
 
 const NUDGE = /\b(et alors|alors|toujours (pas|rien|la)|rien|allo|t(u)? (es|as) (la|plante)|tu m entends|des nouvelles|ca (donne quoi|en est ou|avance)|quoi de neuf|c est long)\b/g;
@@ -69,7 +73,7 @@ function isNudge(said: string): boolean {
 /** Never hang up unasked: a yes counts only to an open question — the pending one while an answer is due. */
 function agreed(key: string, said: string): boolean {
   const q = asked.get(key);
-  return !!q && Date.now() - q.at <= ASKED_MS && (q.pending || !waiting.has(key)) && isYes(said);
+  return !!q && Date.now() - q.at <= ASKED_MS && (q.pending || !waiting.has(key)) && answerIn(said) === "yes";
 }
 
 /** `agent`: how the voice names the agent it speaks for; without it, the repo's orchestrator. */
@@ -279,10 +283,34 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     const text = str(b.text);
     if (!text) return ctx.text("text required", 400);
     const operator = !req.headers.get(PANE_HEADER)?.trim();
-    if (operator && agreed(to.key, text)) return (asked.delete(to.key), ctx.json({ hangup: true }));
+    const question = (pending: boolean) => {
+      asked.set(to.key, { at: Date.now(), pending });
+      logHangup(to.key, pending ? "question posée (réponse attendue)" : "question posée");
+      return { confirm: true, waiting: pending, say: pending ? pendingQuestion(to.agent ? "L'agent" : "L'orchestrateur") : QUESTION };
+    };
+    // `ending`: words the voice did not delegate and that sound like a goodbye. It asks the question or does
+    // nothing; read before any yes, « raccroche » being one.
+    if (b.ending) {
+      if (!operator) return ctx.json({});
+      logHangup(to.key, "demande vue, sans délégation");
+      const { key } = await openAiSpeech(ctx);
+      const end = key ? await voiceNotes({ key, stateDir: ctx.cfg.stateDir, project: basename(repo), text, talk: str(b.talk), endOnly: true }) : null;
+      if (end?.hangup) return ctx.json({ ...question(waiting.has(to.key)), ask: end.ask });
+      logHangup(to.key, "écartée, pas une fin d'appel");
+      return ctx.json({});
+    }
+    // `answer`: what was said after the question; `text` may hold older words the voice never delegated.
+    const answer = typeof b.answer === "string" ? str(b.answer) : text;
+    if (operator && agreed(to.key, answer)) {
+      asked.delete(to.key);
+      logHangup(to.key, "oui reçu");
+      return ctx.json({ hangup: true });
+    }
     // `confirm`: the phone's own check for a yes the voice did not delegate — it hangs up or does nothing.
+    const stillOpen = b.confirm && (!operator || !answerIn(answer));
+    // Anything else the operator said closes the question.
+    if (!stillOpen && asked.delete(to.key)) logHangup(to.key, "refus, ou réponse qui n'est pas un oui");
     if (b.confirm) return ctx.json({});
-    asked.delete(to.key); // anything else the operator said closes the question
     if (waiting.has(to.key) && isNudge(text)) return ctx.json({ ok: true, waiting: true, say: STILL_WAITING });
     // What concerns the voice itself (personality, memory) stops here; an agent's pane never gets to write it.
     const { key } = await openAiSpeech(ctx);
@@ -290,9 +318,8 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     // Asked once the agent has what it must hear: hanging up never drops a request, it only warns that its answer is due.
     const done = () => {
       if (notes?.hangup) {
-        const pending = waiting.has(to.key);
-        asked.set(to.key, { at: Date.now(), pending });
-        return ctx.json({ ok: true, confirm: true, waiting: waiting.has(to.key), say: pending ? pendingQuestion(to.agent ? "L'agent" : "L'orchestrateur") : QUESTION });
+        logHangup(to.key, "demande vue, déléguée");
+        return ctx.json({ ok: true, ...question(waiting.has(to.key)) });
       }
       return ctx.json({ ok: true, waiting: waiting.has(to.key), ...(notes && (notes.say || notes.thinking) ? { say: notes.say, thinking: notes.thinking } : {}) });
     };

@@ -123,8 +123,11 @@ interface Message {
 const ROUNDS = 3;
 const TIMEOUT_MS = 10_000;
 
+/** `endOnly`: judges whether the operator wants the call over, and nothing else — no note can be read or written. */
+const END_TOOLS = TOOLS.filter((t) => ["ask_agent", "hang_up"].includes(t.function.name));
+
 /** Files what a delegation says about the voice itself. `ask`: the agent still has to hear it — also whenever this fails. `hangup`: the operator wants the call over. */
-export async function voiceNotes({ key, stateDir, project, text, talk }: { key: string; stateDir: string; project: string; text: string; talk: string }): Promise<{ ask: boolean; say: string; thinking: string; hangup: boolean }> {
+export async function voiceNotes({ key, stateDir, project, text, talk, endOnly }: { key: string; stateDir: string; project: string; text: string; talk: string; endOnly?: boolean }): Promise<{ ask: boolean; say: string; thinking: string; hangup: boolean }> {
   const self = await loadVoiceSelf(stateDir);
   const own = drawerOf(self, project);
   const read = new Set(own && [own.name]);
@@ -154,6 +157,7 @@ export async function voiceNotes({ key, stateDir, project, text, talk }: { key: 
     // What the voice keeps is cleaned here, whatever the model was told.
     const clean = (v: unknown) => (typeof v === "string" ? cleanForSpeech(redactText(v)) : undefined);
     if (name === "ask_agent") return (ask = true), "Transmis.";
+    if (endOnly && name !== "hang_up") return "Outil inconnu.";
     touched = true;
     if (name === "hang_up") return (hangup = true), "Vu.";
     if (name === "set_personality") {
@@ -185,10 +189,11 @@ export async function voiceNotes({ key, stateDir, project, text, talk }: { key: 
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ model: summaryModel(), messages, tools: TOOLS }),
+      body: JSON.stringify({ model: summaryModel(), messages, tools: endOnly ? END_TOOLS : TOOLS }),
       signal,
     }).catch(() => null);
     const message = res?.ok ? ((await res.json().catch(() => null)) as { choices?: { message?: Message }[] } | null)?.choices?.[0]?.message : undefined;
+    if (!message) console.warn(`[voice] notes : le modèle n'a pas répondu${res ? ` (${res.status})` : ""}`);
     const calls = message?.tool_calls ?? [];
     if (!calls.length) {
       if (touched && !refused) answer = message?.content?.trim() ?? "";

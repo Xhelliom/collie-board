@@ -171,3 +171,114 @@ describe("pendant que l'agent cherche", () => {
     vi.useRealTimers();
   });
 });
+
+describe("une fin d'appel que la voix ne délègue pas", () => {
+  type Ask = { text: string; ending?: boolean; confirm?: boolean; answer?: string };
+  /** A live call against a bridge that asks on `ending` when `wants`, and hangs up on a yes. */
+  async function open(wants = true) {
+    const asks: Ask[] = [];
+    const sent: { type: string; content?: string; delegation_id?: string | null }[] = [];
+    let dc: { onmessage?: (e: { data: string }) => void } = {};
+    vi.stubGlobal("Audio", class {});
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => ({ getTracks: () => [{ enabled: true, stop: () => {} }] }) } });
+    vi.stubGlobal(
+      "RTCPeerConnection",
+      class {
+        addTrack() {}
+        createDataChannel = () => (dc = { readyState: "open", send: (s: string) => void sent.push(JSON.parse(s)) } as typeof dc);
+        createOffer = async () => ({ sdp: "o" });
+        setLocalDescription = async () => {};
+        setRemoteDescription = async () => {};
+        close() {}
+      },
+    );
+    server.use(
+      http.post("*/api/voice/session", () => HttpResponse.json({ sdp: "a", call: "c" })),
+      http.get("*/api/voice/replies", () => HttpResponse.json({ cursor: 0, replies: [] })),
+      http.post("*/api/voice/ask", async ({ request }) => {
+        const b = (await request.json()) as Ask;
+        asks.push(b);
+        if (b.ending) return HttpResponse.json(wants ? { say: "Je raccroche ?", confirm: true } : {});
+        return HttpResponse.json(/^oui\.?$/i.test((b.answer ?? b.text).trim()) ? { hangup: true } : {});
+      }),
+      http.post("*/api/voice/hangup", () => HttpResponse.json({})),
+    );
+    const onEnd = vi.fn();
+    const call = await startLiveCall({ repo: "/g/app" }, { onLine: () => {}, onLive: () => {}, onStandby: () => {}, onThinking: () => {}, onEnd });
+    const event = (type: string, more: object = {}) => dc.onmessage!({ data: JSON.stringify({ type, ...more }) });
+    return {
+      asks,
+      sent,
+      onEnd,
+      call,
+      you: (delta: string) => event("session.input_transcript.delta", { delta }),
+      voice: (delta: string) => event("session.output_transcript.delta", { delta }),
+      delegate: () => event("session.delegation.created", { delegation: { id: "d" } }),
+      asked: () => vi.waitFor(() => expect(sent.filter((e) => e.content === "Je raccroche ?")).toHaveLength(1), { timeout: 4000 }),
+    };
+  }
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it("« raccroche », aucune délégation, question, « oui » : l'appel se ferme", async () => {
+    const c = await open();
+    c.you("Raccroche.");
+    await c.asked();
+    expect(c.sent[0]!.delegation_id).toBeNull();
+    c.voice("Je raccroche ?");
+    c.you(" Oui.");
+    await vi.waitFor(() => expect(c.onEnd).toHaveBeenCalledExactlyOnceWith(undefined, undefined), { timeout: 5000 });
+    expect(c.asks.map((a) => [a.text, !!a.ending, !!a.confirm])).toEqual([
+      ["Raccroche.", true, false],
+      ["Oui.", false, true],
+    ]);
+  }, 12_000);
+
+  it("un « oui » délégué n'est jugé que sur les mots dits après la question", async () => {
+    const c = await open();
+    c.you("Il fait beau. Tu peux raccrocher s'il te plaît");
+    await c.asked();
+    c.you(" merci");
+    c.voice("Je raccroche ?");
+    c.you(" Oui.");
+    c.delegate();
+    await vi.waitFor(() => expect(c.onEnd).toHaveBeenCalledOnce(), { timeout: 5000 });
+    expect(c.asks.at(-1)).toMatchObject({ answer: " Oui." });
+  }, 12_000);
+
+  it("un « non » laisse l'appel ouvert, et « raccroche » redemande ensuite", async () => {
+    const c = await open();
+    c.you("Raccroche.");
+    await c.asked();
+    c.voice("Je raccroche ?");
+    c.you(" Non.");
+    await vi.waitFor(() => expect(c.asks).toHaveLength(2), { timeout: 4000 });
+    await pause(50);
+    expect(c.onEnd).not.toHaveBeenCalled();
+    c.you(" Bon, raccroche.");
+    await vi.waitFor(() => expect(c.sent.filter((e) => e.content === "Je raccroche ?")).toHaveLength(2), { timeout: 4000 });
+    expect(c.onEnd).not.toHaveBeenCalled();
+    c.call.hangUp();
+  }, 12_000);
+
+  it("« il a raccroché hier » ne pose aucune question, une phrase ordinaire n'est pas envoyée", async () => {
+    const c = await open(false);
+    c.you("Il a raccroché hier.");
+    await vi.waitFor(() => expect(c.asks).toHaveLength(1), { timeout: 4000 });
+    c.you(" Il fait beau.");
+    await pause(1800);
+    expect(c.asks).toHaveLength(1);
+    expect(c.sent).toEqual([]);
+    expect(c.onEnd).not.toHaveBeenCalled();
+    c.call.hangUp();
+  }, 12_000);
+
+  it("laisse la main à une délégation arrivée entre-temps", async () => {
+    const c = await open();
+    c.you("Raccroche.");
+    c.delegate();
+    await pause(2500);
+    expect(c.asks).toHaveLength(1);
+    expect(c.asks[0]).toMatchObject({ text: "Raccroche.", answer: "" });
+    c.call.hangUp();
+  }, 12_000);
+});
