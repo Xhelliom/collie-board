@@ -227,4 +227,49 @@ describe("hanging up by voice", () => {
     model([["hang_up", {}], ["ask_agent", {}]]);
     expect(await ask("lance le lot et raccroche")).toMatchObject({ say: pending });
   });
+
+  for (const said of ["oui au revoir", "oui, s'il te plaît", "Oui merci, bonne journée !"])
+    it(`takes « ${said} » for a yes too`, async () => {
+      await raccroche();
+      expect(await then(said)).toMatchObject({ hangup: true });
+    });
+
+  it("judges only what was said after the question, whatever else was not delegated", async () => {
+    await raccroche();
+    expect(await then("tu pourrais couper maintenant oui", "", { answer: "oui" })).toMatchObject({ hangup: true });
+    await raccroche();
+    // The request itself, delegated late: « raccroche » answers nothing.
+    expect((await then("raccroche", "", { answer: "" })).hangup).toBeUndefined();
+  });
+
+  it("asks on words the voice never delegated, logs each step without them, and types and notes nothing", async () => {
+    const lines: string[] = [];
+    const log = console.log;
+    console.log = (...a: unknown[]) => void lines.push(a.join(" "));
+    try {
+      model([["hang_up", {}], ["write_memory", { text: "secret" }]]);
+      expect(await ask("bon raccroche banane", "", { ending: true })).toMatchObject({ say: "Je raccroche ?", confirm: true });
+      // Again before any answer: the request is never its own yes.
+      model([["hang_up", {}]]);
+      expect((await ask("raccroche", "", { ending: true })).hangup).toBeUndefined();
+      expect(await ask("oui", "", { confirm: true })).toEqual({ hangup: true });
+      await raccroche();
+      expect(await ask("non banane", "", { confirm: true })).toEqual({});
+      expect(await ask("oui", "", { confirm: true })).toEqual({});
+    } finally {
+      console.log = log;
+    }
+    const all = lines.join("\n");
+    for (const step of ["demande vue", "question posée", "oui reçu", "refus"]) expect(all).toContain(step);
+    expect(all).not.toContain("banane");
+    expect(typed).toEqual([]);
+    expect((await loadVoiceSelf(state)).memory).toBe("");
+  });
+
+  it("does nothing of « il a raccroché hier »", async () => {
+    model([["ask_agent", {}]]);
+    expect(await ask("il a raccroché hier", "", { ending: true })).toEqual({});
+    expect(await ask("oui", "", { confirm: true })).toEqual({});
+    expect(typed).toEqual([]);
+  });
 });

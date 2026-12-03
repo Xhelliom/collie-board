@@ -33,8 +33,12 @@ interface Handlers {
 // shortcut: the delegation event may land before the last words of the request are transcribed; wait a
 // beat before reading them. A turn-complete marker in GPT-Live would replace this.
 const SETTLE_MS = 700;
-/** Silence after which the answer to « Je raccroche ? » is read as whole. */
+/** Silence after which what the operator said is read as whole. */
 const ANSWER_MS = 1500;
+/** Worth asking the bridge whether the operator wants the call over; it judges the intention, not the word. */
+const GOODBYE = /raccroch|\bappel\b|au revoir|[àa] (plus|bientôt|demain)\b|bonne (journée|soirée|nuit)|je te laisse|\b(ciao|tchao|bye)\b/i;
+/** A yes said before the question's own transcript came. */
+const EARLY_YES = /\b(oui|ouais)\b/i;
 const GOODBYE_MS = 1500;
 /** While an answer is owed, the voice says so: once early, then rarely. */
 const FIRST_WAIT_MS = 8_000;
@@ -65,12 +69,14 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
   let stopPull = () => {};
   // The bridge asked « Je raccroche ? »: the operator's words once the voice has spoken, in case it never delegates the yes.
   let confirm: { spoken: boolean; words: string } | null = null;
-  let confirmTimer: ReturnType<typeof setTimeout> | undefined;
+  let turn = ""; // what the operator said since the last silence or delegation
+  let turnTimer: ReturnType<typeof setTimeout> | undefined;
+  let delegations = 0;
   let leaving = false;
   let call = ""; // the bridge's handle on this session
   const replies = (after?: number) => `/api/voice/replies?${new URLSearchParams(to)}&call=${encodeURIComponent(call)}${after === undefined ? "" : `&after=${after}`}`;
-  const send = (type: string, content: string) => {
-    if (dc.readyState === "open") dc.send(JSON.stringify({ type, event_id: crypto.randomUUID(), delegation_id: delegation, content }));
+  const send = (type: string, content: string, about = delegation) => {
+    if (dc.readyState === "open") dc.send(JSON.stringify({ type, event_id: crypto.randomUUID(), delegation_id: about, content }));
   };
   const tell = ({ say, thinking }: { say?: string; thinking?: string }) => {
     // One append holds 500 tokens; a full memory drawer is more.
@@ -110,7 +116,7 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
   const hangUp = (error?: string, notice?: string) => {
     if (ended) return;
     ended = true;
-    clearTimeout(confirmTimer);
+    clearTimeout(turnTimer);
     think(false);
     stopPull();
     try {
@@ -124,23 +130,51 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
     h.onEnd(error, notice);
   };
 
-  const ask = (body: { text: string; confirm?: boolean }) =>
-    apiRequest<{ say?: string; thinking?: string; hangup?: boolean; confirm?: boolean; waiting?: boolean }>("/api/voice/ask", { method: "POST", body: JSON.stringify({ ...to, ...body, talk }) }, 25_000);
+  const ask = (body: { text: string; confirm?: boolean; ending?: boolean; answer?: string }) =>
+    apiRequest<{ say?: string; thinking?: string; hangup?: boolean; confirm?: boolean; waiting?: boolean; ask?: boolean }>("/api/voice/ask", { method: "POST", body: JSON.stringify({ ...to, ...body, talk }) }, 25_000);
   /** Hang-up accepted: leave the voice time for its goodbye, then end like the cross does. */
   const bye = () => {
     if (leaving) return;
     leaving = true;
     think(false);
-    clearTimeout(confirmTimer);
+    clearTimeout(turnTimer);
     tell({ say: "À plus !" });
     setTimeout(() => hangUp(), GOODBYE_MS);
   };
-  const awaitYes = () => {
-    clearTimeout(confirmTimer);
-    confirmTimer = setTimeout(() => {
-      const text = confirm?.words.trim();
-      if (text && !ended) ask({ text, confirm: true }).then((r) => r.hangup && bye(), () => {});
-    }, ANSWER_MS);
+  /** The voice may never delegate a request to hang up: the phone has the bridge judge it. */
+  const checkEnding = (text: string) => {
+    if (!GOODBYE.test(text)) return;
+    const at = delegations;
+    const read = heard.length;
+    ask({ text, ending: true }).then(
+      (r) => {
+        // A delegation came meanwhile: it carries these words, and its answer the question.
+        if (!r.confirm || confirm || at !== delegations || leaving || ended) return;
+        if (!r.ask) heard = heard.slice(read); // dealt with: delegated late, they would ask twice
+        confirm = { spoken: false, words: "" };
+        if (r.say) send("session.commentary.append", r.say, null);
+      },
+      () => {},
+    );
+  };
+  const turnOver = () => {
+    const said = turn.trim();
+    turn = "";
+    if (ended || leaving) return;
+    if (!confirm) return checkEnding(said);
+    const text = confirm.words.trim();
+    confirm.words = "";
+    if (!text) return;
+    const at = delegations;
+    ask({ text, confirm: true }).then(
+      (r) => {
+        if (r.hangup) return bye();
+        if (at !== delegations || !GOODBYE.test(text)) return;
+        confirm = null; // not a yes, yet about leaving: maybe a new request
+        checkEnding(text);
+      },
+      () => {},
+    );
   };
 
   dc.onmessage = (e) => {
@@ -154,25 +188,30 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
     else if (ev.type === "session.paused" || ev.type === "session.resumed") h.onStandby(ev.type === "session.paused");
     else if (ev.type === "session.input_transcript.delta" && ev.delta) {
       heard += ev.delta;
+      turn += ev.delta;
       said("you", ev.delta);
-      if (confirm?.spoken) {
-        confirm.words += ev.delta;
-        awaitYes();
-      }
+      if (confirm && EARLY_YES.test(ev.delta)) confirm.spoken = true;
+      if (confirm?.spoken) confirm.words += ev.delta;
+      clearTimeout(turnTimer);
+      turnTimer = setTimeout(turnOver, ANSWER_MS);
     } else if (ev.type === "session.output_transcript.delta" && ev.delta) {
       if (confirm) confirm.spoken = true;
       said("voice", ev.delta);
     }
     else if (ev.type === "session.delegation.created") {
       delegation = ev.delegation?.id ?? null;
+      delegations++;
+      clearTimeout(turnTimer);
       setTimeout(() => {
         const text = heard.trim();
         heard = "";
         if (!text || ended || leaving) return;
-        clearTimeout(confirmTimer);
+        clearTimeout(turnTimer);
+        turn = "";
+        const answer = confirm?.words ?? "";
         confirm = null;
         think(true);
-        ask({ text }).then(
+        ask({ text, answer }).then(
           (r) => {
             if (r.hangup) return bye();
             if (leaving || ended) return;
