@@ -3,3 +3,10 @@
 {"v":1,"hlc":"1796303573151.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Dépôt partagé : afficher le nom de chacun au lieu de « moi » et « Toi »","status":"backlog"},"ts":1796303569755}}
 {"v":1,"hlc":"1796303573151.0003.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"0735a7cf-b04c-4dd8-9566-029be8f6eab3"}}
 {"v":1,"hlc":"1796303573143.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796303583965.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/depot-partage-afficher-le-nom-de-chacun-au-lieu"}}
+{"v":1,"hlc":"1796303583965.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796303583965.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796303577345}}
+{"v":1,"hlc":"1796303583966.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.template","payload":{"templateId":"5e3b234d-683c-437d-a829-a57c2229d397","name":"Bug fix","key":"fix","kind":"claude","args":["--model","sonnet"],"model":"sonnet"},"ts":1796303577986}}
+{"v":1,"hlc":"1796303583966.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796303583966.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796303582556}}
+{"v":1,"hlc":"1796303583966.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":5199},"ts":1796303582875}}
