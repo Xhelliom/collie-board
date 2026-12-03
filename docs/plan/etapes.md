@@ -252,9 +252,9 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] La voix tient une petite mémoire (≤ 1 000 caractères) qu elle édite elle-même et que l opérateur voit et édite dans Réglages
   - [x] Mémoire à tiroirs : index toujours chargé, tiroirs ouverts à la demande par la voix, visibles et éditables dans Réglages
 
-### Lot — Voix · mode réduit (planned)
+### Lot — Voix · mode réduit (launched)
 
-- **Appel en direct : mode réduit pour naviguer pendant l'appel** — backlog
+- **Appel en direct : mode réduit pour naviguer pendant l'appel** — done
   - after: Appel en direct : une personnalité et une petite mémoire pour la voix
 
   Utilise le skill frontend-design (et apple-design pour le geste et l'animation de réduction).
@@ -267,9 +267,23 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   3. Garder vibration, son de raccrochage, veille, plafond (PR #600 et suivantes) intacts.
   Fragment changes/ (minor). Tests Vitest : réduire puis naviguer vers une autre route garde l'appel actif ; la croix raccroche ; le micro coupé envoie le mute.
 
-  - [ ] Une icône réduit l'appel en une barre flottante en bas (pastille animée, micro, raccrocher, dernière phrase)
-  - [ ] On navigue dans l'app pendant l'appel réduit sans le couper
-  - [ ] Un tap sur la pastille rouvre le plein écran
+  - [x] Une icône réduit l'appel en une barre flottante en bas (pastille animée, micro, raccrocher, dernière phrase)
+  - [x] On navigue dans l'app pendant l'appel réduit sans le couper
+  - [x] Un tap sur la pastille rouvre le plein écran
+  - [x] Tests Vitest verts
+
+### Lot — Dictée · envoyer pendant l'écoute (planned)
+
+- **Dictée : pouvoir envoyer pendant l'écoute** — backlog
+  - after: Appel en direct : mode réduit pour naviguer pendant l'appel
+
+  Retour de l'opérateur (dictée, PAS l'appel en direct) : pendant que la dictée écoute (micro « J'écoute »), on ne peut pas toucher Envoyer : le texte dicté en cours n'est pas encore dans le champ, le champ est donc « vide » et web/src/components/reply-send-slot.tsx affiche le bouton onde (appel en direct) à la place d'Envoyer.
+  
+  À faire : pendant une dictée active (ou dès qu'il y a du texte provisoire en grisé), le bouton de droite est Envoyer, jamais l'onde. Toucher Envoyer pendant la dictée : arrête la dictée, attend la fin de la transcription en cours (sans perdre le dernier morceau), l'ajoute au champ, puis envoie le tout. Si rien n'a été dicté, Envoyer reste désactivé. L'onde revient quand la dictée est arrêtée et le champ vide. Vaut pour toutes les zones qui utilisent reply-send-slot (vue d'agent et tiroir de l'orchestrateur). L'état de dictée vient de web/src/hooks/use-dictation.ts / dictation-control.tsx : le remonter jusqu'au slot sans dupliquer la logique.
+  Fragment changes/ (patch). Tests Vitest : dictée active + champ vide → Envoyer visible (pas l'onde) ; Envoyer pendant la dictée envoie le texte transcrit, dernier morceau compris.
+
+  - [ ] Pendant la dictée, le bouton de droite est Envoyer, pas l'appel en direct
+  - [ ] Envoyer pendant la dictée arrête l'écoute et envoie tout le texte dicté, dernier morceau compris
   - [ ] Tests Vitest verts
 
 ## Phase 68 — Refonte des notifications
