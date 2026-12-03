@@ -12,9 +12,11 @@ import { findOrchestrator } from "./orchestrator.ts";
 import { repoRootOf } from "./orchestrator-routes.ts";
 import { repoPathOf } from "./paths.ts";
 import { openAiSpeech } from "./transcribe-openai.ts";
+import type { TranscriptEntry } from "./transcript.ts";
+import { voiceContext, voiceMessage, type VoiceMessage } from "./voice-context.ts";
 import { capMessage, remainingSeconds, voiceCalls, WARN_MS } from "./voice-calls.ts";
 
-type Ctx = Pick<BoardContext, "guard" | "json" | "text" | "cfg" | "engine" | "herdr" | "db">;
+type Ctx = Pick<BoardContext, "guard" | "json" | "text" | "cfg" | "engine" | "herdr" | "db" | "history">;
 type Send = (herdr: BoardContext["herdr"], pane: string, text: string) => Promise<boolean>;
 
 const LIVE_URL = "https://api.openai.com/v1/live/sessions";
@@ -24,9 +26,10 @@ const MAX_TEXT = 2000;
 const MAX_SDP = 64 * 1024;
 const KEPT = 20;
 export const VOCAL_MARK = "[vocal]";
+const OPENING = "ouvre l'appel par UNE phrase courte, en français, qui rappelle où vous en étiez, puis tais-toi et écoute.";
 
 /** `agent`: how the voice names the agent it speaks for; without it, the repo's orchestrator. */
-export function liveSessionBody(repo: string, sdp: string, agent?: string, voice = "marin") {
+export function liveSessionBody(repo: string, sdp: string, agent?: string, voice = "marin", history: VoiceMessage[] = []) {
   const who = agent ?? `l'orchestrateur de ${basename(repo)}`;
   return {
     session: {
@@ -34,7 +37,10 @@ export function liveSessionBody(repo: string, sdp: string, agent?: string, voice
       instructions:
         `Tu es la voix de ${who}. Tu parles français, avec des réponses courtes et naturelles. ` +
         "Tu ne sais rien du projet par toi-même : pour toute question sur le projet ou le travail en cours, ou toute action, délègue, puis dis la réponse qu'on te transmet, en la reformulant brièvement. " +
-        "Ne lis jamais d'identifiant, de chemin ni de code.",
+        "Ne lis jamais d'identifiant, de chemin ni de code." +
+        (history.length ? ` Les messages fournis sont tes derniers échanges avec l'opérateur : ${OPENING}` : ""),
+      // The guide's way to be greeted first: a developer message closing the startup input.
+      ...(history.length && { input: [...history, voiceMessage("developer", `L'appel commence : ${OPENING}`)] }),
       audio: { output: { voice } },
       delegation: { type: "client" },
       // Standby after 20 s of silence, woken by speech: standby bills less than half (voice-calls.ts).
@@ -43,6 +49,13 @@ export function liveSessionBody(repo: string, sdp: string, agent?: string, voice
     },
     transport: { type: "webrtc", sdp },
   };
+}
+
+/** What was said with this pane, read exactly as its agent view is (redacted); unreadable: nothing. */
+async function historyOf(ctx: Ctx, pane: string | null): Promise<VoiceMessage[]> {
+  if (!pane || !ctx.history) return [];
+  const page = (await ctx.history(pane).then((r) => r.json()).catch(() => null)) as { entries?: TranscriptEntry[] } | null;
+  return voiceContext(page?.entries ?? []);
 }
 
 interface Reply {
@@ -129,10 +142,12 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     const sdp = typeof b.sdp === "string" ? b.sdp : "";
     if (!sdp || sdp.length > MAX_SDP) return ctx.text("sdp required", 400);
     if (remainingSeconds(ctx.db, liveCapMin, calls.now(), calls) * 1000 <= WARN_MS) return ctx.text(capMessage(liveCapMin), 429);
+    const snap = ctx.engine.current();
+    const history = await historyOf(ctx, to.agent ? to.key : snap.bridge === "disconnected" ? null : findOrchestrator(snap, repo));
     const upstream = await fetch(LIVE_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify(liveSessionBody(repo, sdp, to.agent, liveVoice)),
+      body: JSON.stringify(liveSessionBody(repo, sdp, to.agent, liveVoice, history)),
       signal: AbortSignal.timeout(20_000),
     }).catch(() => null);
     const made = upstream?.ok ? ((await upstream.json().catch(() => null)) as { session?: { id?: string }; transport?: { sdp?: string } } | null) : null;

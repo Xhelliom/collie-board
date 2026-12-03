@@ -237,6 +237,8 @@ export interface BoardContext {
   cost?: CostTracker;
   /** The agent table (adapters/agents.toml), for the one thing a start reads from it: a kind's model flag (ADR 0026). */
   adapters?: Record<string, AgentAdapter>;
+  /** A pane's conversation as the history route answers it; the live call opens on it (voice-live.ts). */
+  history?: (paneId: string) => Promise<Response>;
   /** JSON response; pass a status for the non-200 board errors (409 busy, 502 herdr). */
   json: (data: unknown, status?: number) => Response;
   text: (body: string, status: number) => Response;
