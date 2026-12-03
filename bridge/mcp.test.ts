@@ -247,6 +247,8 @@ describe("mcp: tools", () => {
     await call("notify", { message: "salut" });
     expect(calls[1]!.url).toBe("/api/board/notify");
     expect(calls[1]!.body).toEqual({ message: "salut" });
+    await call("notify", { message: "quelle base ?", kind: "question" });
+    expect(calls.at(-1)!.body).toEqual({ message: "quelle base ?", kind: "question" });
   });
   it("launch_lot without a runId launches the repo's next planned lot, by position", async () => {
     const { call, calls } = setup({}, {
