@@ -688,16 +688,14 @@ describe("copilot stalled", () => {
 });
 
 describe("lost terminals' recap (resume-lost.ts)", () => {
-  test("one note in the herd's slot, that retracts by itself", () => {
-    let now = 0;
+  test("bell only: nothing in the herd's slot, so nothing rings", () => {
     const alerts = sink();
     const db = source([]);
-    const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts, () => now);
+    const bell = new NotifyLog(() => 0);
+    const notifier = new BoardNotifier(db, bell, alerts);
     db.events.push({ ...event(1, "herd.resumed", { line: "Terminaux perdus : 2 agents repris" }), cardId: null });
     notifier.update();
-    expect(alerts.armed.get("resumed")).toMatchObject({ status: "note", subtitle: "Terminaux perdus : 2 agents repris" });
-    now = NOTE_TTL_MS + 1;
-    notifier.update();
-    expect(alerts.log).toEqual(["arm resumed", "retract resumed"]);
+    expect(alerts.log).toEqual([]);
+    expect(bell.recent()).toMatchObject([{ status: "note", subtitle: "Terminaux perdus : 2 agents repris", pushed: false }]);
   });
 });
