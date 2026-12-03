@@ -191,7 +191,7 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
 
 ### Lot — Voix · reprendre la conversation (launched)
 
-- **Appel en direct : la voix connaît la conversation en cours** — review
+- **Appel en direct : la voix connaît la conversation en cours** — done
 
   Retour de l'opérateur après usage : quand on lance un appel GPT-Live, la voix part de zéro, sans historique ; on a l'impression de recommencer. Il veut qu'au début de l'appel la voix sache ce qui s'est dit avec l'agent (orchestrateur ou agent de carte).
   
@@ -203,10 +203,10 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   3. Pas d'appel LLM supplémentaire si le transcript nettoyé tient dans le budget ; sinon tronquer, pas résumer. Rien de nouveau ne part chez OpenAI qui ne soit déjà visible dans la vue de l'agent : le préciser dans l'ADR 0067 (ce qui part chez OpenAI).
   Fragment changes/ (minor). Tests bun : nettoyage (code, chemins, ids retirés), budget respecté (les plus récents gardés), contexte présent dans la requête de session.
 
-  - [ ] Au début d'un appel, la voix dit en une phrase où on en était avec cet agent
-  - [ ] Le contexte passé à la session est nettoyé pour l'oral et tient dans le budget
-  - [ ] ADR 0067 à jour sur ce qui part chez OpenAI
-  - [ ] Tests bun verts
+  - [x] Au début d'un appel, la voix dit en une phrase où on en était avec cet agent
+  - [x] Le contexte passé à la session est nettoyé pour l'oral et tient dans le budget
+  - [x] ADR 0067 à jour sur ce qui part chez OpenAI
+  - [x] Tests bun verts
 
 ### Lot — Voix · vibration et son d'appel (planned)
 
