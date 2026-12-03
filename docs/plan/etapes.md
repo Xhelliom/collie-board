@@ -339,9 +339,9 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] Un non ou une autre phrase ne raccroche pas
   - [x] Tests bun avec transcripts réalistes, verts
 
-### Lot — Voix · ouverture et réponses fiables (planned)
+### Lot — Voix · ouverture et réponses fiables (launched)
 
-- **Appel en direct : réponses fiables et état « réfléchit »** — backlog
+- **Appel en direct : réponses fiables et état « réfléchit »** — done
   - after: Appel en direct : pas de résumé à l'ouverture, le contexte reste en tête
 
   Bug vu en vrai par l'opérateur, appel en direct avec l'orchestrateur de boarding-pass (03/12 vers 11 h 10) : la voix ne lui disait RIEN. Dans le pane, l'orchestrateur a bien reçu les messages [vocal] et répondu longuement… mais seulement dans son pane, jamais par POST /api/voice/reply : la voix n'avait rien à dire. L'opérateur, sans réponse, a relancé (« Et alors », « Toujours pas », « Ah t'as planté ») ; chaque bout a été délégué comme une nouvelle question.
@@ -356,12 +356,12 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   
   4. AJOUT opérateur — retour visuel « réfléchit » (utilise le skill frontend-design) : dès qu'une demande est déléguée et jusqu'à la réponse, l'écran d'appel (web/src/components/voice-call.tsx) affiche un état « Réfléchit… » distinct de « J'écoute » / « En veille » ; en mode réduit, la pastille centrale a une animation propre à la réflexion (respecte prefers-reduced-motion). Côté voix : première phrase d'attente vers 8 s (« Attends, il cherche »), puis au plus une relance toutes les ~20 s, en reprenant l'avancement si l'agent en a envoyé (thinking) — jamais de bavardage en boucle. L'état disparaît à la réponse, au repli (point 2) ou au raccrochage. Test Vitest : état « Réfléchit » affiché pendant une délégation en attente, retiré à la réponse.
 
-  - [ ] Un agent qui n'a jamais lu la section [vocal] du skill répond quand même à la voix
-  - [ ] Si l'agent répond seulement dans son pane, la voix dit quand même sa réponse, résumée
-  - [ ] Pendant l'attente, la voix dit qu'elle attend, et « et alors ? » n'est pas renvoyé comme une nouvelle question
-  - [ ] Tests bun verts
-  - [ ] Pendant que l agent réfléchit, l écran (plein ou réduit) le montre, et la voix le dit vers 8 s puis au plus toutes les 20 s
-- **Appel en direct : pas de résumé à l'ouverture, le contexte reste en tête** — backlog
+  - [x] Un agent qui n'a jamais lu la section [vocal] du skill répond quand même à la voix
+  - [x] Si l'agent répond seulement dans son pane, la voix dit quand même sa réponse, résumée
+  - [x] Pendant l'attente, la voix dit qu'elle attend, et « et alors ? » n'est pas renvoyé comme une nouvelle question
+  - [x] Tests bun verts
+  - [x] Pendant que l agent réfléchit, l écran (plein ou réduit) le montre, et la voix le dit vers 8 s puis au plus toutes les 20 s
+- **Appel en direct : pas de résumé à l'ouverture, le contexte reste en tête** — done
   - after: Appel en direct : « raccroche » confirmé mais rien ne se passe
 
   Retour de l'opérateur après usage de la PR #608 : au début d'un appel, la voix récite ce qui s'est fait (« on a fait ça, ça, on en est là »). Il ne veut PAS de résumé d'ouverture : la voix doit avoir les derniers échanges en tête (contexte gardé tel quel), mais ouvrir brièvement (un simple bonjour, son prénom si la personnalité en a un) et laisser l'opérateur parler ; elle se sert du contexte seulement quand c'est utile à ce qu'il dit.
@@ -370,9 +370,33 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   
   PRÉCISION opérateur : c'est l'opérateur qui commence la conversation. À l'ouverture, au plus un « Salut » très bref (un mot), sans prénom ni phrase, puis silence et écoute. Si la doc GPT-Live permet de démarrer sans que la voix parle, préférer un simple « Salut » quand même (l'opérateur l'accepte), rien de plus.
 
-  - [ ] À l'ouverture, la voix dit au plus « Salut » et laisse l'opérateur parler
-  - [ ] Elle connaît toujours les derniers échanges et s'en sert quand on en parle
-  - [ ] Tests bun verts
+  - [x] À l'ouverture, la voix dit au plus « Salut » et laisse l'opérateur parler
+  - [x] Elle connaît toujours les derniers échanges et s'en sert quand on en parle
+  - [x] Tests bun verts
+
+### Lot — Voix · raccrocher pour de bon (launched)
+
+- **Appel en direct : « raccroche » marche même si la voix ne transmet pas la demande** — done
+
+  L'opérateur dit « raccroche » pendant un appel en direct et rien ne se passe. Troisième correctif sur ce point (#619, #630) : les deux premiers supposent que la voix délègue la demande.
+  
+  **Constat (3 décembre, bridge à jour avec #632).** `GET /api/diag/routes` : 2 appels ouverts et terminés, 1 seul `POST /api/voice/ask`, qui était une question sur le projet. La demande de raccrocher n'a donc jamais atteint le bridge : GPT-Live ne l'a pas déléguée, malgré ses instructions. Tout le reste de la chaîne (`voiceNotes`, « Je raccroche ? », `bye`) attend cette délégation.
+  
+  **À faire : ne plus dépendre de la délégation.** Le téléphone reçoit déjà les mots de l'opérateur (`session.input_transcript.delta`, web/src/lib/voice-live.ts).
+  1. Après un court silence, si ces mots n'ont pas été délégués et évoquent une fin d'appel (raccroche, coupe l'appel, au revoir, à plus, bonne journée…), le téléphone les envoie au bridge pour ce seul contrôle. Le mot ne fait que déclencher la question : c'est `voiceNotes` (bridge/voice-persona.ts) qui juge l'intention, comme aujourd'hui. Ce contrôle n'écrit jamais dans le pane de l'agent, ne note rien en mémoire, et ne double pas une délégation arrivée entre-temps.
+  2. Si l'intention est là, la voix pose « Je raccroche ? » (ou l'avertissement si une réponse est attendue), puis le chemin existant ferme l'appel sur un oui.
+  3. Le oui doit passer. À la délégation, le texte envoyé est `heard`, c'est-à-dire tout ce qui a été dit depuis la délégation PRÉCÉDENTE : « tu peux raccrocher s'il te plaît … oui » n'est pas reconnu par `isYes` et la question repart. Tant que la question est ouverte, ne juger que les mots dits après elle. Accepter aussi « oui au revoir », « oui s'il te plaît », « oui merci bonne journée ».
+  4. Laisser une trace, sans les paroles : une ligne de log du bridge par étape (demande vue, question posée, oui reçu, refus), pour que le prochain échec se lise dans journalctl.
+  
+  Garder la règle de l'opérateur : jamais de raccrochage non voulu. « Il a raccroché », une citation ou une question sur le raccrochage ne ferment rien, et un oui est toujours demandé.
+  
+  Vérifier d'abord dans la doc GPT-Live (pas l'API Realtime) que les événements de transcription arrivent bien sans délégation. Un test doit rejouer la séquence réelle : transcription « raccroche », AUCUNE délégation, question, « oui », appel fermé.
+
+  - [x] Test : « raccroche » transcrit sans aucune délégation → question posée → « oui » → appel fermé
+  - [x] Test : des mots non délégués avant la question n'empêchent pas le « oui » d'être reconnu
+  - [x] Test : « il a raccroché hier » ne ferme pas l'appel, et un « non » à la question le laisse ouvert
+  - [x] Le contrôle de fin d'appel n'écrit rien dans le pane de l'agent
+  - [x] journalctl montre chaque étape du raccrochage, sans les paroles de l'opérateur
 
 ## Phase 68 — Refonte des notifications
 
