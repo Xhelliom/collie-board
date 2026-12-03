@@ -63,6 +63,7 @@ describe("GPT-Live session", () => {
     expect(sent.session.audio.output.voice).toBe("brise");
   });
   it("hands the session what was said with the target, and asks for a one-sentence opening", async () => {
+    writeFileSync(join(state, "voice-persona.json"), JSON.stringify({ persona: { name: "Léa" } }));
     let sent: any;
     globalThis.fetch = (async (_: unknown, init: RequestInit) => ((sent = JSON.parse(String(init.body))), new Response("{}", { status: 500 }))) as never;
     history = [{ uuid: "1", ts: "", role: "assistant", parts: [{ kind: "text", text: "L'inventaire tourne." }] }];
@@ -73,6 +74,7 @@ describe("GPT-Live session", () => {
     expect(sent.session.instructions).toContain("UNE phrase");
   });
   it("opens without history when there is nothing to read", async () => {
+    writeFileSync(join(state, "voice-persona.json"), JSON.stringify({ persona: { name: "Léa" } }));
     let sent: any;
     globalThis.fetch = (async (_: unknown, init: RequestInit) => ((sent = JSON.parse(String(init.body))), new Response("{}", { status: 500 }))) as never;
     await call("/api/voice/session", { repo, sdp: "v=0" });
