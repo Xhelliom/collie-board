@@ -9,6 +9,20 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.393.0] - 2026-12-03
+
+### Changed
+
+- Une note simple d'agent (`kind: note`) va dans la cloche sans sonner (791d3c5)
+- Pendant un lot, ses cartes n'écrivent plus dans la cloche (restent : fin de lot, lot arrêté, mentions) (791d3c5)
+- Une carte n'annonce « agent fini » qu'une fois (791d3c5)
+- La pause d'un objectif est son seul point d'étape (791d3c5)
+- Le réglage « Terminé » est activé par défaut (un « off » enregistré est respecté) (791d3c5)
+
+### Removed
+
+- Alertes « carte libérée » (et son réglage), « mise en review à la main », « en main depuis 1 h », review copilote partielle, demande copilote ratée (791d3c5)
+
 ## [0.392.3] - 2026-12-03
 
 ### Added
