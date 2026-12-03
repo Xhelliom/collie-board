@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CardView, Lot, Phase } from "@/lib/board";
-import { currentPhases, projectOf, proposeMilestoneName } from "@/lib/project";
+import { currentPhases, nextLot, projectOf, proposeMilestoneName } from "@/lib/project";
 
 let n = 0;
 const card = (o: Partial<CardView> & { id: string }): CardView =>
@@ -173,6 +173,58 @@ describe("projectOf: milestones (ADR 0025)", () => {
   });
 });
 
+
+describe("work outside any phase", () => {
+  const ph: Phase = { id: "P", repoPath: "/r", name: "P", goal: "", position: 0, roadmapItemId: null, closedAt: null } as Phase;
+  const lt = (id: string, phaseId: string | null, cardIds: string[], o: Partial<Lot> = {}) =>
+    ({ id, repoPath: "/r", phaseId, name: id, position: 0, launchedAt: 1, cardIds, ...o }) as Lot;
+  const split = (cards: CardView[], lots: Lot[], phases: Phase[] = [ph]) => {
+    const v = projectOf(cards, phases, lots);
+    const loose = phases.length ? v.phases.find((p) => p.key === "loose") : undefined;
+    return { sections: v.phases.filter((p) => p !== loose), loose };
+  };
+  const history = () => [card({ id: "old", status: "done" }), card({ id: "idle", status: "backlog" })];
+  const oldLot = lt("OLD", null, ["old"], { finished: true });
+
+  it("a running lot with no phase stands beside the phase at work, without the loose history", () => {
+    const { sections, loose } = split(
+      [...history(), card({ id: "p", phaseId: "P", status: "working" }), card({ id: "a", status: "done" }), card({ id: "b", status: "review" }), card({ id: "solo", status: "working" })],
+      [oldLot, lt("L", null, ["a", "b"])],
+    );
+    const out = currentPhases(sections, new Set(["L"]), loose);
+    expect(out.map((p) => p.key)).toEqual(["P", "loose"]);
+    expect(out[1]!.lots.map((pl) => pl.lot.id)).toEqual(["L"]);
+    expect(out[1]!.steps.map((s) => s.id)).toEqual(["a", "b", "solo"]);
+    expect(out[1]!.done).toBe(1);
+  });
+
+  it("nothing at work outside a phase: only the phases, as before", () => {
+    const { sections, loose } = split([...history(), card({ id: "p", phaseId: "P", status: "ready" })], [oldLot, lt("N", null, ["idle"], { launchedAt: null })]);
+    expect(currentPhases(sections, new Set(), loose).map((p) => p.key)).toEqual(["P"]);
+  });
+
+  it("offers a planned lot with no phase when the current phase has none to launch", () => {
+    const planned = lt("N", null, ["idle"], { launchedAt: null });
+    const own = lt("Q", "P", ["p"], { launchedAt: null });
+    const cards = [...history(), card({ id: "p", phaseId: "P", status: "ready" })];
+    const a = split(cards, [oldLot, planned]);
+    expect(nextLot(a.sections, new Set(), a.loose)?.lot.id).toBe("N");
+    const b = split(cards, [planned, own]);
+    expect(nextLot(b.sections, new Set(), b.loose)?.lot.id).toBe("Q");
+  });
+
+  it("a dictation's cards taken by a lot with no phase are shown once", () => {
+    const { sections, loose } = split([card({ id: "D" }), card({ id: "a", parentId: "D", status: "working" })], [lt("L", null, ["a"])]);
+    expect(currentPhases(sections, new Set(["L"]), loose).map((p) => p.key)).toEqual(["loose"]);
+  });
+
+  it("a project with no phase at all keeps its one section, once", () => {
+    const { sections, loose } = split([...history(), card({ id: "a", status: "working" })], [lt("L", null, ["a"])], []);
+    const out = currentPhases(sections, new Set(["L"]), loose);
+    expect(out.map((p) => p.key)).toEqual(["loose"]);
+    expect(out[0]!.steps).toHaveLength(3);
+  });
+});
 
 describe("proposeMilestoneName", () => {
   it("takes the one card's title as it is", () => {

@@ -163,6 +163,25 @@ describe("ProjectRoute", () => {
     expect(within(next).queryByRole("listitem", { name: "P2" })).toBeNull();
   });
 
+  it("shows a running lot with no phase beside the phase at work: its own cards and figures, no phase gesture", async () => {
+    mount(
+      [
+        card({ id: "old", status: "done" }),
+        card({ id: "p", status: "working", phaseId: "P1" }),
+        card({ id: "a", status: "done", runId: "L" }),
+        card({ id: "b", status: "working", runId: "L" }),
+      ],
+      { phases: [phase("P1")], lots: [lot({ id: "L", launchedAt: 1, cardIds: ["a", "b"] })] },
+    );
+    const panel = await screen.findByRole("region", { name: "No phase" });
+    expect(screen.getByRole("region", { name: "P1" })).toBeInTheDocument();
+    expect(within(panel).getByRole("region", { name: "Lot L" })).toBeInTheDocument();
+    expect(within(panel).queryByText("old")).toBeNull();
+    expect(within(panel).getByRole("link", { name: "1 done" })).toHaveAttribute("href", expect.stringContaining("phase=none"));
+    expect(within(panel).queryByRole("button", { name: /Validate|Seal/ })).toBeNull();
+    expect(within(panel).queryByText("Current phase")).toBeNull();
+  });
+
   it("opens a next phase in place, with its gestures and its cards", async () => {
     mount([card({ id: "x", phaseId: "P1" }), card({ id: "y", title: "Later", phaseId: "P2" }), card({ id: "z", phaseId: "P3" })], {
       phases: [phase("P1", 0), phase("P2", 1), phase("P3", 2)],
