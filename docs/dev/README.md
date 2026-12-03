@@ -14,4 +14,5 @@
 | Le rapport à l'amont : aucun, le fork est indépendant | [`UPSTREAM.md`](../../UPSTREAM.md) · [ADR 0059](../../.adr/0059-le-fork-est-independant-ni-briques-proposees-ni-rebase.md) |
 | Organiser la doc d'un dépôt | [`conventions/DOC_CONVENTION.md`](../conventions/DOC_CONVENTION.md) |
 | Où part le quota des agents, poste par poste, et les freins possibles | [`couts-2026-11.md`](./couts-2026-11.md) |
+| Ce qui notifie aujourd'hui, à quelle fréquence, et la refonte proposée | [`notifications-refonte-2026-12.md`](./notifications-refonte-2026-12.md) |
 | Les mesures de performance (bridge, web, outillage, mise à jour) | [`audit-perf-2026-11.md`](./audit-perf-2026-11.md) · [audit d'octobre](../ui-audit/performance-percue.md) |
