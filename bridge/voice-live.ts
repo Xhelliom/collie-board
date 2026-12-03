@@ -27,7 +27,8 @@ const MAX_TEXT = 2000;
 const MAX_SDP = 64 * 1024;
 const KEPT = 20;
 export const VOCAL_MARK = "[vocal]";
-const OPENING = "ouvre l'appel par UNE phrase courte, en français, qui rappelle où vous en étiez, puis tais-toi et écoute.";
+/** The operator starts the conversation: no recap. */
+const OPENING = "dis seulement « Salut » — ce seul mot, sans prénom, sans phrase ni résumé —, puis tais-toi et écoute.";
 /** No personality yet: the call opens by offering to define one. */
 const FIRST_TIME =
   "ouvre l'appel, en français, en disant en deux phrases courtes que vous pouvez définir ta personnalité, et demande à l'opérateur quel prénom te donner, comment il veut que tu lui parles et que tu lui répondes (court ou détaillé). " +
@@ -58,7 +59,7 @@ function agreed(key: string, said: string): boolean {
 /** `agent`: how the voice names the agent it speaks for; without it, the repo's orchestrator. */
 export function liveSessionBody(repo: string, sdp: string, agent?: string, voice = "marin", history: VoiceMessage[] = [], self = NOBODY) {
   const first = !personaText(self.persona);
-  const opening = first ? FIRST_TIME : history.length ? OPENING : "";
+  const opening = first ? FIRST_TIME : OPENING;
   const who = agent ?? `l'orchestrateur de ${basename(repo)}`;
   return {
     session: {
@@ -73,10 +74,10 @@ export function liveSessionBody(repo: string, sdp: string, agent?: string, voice
         "Quand l'opérateur veut terminer l'appel (juge l'intention, pas le mot : « il a raccroché », une citation ou une question sur le raccrochage ne demandent rien), délègue tout de suite, sans annoncer que c'est fait. " +
         `On te rend alors la question à poser (« ${QUESTION} », ou un avertissement si une réponse est attendue) : pose-la mot pour mot, attends, puis délègue sa réponse, quelle qu'elle soit. ` +
         "Toi seul ne raccroches pas : quand c'est accepté, on te fait dire « À plus ! » et l'appel se ferme. Raccrocher n'arrête pas le travail de l'agent." +
-        (history.length ? " Les messages fournis sont tes derniers échanges avec l'opérateur." : "") +
-        (opening && ` Au début : ${opening}`),
+        (history.length ? " Les messages fournis sont tes derniers échanges avec l'opérateur : sers-t'en seulement quand c'est utile à ce qu'il dit, sans jamais les résumer de toi-même." : "") +
+        ` Au début : ${opening}`,
       // The guide's way to be greeted first: a developer message closing the startup input.
-      ...(opening && { input: [...history, voiceMessage("developer", `L'appel commence : ${opening}`)] }),
+      input: [...history, voiceMessage("developer", `L'appel commence : ${opening}`)],
       audio: { output: { voice } },
       delegation: { type: "client" },
       // Standby after 20 s of silence, woken by speech: standby bills less than half (voice-calls.ts).
