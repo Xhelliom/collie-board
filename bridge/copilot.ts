@@ -360,6 +360,8 @@ export function notifySubtitlePrompt(input: {
   /** The agent's own last transcript message — often the plainest account there is of what it did or
    *  is asking, in its own words. */
   lastMessage?: string | null;
+  /** The app's language, which the phrase must be written in. */
+  lang?: "en" | "fr";
   outPath: string;
 }): string {
   const parts = [
@@ -379,6 +381,7 @@ export function notifySubtitlePrompt(input: {
     "Name the concrete outcome or question, not the task category — \"renamed the auth middleware\"",
     "beats \"finished refactor\", \"needs the API key for staging\" beats \"needs input\". Plain words,",
     "no markdown, no trailing period.",
+    `Write it in ${input.lang === "fr" ? "French" : "English"}.`,
     "",
     `Write ONLY this JSON to ${input.outPath} (create directories as needed) and print nothing else:`,
     "{",

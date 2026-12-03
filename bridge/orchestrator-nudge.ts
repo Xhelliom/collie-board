@@ -260,7 +260,7 @@ export class OrchestratorNudger {
       const tell = !v.go && !!v.why && (stop !== "pause" || this.db.setGoalStatus(v.goal!.id, ["active"], "paused"));
       // An objective's pause is its checkpoint (goal-mode.ts), said once; without one, the bell.
       if (tell && stop === "pause") pauseCheckpoint(this.db, v.goal!.id, v.why!, weekPercent(usageTracker.peek()));
-      else if (tell) this.log?.add({ cwd: run.repoPath, status: "blocked", subtitle: `orchestrateur arrêté — ${v.why}`, pushed: false });
+      else if (tell) this.log?.add({ cwd: run.repoPath, status: "blocked", fact: { kind: "orchestratorStopped" }, pushed: false });
       const goalId = v.go ? v.goalId : stop === "plan" ? v.goal!.id : undefined;
       const goal = goalId ? this.goalWake(goalId) : null;
       const auto = v.go ? v : v.why ? { go: false as const, why: v.why } : null;
@@ -288,7 +288,7 @@ export class OrchestratorNudger {
       if (!card?.repoPath) return null;
       const l = p as { count?: number; branch?: string; base?: string };
       // The bell, never the slot (ADR 0011): nothing readable says when this stops being true.
-      this.log?.add({ cwd: card.repoPath, status: "blocked", cardId: card.id, cardTitle: card.title, cardStatus: card.status, subtitle: `${l.count} commit(s) arrivé(s) après le merge — pas dans ${l.base}`, pushed: false });
+      this.log?.add({ cwd: card.repoPath, status: "blocked", cardId: card.id, cardTitle: card.title, cardStatus: card.status, fact: { kind: "lateCommits", commits: l.count ?? 1, base: l.base ?? "main" }, pushed: false });
       return { repoPath: card.repoPath, text: lateMessage(card, l.count ?? 0, l.branch ?? "", l.base ?? "") };
     }
     if (!run) return null;

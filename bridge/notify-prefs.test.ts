@@ -68,12 +68,17 @@ describe("NotifyPrefsStore", () => {
     const cfg = await tempCfg();
     const store = new NotifyPrefsStore(cfg);
     const updated = await store.set({ done: true, updates: false, copilotSubtitle: true });
-    expect(updated).toEqual({ blocked: true, done: true, updates: false, copilotSubtitle: true, board: true, lots: true });
+    expect(updated).toEqual({ blocked: true, done: true, updates: false, copilotSubtitle: true, board: true, lots: true, lang: "en" });
 
     // Round-trips through disk: a fresh store reloads the same values (survives a restart).
     const reloaded = new NotifyPrefsStore(cfg);
     await reloaded.load();
-    expect(reloaded.current()).toEqual({ blocked: true, done: true, updates: false, copilotSubtitle: true, board: true, lots: true });
+    expect(reloaded.current()).toEqual({ blocked: true, done: true, updates: false, copilotSubtitle: true, board: true, lots: true, lang: "en" });
+  });
+
+  test("the app's language is kept, anything else falls back to English", () => {
+    expect(coerceNotifyPrefs({ lang: "fr" }).lang).toBe("fr");
+    expect(coerceNotifyPrefs({ lang: "de" }).lang).toBe("en");
   });
 
   test("current() returns a copy — callers can't mutate the store's state", async () => {

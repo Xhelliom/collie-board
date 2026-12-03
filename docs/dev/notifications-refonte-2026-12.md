@@ -204,7 +204,7 @@ au plus 37 « lot fini » plus les questions. C'est plus fiable, pas forcément 
 
 ### Lot 2 — « plus factuelles »
 
-3. **Titre « projet · fait », corps « geste » ou rien** — un seul composeur, en français, résumé
+3. **Titre « projet · fait », corps « geste » ou rien** (fait, [ADR 0070](../../.adr/0070-une-notification-dit-le-projet-le-fait-et-le-geste.md)) — un seul composeur, en fr et en (D6), résumé
    multi-ligne, plus de sujet vide ni de texte d'agent brut.
    `bridge/notify-content.ts` + `web/src/lib/notify-content.ts` (copies identiques),
    `bridge/notifications.ts`, `bridge/notify-subtitle.ts`, `bridge/board-notify.ts`, `bridge/peer-herd.ts`.

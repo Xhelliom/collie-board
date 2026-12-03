@@ -81,8 +81,8 @@ export const settings = defineMessages({
   "settings.notify.updates.hint": { en: "a new Collie version is available", fr: "une nouvelle version de Collie est disponible" },
   "settings.notify.copilotSubtitle": { en: "Copilot rephrase", fr: "Reformulation par le copilote" },
   "settings.notify.copilotSubtitle.hint": {
-    en: "the copilot rewrites the subtitle in one sentence — spends its quota",
-    fr: "le copilote réécrit le sous-titre en une phrase — consomme son quota",
+    en: "the copilot sums up a blocked agent's question in one sentence — spends its quota",
+    fr: "le copilote résume en une phrase la question d'un agent bloqué — consomme son quota",
   },
 
   "settings.snooze.title": { en: "Do not disturb", fr: "Ne pas déranger" },

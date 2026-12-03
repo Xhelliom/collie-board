@@ -12,29 +12,39 @@
 // deleted (NOTIFY_AUDIT.md §2.6): `notify-content.test.ts` diffs the two copies and fails the build
 // the moment they drift. Edit one, copy it over the other.
 //
-// THE SUBJECT IS THE WORK, NOT THE WORKER (§3.1-3.2): the card title when the pane backs one, the
-// repo otherwise. The agent name is deliberately gone — herdr reports the pane KIND ("claude") and
-// not the session name Collie picked, so it was the same word on every notification, and a constant
-// is not a discriminant (§2.1). The BRANCH is deliberately absent too: it is a slug of the card title
-// (`branchFromTitle`) and only exists on card-backed panes, so it could only ever write the subject
-// twice (§3.4).
+// THE TITLE IS « project · what happened »; THE BODY IS THE GESTURE EXPECTED, OR NOTHING
+// (docs/dev/notifications-refonte-2026-12.md §5). The only free text that reaches a body is one
+// somebody wrote for the operator: an agent's note, the copilot's rephrase of a question. Never a
+// transcript line, never a git output. Every sentence here exists in both of the app's languages
+// (ADR 0070); the caller says which.
 //
-// AND NOTHING REPEATS. The repo appears EXACTLY ONCE: as the subject when there is no card, in the
-// body when there is. The body never falls back to the subject the way `cardTitle ?? cwd` did (§2.2)
-// — an empty body beats an echo.
-//
-// THE MARKER NAMES WHAT IS LEFT TO DO, NOT WHAT THE PANE DID (§4.1, card N4). A pane that finishes on
-// a card the board has since moved to `review` reads `Review`, not `Done` — the session is over, the
-// reading is not — and {@link notifyCardId} sends the tap to that card instead of the terminal, which
-// is precisely the place with nothing left to do. Both read the SAME `cardStatus`, so the sentence and
-// the destination can never disagree; §4.3's edge cases all fall out of that one condition being false
-// (a card the operator moved back by hand, a pane with no card at all: `Done`, tap to the pane).
+// `Review` (a card that landed in review) sends the tap to that card instead of the terminal
+// ({@link notifyCardId}) — both read the SAME `cardStatus`, so sentence and destination agree.
+
+export type NotifyLang = "en" | "fr";
+
+/** Why a lot halted, as far as the operator's next gesture differs. */
+export type HaltCause = "blocked" | "dirty" | "conflict" | "gate" | "rounds" | "lead" | "pr" | "other";
+
+/** What happened, when the status alone does not say it. Data, not a sentence: each surface renders
+ *  it in its own language. */
+export type NotifyFact =
+  | { kind: "peerBlocked"; peer: string }
+  | { kind: "question" | "noteDone" | "note" | "copilotDown" | "cleanupRefused" | "released" | "orchestratorStopped" }
+  | { kind: "lotHalted"; cause: HaltCause }
+  | { kind: "lotDone"; cards: number }
+  | { kind: "goal"; reason: "half" | "spent" | "claimed" | "paused"; recipes?: number }
+  | { kind: "mention"; who: string; thread?: boolean }
+  | { kind: "manualMerge"; refused: boolean }
+  | { kind: "resumed"; agents: number }
+  | { kind: "lateCommits"; commits: number; base: string };
 
 /** Just the corner of an alert the composition reads — a plain shape, so a test passes a literal. */
 export interface NotifySubject {
   status: "blocked" | "done" | "stalled" | "note";
   cwd: string;
   cardTitle?: string;
+  fact?: NotifyFact;
   /** The pane behind the alert, when there IS one. Its ABSENCE is a fact: a board alert
    *  (bridge/board-notify.ts) is about a card and nothing else, so the tap has one place to go —
    *  see {@link notifyCardId}. Every surface passes it; none of them renders it. */
@@ -47,11 +57,8 @@ export interface NotifySubject {
   session?: string;
   /**
    * The card this pane backs and its status AS OF THE MOMENT THE ALERT FIRES — not of the transition
-   * that armed it. The distinction is the whole feature: `reconcile()` moves a finished pane's card
-   * to `review` on `onUpdate`, i.e. AFTER the same poll's transition loop, so at `onTransition` the
-   * card still reads `working`. By the time the 30s debounce expires it has been reconciled ~20 times
-   * over (§4.2) — which is why the bridge reads it in the coordinator's pre-fire hook, and why the
-   * in-app surfaces can read it straight off the snapshot they diffed.
+   * that armed it: `reconcile()` moves a finished pane's card to `review` after the transition
+   * (NOTIFY_AUDIT.md §4.2).
    */
   cardId?: string;
   cardStatus?: string;
@@ -68,51 +75,133 @@ export function repoOf(cwd: string): string {
   return (i >= 0 ? parts[i + 1] : undefined) || parts[parts.length - 1] || cwd;
 }
 
-/**
- * Title + body for a single outstanding alert. `subtitle` is what actually happened — the copilot's
- * sentence, the agent's own last transcript line, the diff stat, or null before any of them has
- * landed (notify-subtitle.ts renders the same shape again once one does; the toast is gone too fast
- * to ever carry one, so it always passes null).
- */
-export function notifyContent(a: NotifySubject, subtitle: string | null): { title: string; body: string } {
-  const repo = repoOf(a.cwd);
-  const subject = a.cardTitle || repo;
-  return {
-    title: `${notifyMarker(a)} · ${subject}`,
-    // The repo is omitted exactly when it IS the subject — which is what keeps it to one appearance.
-    body: [a.session, subject === repo ? null : repo, subtitle].filter((p): p is string => !!p).join(" · "),
-  };
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+
+const HALT: Record<HaltCause, Record<NotifyLang, string>> = {
+  blocked: { en: "Blocked outside the code: unblock, then Resume", fr: "Bloqué hors du code : débloquer puis Reprendre" },
+  dirty: { en: "Uncommitted changes: commit, then Resume", fr: "Modifications non commitées : commiter puis Reprendre" },
+  conflict: { en: "Merge conflict: resolve it, then Resume", fr: "Conflit de merge : le résoudre puis Reprendre" },
+  gate: { en: "Gate not passed: check it, then Resume", fr: "Gate non passé : le vérifier puis Reprendre" },
+  rounds: { en: "Too many rounds: read the card, then Resume", fr: "Trop d'allers-retours : relire la carte puis Reprendre" },
+  lead: { en: "The lead is silent: check its terminal, then Resume", fr: "Lead muet : voir son terminal puis Reprendre" },
+  pr: { en: "PR not merged: open it, then Resume", fr: "PR non mergée : l'ouvrir puis Reprendre" },
+  other: { en: "Open the card, fix, then Resume", fr: "Ouvrir la carte, corriger puis Reprendre" },
+};
+
+const GOAL: Record<Extract<NotifyFact, { kind: "goal" }>["reason"], Record<NotifyLang, [fact: string, gesture: string]>> = {
+  half: { en: ["goal at half budget", ""], fr: ["objectif à mi-budget", ""] },
+  spent: { en: ["goal budget reached", "Validate or extend"], fr: ["budget de l'objectif atteint", "Valider ou rallonger"] },
+  claimed: { en: ["goal declared reached", "Validate or restart"], fr: ["objectif déclaré atteint", "Valider ou relancer"] },
+  paused: { en: ["goal paused", "Resume or abandon"], fr: ["objectif en pause", "Reprendre ou abandonner"] },
+};
+
+/** The two halves of one alert's sentence: what happened, and the gesture expected (or ""). */
+function say(a: NotifySubject, subtitle: string | null, lang: NotifyLang): [fact: string, gesture: string] {
+  const fr = lang === "fr";
+  const card = a.cardTitle ?? "";
+  const quoted = card ? (fr ? ` « ${card} »` : ` “${card}”`) : "";
+  const text = subtitle ?? "";
+  const f = a.fact;
+  switch (f?.kind) {
+    case "peerBlocked":
+      return [fr ? `agent bloqué sur ${f.peer}` : `agent blocked on ${f.peer}`, card];
+    case "question":
+      return ["question", text];
+    case "noteDone":
+      return [fr ? "terminé" : "done", text];
+    case "note":
+      return ["note", text];
+    case "copilotDown":
+      return [fr ? "ne répond plus" : "not answering", fr ? "Ouvrir son terminal" : "Open its terminal"];
+    case "cleanupRefused":
+      return [fr ? "nettoyage refusé" : "cleanup refused", fr ? `Vérifier la carte${quoted}` : `Check the card${quoted}`];
+    case "released":
+      return [fr ? "carte rendue au lead" : "card given back to the lead", card];
+    case "orchestratorStopped":
+      return [fr ? "orchestrateur arrêté" : "orchestrator stopped", fr ? "Le relancer" : "Restart it"];
+    case "lotHalted":
+      return [fr ? "lot arrêté" : "lot halted", `${HALT[f.cause][lang]}${quoted}`];
+    case "lotDone":
+      return [fr ? `lot terminé : ${plural(f.cards, "carte", "cartes")}` : `lot finished: ${plural(f.cards, "card", "cards")}`, ""];
+    case "goal": {
+      const [fact, gesture] = GOAL[f.reason][lang];
+      const recipes = f.recipes ? (fr ? plural(f.recipes, "recette à tester", "recettes à tester") : plural(f.recipes, "manual test to run", "manual tests to run")) : "";
+      return [fact, [gesture, recipes].filter(Boolean).join(" — ")];
+    }
+    case "mention":
+      return [fr ? `${f.who} t'a mentionné` : `${f.who} mentioned you`, f.thread ? (fr ? "Ouvrir la discussion du projet" : "Open the project thread") : card];
+    case "manualMerge":
+      return [
+        fr ? "PR à merger à la main" : "PR to merge by hand",
+        f.refused ? (fr ? "GitHub refuse l'auto-merge" : "GitHub refused auto-merge") : (fr ? "Auto-merge désactivé sur ce dépôt" : "Auto-merge is off for this repo"),
+      ];
+    case "resumed":
+      return [fr ? plural(f.agents, "agent repris", "agents repris") : plural(f.agents, "agent resumed", "agents resumed"), ""];
+    case "lateCommits":
+      return [
+        fr ? plural(f.commits, "commit après le merge", "commits après le merge") : plural(f.commits, "commit after the merge", "commits after the merge"),
+        fr ? `Les porter sur ${f.base}${quoted}` : `Bring them to ${f.base}${quoted}`,
+      ];
+  }
+  if (a.status === "blocked") {
+    // The copilot's rephrase of the question when there is one; else the gesture alone.
+    const gesture = text ? [text, card].filter(Boolean).join(" · ") : fr ? `Répondre${quoted || " à l'agent"}` : `Reply${quoted || " to the agent"}`;
+    return [fr ? "agent bloqué" : "agent blocked", gesture];
+  }
+  if (a.status === "stalled") return [fr ? "carte arrêtée" : "card stopped", fr ? `Relancer${quoted}` : `Relaunch${quoted}`];
+  if (a.status === "note") return ["note", text];
+  if (a.cardStatus === "review") return [fr ? "carte prête à relire" : "card ready for review", card];
+  return [fr ? "agent terminé" : "agent finished", card];
+}
+
+/** Whose news it is: the project, or the board itself when there is none. */
+function projectOf(a: NotifySubject, lang: NotifyLang): string {
+  if (a.fact?.kind === "copilotDown") return lang === "fr" ? "Copilote" : "Copilot";
+  return repoOf(a.cwd) || "Collie";
 }
 
 /**
- * The state marker alone — what is LEFT TO DO (see the header), split out of {@link notifyContent}
- * because the multi-agent digest counts BY MARKER rather than by agent (`1 question, 2 to review`,
- * NOTIFY_AUDIT.md §3.5, `notifications.ts`). One rule, two renderings: a digest can never disagree
- * with the notifications it collapsed about which state each of them was in.
+ * Title + body for a single outstanding alert. `subtitle` is free text written FOR the operator (an
+ * agent's note, the copilot's rephrase of a question), or null.
  */
-export function notifyMarker(a: NotifySubject): "Needs you" | "Stalled" | "Review" | "Done" | "Note" {
-  if (a.status === "blocked") return "Needs you";
-  // The card's work has STOPPED and nothing will restart it — its pane vanished, or its handoff
-  // never landed. One marker for both, because they are one decision (NOTIFY_AUDIT.md §6.4).
-  if (a.status === "stalled") return "Stalled";
-  // The card its predecessor was blocking may now be started — and NOTHING WILL START IT FOR YOU
-  // (bridge/cards.ts, "THE DEPENDENCY IS A GATE, NOT A TRIGGER"). Its own word, never `Needs you`:
-  // this is the only marker of the set that reports an opened door rather than a demand, and
-  // dressing it up as a demand is exactly how a pleasant notification becomes an unwelcome one.
-  // An agent reporting as it goes (ADR 0019): its own word, which asks nothing of you.
-  if (a.status === "note") return "Note";
-  return a.cardStatus === "review" ? "Review" : "Done";
+export function notifyContent(a: NotifySubject, subtitle: string | null, lang: NotifyLang): { title: string; body: string } {
+  const [fact, gesture] = say(a, subtitle, lang);
+  return { title: `${projectOf(a, lang)} · ${fact}`, body: [a.session, gesture].filter((p): p is string => !!p).join(" · ") };
+}
+
+/** An alert that asks nothing: it leaves the phone's slot when the next one arrives. */
+export function asksNothing(a: NotifySubject): boolean {
+  const f = a.fact;
+  if (f?.kind === "lotDone" || f?.kind === "noteDone") return true;
+  if (f?.kind === "goal") return f.reason === "half";
+  if (f?.kind === "mention") return false;
+  if (a.status === "note") return true;
+  return a.status === "done" && !f && a.cardStatus !== "review";
+}
+
+/** Lines a summary lists before it says `+N`: the push payload is bounded. */
+const SUMMARY_LINES = 8;
+const URGENCY: Record<NotifySubject["status"], number> = { blocked: 0, stalled: 1, done: 2, note: 3 };
+
+/** Several alerts in the one slot: how many, then one line each, most urgent first. */
+export function summaryContent(alerts: readonly NotifySubject[], lang: NotifyLang): { title: string; body: string } {
+  const lines = [...alerts]
+    .sort((a, b) => Number(asksNothing(a)) - Number(asksNothing(b)) || URGENCY[a.status] - URGENCY[b.status])
+    .map((a) => `${projectOf(a, lang)}${lang === "fr" ? " : " : ": "}${say(a, null, lang)[0]}`);
+  const shown = lines.slice(0, SUMMARY_LINES);
+  if (lines.length > shown.length) shown.push(`+${lines.length - shown.length}`);
+  return { title: lang === "fr" ? `${alerts.length} choses à faire` : `${alerts.length} things to do`, body: shown.join("\n") };
+}
+
+/** A newer release: nothing to do from the lock screen, the tap opens Settings. */
+export function updateContent(version: string, lang: NotifyLang): { title: string; body: string } {
+  return { title: lang === "fr" ? `Collie · version ${version} disponible` : `Collie · version ${version} available`, body: "" };
 }
 
 /**
- * Where a tap should land: the CARD when the notification is about a card to read (the `Review`
- * marker above) or when there is no pane to land in at all, else undefined — the pane, exactly as
- * before. Shared by all three surfaces (the push payload, the toast, the bell) so the marker and the
- * destination stay one decision.
- *
- * THE MISSING PANE IS THE SECOND RULE, not a special case: an alert the board raised about a card
- * (bridge/board-notify.ts) has no terminal behind it, so its card is the only place its tap can go —
- * whatever column that card now reads.
+ * Where a tap should land: the CARD when the notification is about a card to read or when there is
+ * no pane to land in at all, else undefined — the pane. Shared by all three surfaces (the push
+ * payload, the toast, the bell) so the sentence and the destination stay one decision.
  */
 export function notifyCardId(a: NotifySubject): string | undefined {
   if (a.cardStatus === "review") return a.cardId;

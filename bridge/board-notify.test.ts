@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-  alarm,
+  alarm, haltCause,
   BoardNotifier,
   type BoardAlertSink,
   type BoardNotifySource,
@@ -13,7 +13,7 @@ import {
 import { paneReason } from "./cards.ts";
 import type { BoardEvent } from "./db.ts";
 import { NotifyLog } from "./notify-log.ts";
-import { notifyCardId, notifyContent, notifyMarker } from "./notify-content.ts";
+import { notifyCardId, notifyContent } from "./notify-content.ts";
 import type { Alert } from "./notifications.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 
@@ -83,7 +83,7 @@ describe("tell", () => {
   test("keeps a refused cleanup and an expired hold, with what happened in the subtitle", () => {
     expect(tell(event(1, "card.cleanup_failed", { stage: "worktree", error: "has uncommitted changes" }))).toEqual({
       status: "blocked",
-      subtitle: "worktree kept: has uncommitted changes",
+      fact: { kind: "cleanupRefused" },
     });
     expect(tell(event(2, "card.released", { why: "expired" }))?.status).toBe("done");
   });
@@ -101,7 +101,7 @@ describe("tell", () => {
   });
 
   test("survives a payload that isn't the shape it expects", () => {
-    expect(tell(event(1, "card.cleanup_failed", { stage: 7 }))?.subtitle).toBe("cleanup kept");
+    expect(tell(event(1, "card.cleanup_failed", { stage: 7 }))?.fact).toEqual({ kind: "cleanupRefused" });
   });
 });
 
@@ -129,9 +129,9 @@ describe("BoardNotifier", () => {
     expect(entry?.paneId).toBeUndefined();
     expect(entry?.cardId).toBe("c1");
     // …and the bell renders it through the same composition a pane alert goes through.
-    expect(notifyContent({ ...entry!, status: entry!.status }, entry?.subtitle ?? null)).toEqual({
-      title: "Needs you · Ship the bell",
-      body: "collie-board · branch kept: not merged",
+    expect(notifyContent(entry!, null, "fr")).toEqual({
+      title: "collie-board · nettoyage refusé",
+      body: "Vérifier la carte « Ship the bell »",
     });
   });
 
@@ -147,24 +147,27 @@ describe("BoardNotifier", () => {
     notifier.update();
 
     expect(log.recent()).toHaveLength(1);
-    expect(log.recent()[0]?.subtitle).toBe("branch kept: not merged");
+    expect(log.recent()[0]?.fact).toEqual({ kind: "cleanupRefused" });
   });
 });
 
 describe("alarm", () => {
   test("keeps the facts nothing else reports, and says what to do about them", () => {
-    expect(alarm(event(1, "card.status", { to: "orphaned" }))).toEqual({
-      status: "stalled",
-      subtitle: "its agent's pane is gone — relaunch from the last handoff",
-    });
-    expect(alarm(event(2, "handoff.expired", { sessionId: "s1" }))).toEqual({
-      status: "stalled",
-      subtitle: "handoff never landed — the agent wrote no note",
-    });
-    expect(alarm(event(3, "handoff.failed", { error: "card has no workspace" }))).toEqual({
-      status: "stalled",
-      subtitle: "handoff failed: card has no workspace",
-    });
+    expect(alarm(event(1, "card.status", { to: "orphaned" }))).toEqual({ status: "stalled" });
+    expect(alarm(event(2, "handoff.expired", { sessionId: "s1" }))).toEqual({ status: "stalled" });
+    // The raw error stays on the card.
+    expect(alarm(event(3, "handoff.failed", { error: "card has no workspace" }))).toEqual({ status: "stalled" });
+  });
+
+  test("a halt is read for its gesture, never relayed as git output", () => {
+    expect(haltCause("blocked outside the code: no key — operator: add it")).toBe("blocked");
+    expect(haltCause("merge direct: the checkout has uncommitted changes")).toBe("dirty");
+    expect(haltCause("lot merge: CONFLICT (content) in a.ts")).toBe("conflict");
+    expect(haltCause("gate stuck for 20 min")).toBe("gate");
+    expect(haltCause("5 rounds without the lead finding it finished")).toBe("rounds");
+    expect(haltCause("no verdict from the lead 31 min after the worker landed")).toBe("lead");
+    expect(haltCause("PR not merged: checks failed")).toBe("pr");
+    expect(haltCause("fatal: whatever")).toBe("other");
   });
 
   test("a card moved to `review` by hand raises nothing: the operator made the gesture", () => {
@@ -197,10 +200,9 @@ describe("BoardNotifier — the board's own alerts", () => {
     // No pane — and that absence is what sends every surface's tap to the card.
     expect(alert?.paneId).toBeUndefined();
     expect(notifyCardId(alert!)).toBe("c1");
-    expect(notifyMarker(alert!)).toBe("Stalled");
-    expect(notifyContent(alert!, alert!.subtitle ?? null)).toEqual({
-      title: "Stalled · Ship it",
-      body: "collie-board · its agent's pane is gone — relaunch from the last handoff",
+    expect(notifyContent(alert!, null, "en")).toEqual({
+      title: "collie-board · card stopped",
+      body: "Relaunch “Ship it”",
     });
   });
 
@@ -232,7 +234,7 @@ describe("BoardNotifier — the board's own alerts", () => {
 
     db.events.push({ ...event(1, "handoff.expired", { sessionId: "s1" }), cardId: "c1" });
     notifier.update();
-    expect(alerts.armed.get("card:c1")?.subtitle).toBe("handoff never landed — the agent wrote no note");
+    expect(alerts.armed.get("card:c1")?.status).toBe("stalled");
 
     // The agent keeps working in the same pane: nobody has dealt with it, so the alert stands.
     notifier.update();
@@ -289,7 +291,7 @@ describe("BoardNotifier — the board's own alerts", () => {
     // The orphan produced nothing — an alarm with nowhere to go is not silently turned into a bell
     // entry, because a bell entry cannot be retracted and this fact needs to be.
     expect(log.recent()).toHaveLength(1);
-    expect(log.recent()[0]?.subtitle).toBe("branch kept: not merged");
+    expect(log.recent()[0]?.fact).toEqual({ kind: "cleanupRefused" });
   });
 });
 
@@ -331,8 +333,8 @@ describe("BoardNotifier — how a run ends (ADR 0017)", () => {
     db.events.push(halted(1));
     notifier.update();
     const alert = alerts.armed.get("card:c1")!;
-    expect(notifyMarker(alert)).toBe("Needs you");
-    expect(alert.subtitle).toBe("run halted: 5 rounds without the lead finding it finished");
+    expect(alert.status).toBe("blocked");
+    expect(alert.fact).toEqual({ kind: "lotHalted", cause: "rounds" });
     notifier.update();
     expect(alerts.log).toEqual(["arm card:c1"]);
 
@@ -350,9 +352,9 @@ describe("BoardNotifier — how a run ends (ADR 0017)", () => {
     db.events.push(done(1));
     notifier.update();
     const alert = alerts.armed.get("run:r1")!;
-    expect(notifyMarker(alert)).toBe("Done");
+    expect(alert.status).toBe("done");
     expect(notifyCardId(alert)).toBe("c1");
-    expect(alert.subtitle).toBe("run finished — all 2 cards filed");
+    expect(alert.fact).toEqual({ kind: "lotDone", cards: 2 });
     notifier.update();
     expect(alerts.log).toEqual(["arm run:r1"]);
 
@@ -422,10 +424,10 @@ describe("BoardNotifier — an agent's note (POST /api/board/notify, ADR 0019)",
     const notifier = new BoardNotifier(db, new NotifyLog(() => 0), alerts);
     db.events.push(note(1, null));
     notifier.update(pane("working"));
-    expect(notifyMarker(alerts.armed.get("note:p1")!)).toBe("Needs you");
+    expect(alerts.armed.get("note:p1")!.fact).toEqual({ kind: "question" });
     db.events.push({ ...note(2, null), payload: { paneId: "p1", message: "Shipped", kind: "done" } });
     notifier.update(pane("working"));
-    expect(notifyMarker(alerts.armed.get("note:p1")!)).toBe("Done");
+    expect(alerts.armed.get("note:p1")!.fact).toEqual({ kind: "noteDone" });
   });
 
   test("a plain note asks nothing: bell only, nothing rings, even persistent", () => {
@@ -480,8 +482,8 @@ describe("BoardNotifier — an agent's note (POST /api/board/notify, ADR 0019)",
 describe("tell: a refused auto-merge (B15)", () => {
   test("says what to do, in the bell", () => {
     const e = { id: 1, cardId: "c", type: "card.automerge_refused", payload: { error: "GraphQL: Auto merge is not allowed for this repository (enablePullRequestAutoMerge)" }, ts: 1 };
-    expect(tell(e)).toEqual({ status: "blocked", subtitle: "PR open — auto-merge is off for this repo; merge it yourself" });
-    expect(tell({ ...e, payload: { error: "boom" } })!.subtitle).toBe("PR open — GitHub refused auto-merge: boom");
+    expect(tell(e)).toEqual({ status: "blocked", fact: { kind: "manualMerge", refused: false } });
+    expect(tell({ ...e, payload: { error: "boom" } })!.fact).toEqual({ kind: "manualMerge", refused: true });
   });
   test("stays silent when the board merges the PR itself — nothing for the operator to do", () => {
     const e = { id: 1, cardId: "c", type: "card.automerge_refused", payload: { error: "Auto merge is not allowed for this repository", boardMerges: true }, ts: 1 };
@@ -517,9 +519,9 @@ describe("lost terminals' recap (resume-lost.ts)", () => {
     const db = source([]);
     const bell = new NotifyLog(() => 0);
     const notifier = new BoardNotifier(db, bell, alerts);
-    db.events.push({ ...event(1, "herd.resumed", { line: "Terminaux perdus : 2 agents repris" }), cardId: null });
+    db.events.push({ ...event(1, "herd.resumed", { resume: ["a", "b"] }), cardId: null });
     notifier.update();
     expect(alerts.log).toEqual([]);
-    expect(bell.recent()).toMatchObject([{ status: "note", subtitle: "Terminaux perdus : 2 agents repris", pushed: false }]);
+    expect(bell.recent()).toMatchObject([{ status: "note", fact: { kind: "resumed", agents: 2 }, pushed: false }]);
   });
 });

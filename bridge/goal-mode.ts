@@ -55,7 +55,7 @@ export function dueCheckpoints(v: GoalView, now: number): { reason: CheckpointRe
 
 /** Journal a checkpoint; board-notify.ts takes it to the herd's slot. */
 export function recordCheckpoint(db: BoardDb, v: GoalView, reason: CheckpointReason, key: string | null, message?: string): void {
-  db.recordEvent(null, GOAL_CHECKPOINT, { goalId: v.id, repoPath: v.repoPath, reason, key, summary: goalSummary(v), ...(message ? { message } : {}) });
+  db.recordEvent(null, GOAL_CHECKPOINT, { goalId: v.id, repoPath: v.repoPath, reason, key, summary: goalSummary(v), recipes: v.progress.recettes, ...(message ? { message } : {}) });
 }
 
 /** A bound paused the objective: the operator hears it as ONE checkpoint — the budget's own if that

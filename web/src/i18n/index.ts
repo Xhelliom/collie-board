@@ -6,7 +6,7 @@ import { CATALOG, type MessageKey } from "./catalog";
 // the default at first launch; "auto" (follow the browser) is an explicit choice, stored as such. A
 // message is written ONCE, with both languages side by side, so a missing translation is a type error
 // rather than a hole found on a phone. Every screen goes through here, upstream's included (Settings,
-// gallery, history, artifacts, pane, Spaces): no .tsx shows a literal string — i18n/no-literal-text.test.ts fails on one; only the notification markers (lib/notify-content.ts) stay English (see ADR 0038, "Not done").
+// gallery, history, artifacts, pane, Spaces): no .tsx shows a literal string — i18n/no-literal-text.test.ts fails on one; notification sentences live in lib/notify-content.ts, shared with the bridge (ADR 0070).
 
 export type Locale = "en" | "fr";
 export const LOCALES: readonly Locale[] = ["en", "fr"];
@@ -38,6 +38,14 @@ const browserLanguage = () => (typeof navigator === "undefined" ? undefined : na
 let current: Locale = resolveLocale(preference, browserLanguage());
 
 export const getPreference = (): Preference => preference;
+/** Whether a language was ever picked on this device (as opposed to the default). */
+export const hasPreference = (): boolean => {
+  try {
+    return localStorage.getItem(KEY) !== null;
+  } catch {
+    return false;
+  }
+};
 export const getLocale = (): Locale => current;
 
 export function setPreference(p: Preference): void {

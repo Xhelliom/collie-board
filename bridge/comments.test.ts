@@ -199,7 +199,7 @@ describe("card comments", () => {
     b.applyJournal(REPO, a.journalOutbox(REPO, new Hlc("aaaaaaaaaaaa"), "alice@corp.io"), new Hlc("bbbbbbbbbbbb"));
     notifierB.update();
     const alert = alertsB.armed.get(`mention:${card.id}`);
-    expect(alert?.subtitle).toBe("Alice Durand t'a mentionné sur « shared »");
+    expect(alert?.fact).toEqual({ kind: "mention", who: "Alice Durand" });
     expect(alert?.cardId).toBe(card.id);
 
     await thread(b, card.id, "p-agent"); // an agent reading the thread is not Bob reading it
@@ -269,7 +269,7 @@ describe("project comments", () => {
     expect(b.journalUnsent(REPO)).toBe(0); // an applied line is not journaled back
     await Bun.sleep(2); // the read above came before the line: it does not retract it
     notifierB.update();
-    expect(armed.get(`mention:repo:${REPO}`)?.subtitle).toBe("Alice Durand t'a mentionné dans la discussion du projet shared");
+    expect(armed.get(`mention:repo:${REPO}`)?.fact).toEqual({ kind: "mention", who: "Alice Durand", thread: true });
     await Bun.sleep(2);
     await threadP(b, REPO);
     notifierB.update();

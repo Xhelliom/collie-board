@@ -3,7 +3,7 @@ import { StatusSignal, type Signal } from "@/components/status-signal";
 import { Bell, X } from "lucide-react";
 import { useNavigate, useRevalidator, useRouteLoaderData } from "react-router";
 
-import { useT } from "@/i18n";
+import { getLocale, useT } from "@/i18n";
 import { BottomSheet } from "@/components/ui/sheet";
 import { deleteNotifyLogEntry, getNotifyLog, markAllNotifyLogRead, markNotifyLogEntryRead } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
@@ -25,7 +25,7 @@ import type { NotifyLogEntry } from "@/lib/types";
 
 /** A history row IS the notification that fired, re-rendered — same composition, plus the subtitle
  *  the copilot back-patched into the entry after the push had already gone out. */
-const content = (e: NotifyLogEntry) => notifyContent(e, e.subtitle ?? null);
+const content = (e: NotifyLogEntry) => notifyContent(e, e.subtitle ?? null, getLocale());
 
 /** The state dot, one colour per notifiable state. The board's own `stalled` reuses the tint the
  *  board already gives an `orphaned` card (lib/board.ts), so the bell and the column agree at a glance. */
@@ -164,9 +164,8 @@ function NotifyLogList({ onPick }: { onPick: () => void }) {
             >
               <StatusSignal status={SIGNAL[e.status]} className="mt-0.5" decorative />
               <span className="min-w-0 flex-1">
-                {/* The same sentence the push sent, composed once (lib/notify-content.ts): the marker
-                    and the SUBJECT here, then where/repo/what happened on the line below, which is
-                    free to run to two lines because the copilot's subtitle lands in it. */}
+                {/* The same sentence the push sent, composed once (lib/notify-content.ts): the project
+                    and what happened, then the gesture expected, free to run to two lines. */}
                 <span className="block truncate text-sm font-medium">{content(e).title}</span>
                 <span className="line-clamp-2 text-xs text-muted-foreground">{content(e).body}</span>
               </span>

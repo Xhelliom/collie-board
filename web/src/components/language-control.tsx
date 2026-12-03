@@ -2,6 +2,7 @@ import { Languages } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { setPreference, usePreference, useT, type Preference } from "@/i18n";
+import { syncNotifyLang } from "@/lib/notify-lang";
 
 // Settings: the language of the board, projects and cards (ADR 0024). "Automatic" follows the browser.
 // Names stay in their own language ("Français" is never "French") so the one who cannot read the
@@ -26,7 +27,10 @@ export function LanguageControl() {
         <select
           aria-label={t("language.label")}
           value={pref}
-          onChange={(e) => setPreference(e.target.value as Preference)}
+          onChange={(e) => {
+              setPreference(e.target.value as Preference);
+              syncNotifyLang();
+            }}
           className="h-10 shrink-0 rounded-lg border border-border bg-background px-2 text-sm"
         >
           {OPTIONS.map((o) => (

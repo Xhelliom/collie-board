@@ -1,4 +1,4 @@
-import { notifyCardId, notifyContent, notifyMarker, repoOf } from "./notify-content.ts";
+import { asksNothing, notifyCardId, notifyContent, summaryContent, type NotifyFact, type NotifyLang } from "./notify-content.ts";
 import type { PushMessage } from "./push.ts";
 import { type AgentStatus, type AgentView } from "./types.ts";
 
@@ -33,9 +33,9 @@ export interface NotifyClock<H> {
 
 /** The current state of the herd's single notification, derived from everything outstanding. */
 export interface HerdSummary {
-  /** Headline: "Needs you · <subject>" for one (notify-content.ts), or "1 question, 2 to review". */
+  /** Headline: "<project> · <fact>" for one (notify-content.ts), or "2 things to do". */
   title: string;
-  /** Sub-line: "<repo> · <what happened>" for one outstanding alert, or the subjects for a digest. */
+  /** The gesture expected (or nothing) for one alert; one line per alert for several. */
   body: string;
   /** Deep-link target when exactly one alert is outstanding; undefined for a multi-agent digest. */
   paneId?: string;
@@ -103,6 +103,8 @@ export interface Alert {
   workspaceLabel?: string;
   cwd: string;
   status: NotifiableStatus;
+  /** What happened, when the status alone does not say it (notify-content.ts). */
+  fact?: NotifyFact;
   /**
    * The card title is the SUBJECT of every surface's sentence (notify-content.ts). The pane's own
    * names — its herdr label and Claude's `/rename` — are deliberately NOT carried: since N9 no
@@ -132,63 +134,6 @@ export interface Alert {
  *  alert has a pane, and the name is kept because it says WHEN the hooks see one. */
 export type FiredAlert = Alert;
 
-/**
- * How each state is COUNTED in a digest, in the fixed order they're listed — most urgent first: a
- * blocked agent is stalled on an answer only you can give, a finished card is not. Fixed rather than
- * by-size so the headline doesn't reshuffle itself every time one alert resolves.
- *
- * The count form is why the words differ from the single-alert markers they're keyed by ("1 Needs
- * you" is not a sentence). The MARKERS are the same, from the same `notifyMarker` — so `Review` here
- * and `Review` on its own notification can never mean two different things (§3.5, card N5).
- */
-const DIGEST_COUNTS: ReadonlyArray<readonly [ReturnType<typeof notifyMarker>, (n: number) => string]> = [
-  ["Needs you", (n) => `${n} question${n > 1 ? "s" : ""}`],
-  // A blocked agent is waiting on you NOW, on an open session; a stalled card already stopped, and
-  // ten more minutes change nothing — so it reads second. It reads before `Review` for the mirror
-  // reason: a review is work you choose to pick up, a stalled card is work that did not happen.
-  ["Stalled", (n) => `${n} stalled`],
-  ["Review", (n) => `${n} to review`],
-  ["Done", (n) => `${n} done`],
-  // Something that asks nothing (a goal's half-way point, a mention) — last.
-  ["Note", (n) => `${n} note${n > 1 ? "s" : ""}`],
-];
-
-/**
- * The digest headline: `1 question, 2 to review` — WHAT is waiting, not how many workers produced it
- * (`3 agents done` counted the one thing that carries no information, §2.1/§3.5). Groups with nothing
- * in them are dropped, so a uniform herd reads `3 to review` and never mentions the empty states.
- */
-function digestTitle(alerts: Alert[]): string {
-  return DIGEST_COUNTS.map(([marker, say]) => [alerts.filter((a) => notifyMarker(a) === marker).length, say] as const)
-    .filter(([n]) => n > 0)
-    .map(([n, say]) => say(n))
-    .join(", ");
-}
-
-/**
- * A lock screen gives the body two lines, and three subjects saturate them (§3.5) — so the list is
- * capped at three plus a `+N` for the rest, and each subject at a length two of them still fit on a
- * line. Without both caps one long card title pushes the others off the screen it was meant to name.
- */
-const DIGEST_SUBJECTS = 3;
-const SUBJECT_CHARS = 32;
-const clip = (s: string) => (s.length > SUBJECT_CHARS ? `${s.slice(0, SUBJECT_CHARS - 1).trimEnd()}…` : s);
-
-/**
- * The digest body: the SUBJECTS of what is outstanding — the card, else its repo, the same subject
- * rule a single alert's title follows (notify-content.ts). Never the agent name: herdr reports the
- * pane KIND for all of them, so a digest of three read `claude, claude, claude` (§2.1).
- *
- * A subject that resolves to nothing (no card, unreadable cwd) is DROPPED rather than joined as an
- * empty slot — the title already carries the count, so a missing name costs its entry and no more.
- */
-function digestBody(alerts: Alert[]): string {
-  const subjects = [...new Set(alerts.map((a) => a.cardTitle?.trim() || repoOf(a.cwd)))].filter((s) => s.length > 0);
-  const shown = subjects.slice(0, DIGEST_SUBJECTS).map(clip);
-  if (subjects.length > shown.length) shown.push(`+${subjects.length - shown.length}`);
-  return shown.join(" · ");
-}
-
 export class NotificationCoordinator<H = unknown> {
   // THE KEY IS OPAQUE. It is a pane id for a pane alert because that is the id a transition has;
   // the board keys its own facts `card:<id>` (board-notify.ts). Nothing below reads it as anything
@@ -199,6 +144,8 @@ export class NotificationCoordinator<H = unknown> {
   private readonly outstanding = new Map<string, Alert>();
   /** key → alert held back from the push, only while its `beforeFire` wait lasts (never rendered). */
   private readonly holding = new Map<string, Alert>();
+  /** Alerts the slot has actually rendered. */
+  private readonly shown = new WeakSet<Alert>();
   /** Cards whose « agent finished » was already said: once per card.
    *  shortcut: memory only and never reset — a restart, or a card relaunched much later, is the limit;
    *  key it on the session if a relaunched card must be heard again. */
@@ -230,6 +177,8 @@ export class NotificationCoordinator<H = unknown> {
     // the digest (bridge/lot-push.ts). The bell is the only trace of it, and it said so (`pushed`).
     // "silent" leaves no trace at all, not even there.
     private readonly hold?: (key: string, alert: Alert) => boolean | "silent",
+    /** The language set in the app (notify-prefs.ts), read live. */
+    private readonly lang: () => NotifyLang = () => "en",
   ) {}
 
   /** Wire to `StateEngine.onTransition`. */
@@ -343,7 +292,12 @@ export class NotificationCoordinator<H = unknown> {
     this.holding.delete(id);
     if (doneCard) this.doneSaid.add(doneCard);
     this.onFire?.(alert, !held);
-    if (!held) this.emit(true);
+    if (held) return;
+    // An alert that asks nothing has been seen: the next one takes its place.
+    for (const [key, other] of this.outstanding) {
+      if (key !== id && this.shown.has(other) && asksNothing(other)) this.outstanding.delete(key);
+    }
+    this.emit(true);
   }
 
   /**
@@ -375,6 +329,7 @@ export class NotificationCoordinator<H = unknown> {
       this.sink.clear();
       return;
     }
+    for (const a of this.outstanding.values()) this.shown.add(a);
     this.sink.render(this.summarize(renotify), this.outstanding.size);
   }
 
@@ -388,13 +343,13 @@ export class NotificationCoordinator<H = unknown> {
       // an already-filled `subtitle` survives every re-render of the summary.
       const cardId = notifyCardId(a);
       return {
-        ...notifyContent(a, a.subtitle ?? null),
+        ...notifyContent(a, a.subtitle ?? null, this.lang()),
         ...(a.paneId ? { paneId: a.paneId } : {}),
         renotify,
         ...(cardId ? { cardId } : {}),
       };
     }
-    return { title: digestTitle(entries), body: digestBody(entries), renotify };
+    return { ...summaryContent(entries, this.lang()), renotify };
   }
 
   private cancelPending(id: string): void {

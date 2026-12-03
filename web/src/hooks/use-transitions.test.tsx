@@ -81,33 +81,31 @@ describe("useAgentTransitions toasts", () => {
     // Opening the app on an agent that is ALREADY stuck must stay silent…
     mount({ from: "blocked" });
     await settle();
-    expect(screen.queryByText(/Needs you/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/agent blocked/)).not.toBeInTheDocument();
 
     // …and the transition into it must not.
     advance("working");
     advance("blocked");
-    expect(await screen.findByText(/Needs you/)).toBeInTheDocument();
+    expect(await screen.findByText(/agent blocked/)).toBeInTheDocument();
   });
 
   test("names the work, not the worker — the same sentence the push sends", async () => {
     mount();
     advance("done");
-    await screen.findByText("Done · Ship the toasts");
+    await screen.findByText("webapp · agent finished");
 
-    // Not "claude is done", and not "the refactor is done" either: the subject is the CARD, which is
-    // what the push's title says too (lib/notify-content.ts). The second line is where to go look —
-    // the herd session, then the repo, which the card title displaced out of the title.
-    expect(screen.getByText("Done · Ship the toasts")).toBeInTheDocument();
-    expect(screen.getByText("side · webapp")).toBeInTheDocument();
+    // The push's own sentence (lib/notify-content.ts): where to go look, then the card.
+    expect(screen.getByText("webapp · agent finished")).toBeInTheDocument();
+    expect(screen.getByText("side · Ship the toasts")).toBeInTheDocument();
   });
 
   test("one toast per pane: a blocked→done flip replaces its own notice", async () => {
     mount();
     advance("blocked");
-    expect(await screen.findByText(/Needs you/)).toBeInTheDocument();
+    expect(await screen.findByText(/agent blocked/)).toBeInTheDocument();
     advance("done");
-    expect(await screen.findByText("Done · Ship the toasts")).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText(/Needs you/)).not.toBeInTheDocument());
+    expect(await screen.findByText("webapp · agent finished")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/agent blocked/)).not.toBeInTheDocument());
   });
 
   test("goes away on its own after its TTL", async () => {
@@ -115,11 +113,11 @@ describe("useAgentTransitions toasts", () => {
     try {
       mount();
       advance("blocked");
-      expect(await screen.findByText(/Needs you/)).toBeInTheDocument();
+      expect(await screen.findByText(/agent blocked/)).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(5000));
-      expect(screen.getByText(/Needs you/)).toBeInTheDocument();
+      expect(screen.getByText(/agent blocked/)).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(1500));
-      await waitFor(() => expect(screen.queryByText(/Needs you/)).not.toBeInTheDocument());
+      await waitFor(() => expect(screen.queryByText(/agent blocked/)).not.toBeInTheDocument());
     } finally {
       vi.useRealTimers();
     }
@@ -134,25 +132,25 @@ describe("useAgentTransitions toasts", () => {
     expect(await screen.findByTestId("landed")).toHaveTextContent("/pane/w1%3Ap1?s=side");
   });
 
-  test("a card that landed in review: the marker changes and Open leaves the terminal behind", async () => {
+  test("a card that landed in review: the sentence changes and Open leaves the terminal behind", async () => {
     const user = userEvent.setup();
     mount();
     // `reconcile()` moved the card to `review` on the same snapshot that reported the pane done, so
     // the diff already sees it — no re-reading, unlike the push's 30s-later fire (NOTIFY_AUDIT.md §4.2).
     advance("done", { cardId: "c1", cardStatus: "review" });
 
-    expect(await screen.findByText("Review · Ship the toasts")).toBeInTheDocument();
+    expect(await screen.findByText("webapp · card ready for review")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Open" }));
     // The card, not `/pane/w1%3Ap1` — the pane is where there is nothing left to do (§4.1).
     expect(await screen.findByTestId("landed")).toHaveTextContent("/card/c1");
   });
 
-  test("a card that is NOT in review is untouched — `Done`, and Open goes into the pane", async () => {
+  test("a card that is NOT in review is untouched — « agent finished », and Open goes into the pane", async () => {
     const user = userEvent.setup();
     mount();
     advance("done", { cardId: "c1", cardStatus: "working" });
 
-    expect(await screen.findByText("Done · Ship the toasts")).toBeInTheDocument();
+    expect(await screen.findByText("webapp · agent finished")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Open" }));
     expect(await screen.findByTestId("landed")).toHaveTextContent("/pane/w1%3Ap1?s=side");
   });
@@ -162,7 +160,7 @@ describe("useAgentTransitions toasts", () => {
     advance("blocked");
     await settle();
 
-    expect(screen.queryByText(/Needs you/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/agent blocked/)).not.toBeInTheDocument();
   });
 
   test("says nothing about the board's own agent — a real pane, not a worker", async () => {
@@ -170,6 +168,6 @@ describe("useAgentTransitions toasts", () => {
     advance("blocked");
     await settle();
 
-    expect(screen.queryByText(/Needs you/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/agent blocked/)).not.toBeInTheDocument();
   });
 });

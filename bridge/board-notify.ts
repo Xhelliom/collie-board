@@ -27,10 +27,10 @@
 // screen as an agent going blocked. What the coordinator had to give up for that is the assumption
 // that an alert is a pane: it keys on an opaque string, and this module keys `card:<id>` (§6.4).
 
-import { basename } from "node:path";
-
 import type { BoardEvent } from "./db.ts";
 import type { NotifyLog, NotifyLogEntry } from "./notify-log.ts";
+import { EXTERNAL_BLOCK } from "./lead.ts";
+import type { HaltCause, NotifyFact } from "./notify-content.ts";
 import type { Alert, NotifiableStatus } from "./notifications.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 import { RESUMED_EVENT } from "./resume-lost.ts";
@@ -59,78 +59,68 @@ const str = (payload: unknown, key: string): string | null => {
  * a `card.merged` being dropped here is the design working, not a gap.
  *
  * Each earns its place by the same test — nobody asked for it, nothing else says it, and there is
- * something to decide once you know (§6.3, B7/B15).
+ * something to decide once you know (§6.3, B7/B15). The raw error stays in the card's journal.
  *
  * Exported for the test: it is the whole editorial judgement of this module.
  */
-export function tell(e: BoardEvent): Pick<NotifyLogEntry, "status" | "subtitle"> | null {
+export function tell(e: BoardEvent): Pick<NotifyLogEntry, "status" | "fact"> | null {
   // B7 — the worktree or branch is still on your disk because the automatic cleanup refused to
   // touch it. Nothing else reports this: `autoCleanup` is fired by the wrapup coordinator with no
   // tap behind it, so its refusal has no HTTP response to land in (wrapup.ts, integrate.ts).
-  if (e.type === "card.cleanup_failed") {
-    const stage = str(e.payload, "stage") ?? "cleanup";
-    const error = str(e.payload, "error");
-    return { status: "blocked", subtitle: oneLine(error ? `${stage} kept: ${error}` : `${stage} kept`) };
-  }
-  // B15 — a PR the board opened for a run and GitHub will not merge by itself. Nothing else says so
-  // (the refusal is journaled, never an HTTP answer), the PR sits open, and there is something to
-  // decide: turn the repo setting on, or merge it. A story, not a state — no predicate, so the bell.
-  // NOT when the board merges it itself (`boardMerges`, landPr on a green gate): the operator has
-  // nothing to do, and if that merge is refused in turn, the run's halt says so (`run.halted`).
+  if (e.type === "card.cleanup_failed") return { status: "blocked", fact: { kind: "cleanupRefused" } };
+  // B15 — a PR the board opened for a run and GitHub will not merge by itself. A story, not a state —
+  // no predicate, so the bell. NOT when the board merges it itself (`boardMerges`, landPr on a green
+  // gate): the operator has nothing to do, and if that merge is refused in turn, the run's halt says
+  // so (`run.halted`).
   if (e.type === "card.automerge_refused") {
     if ((e.payload as { boardMerges?: unknown } | null)?.boardMerges === true) return null;
-    const error = str(e.payload, "error") ?? "";
-    return {
-      status: "blocked",
-      subtitle: /not allowed for this repository/i.test(error)
-        ? "PR open — auto-merge is off for this repo; merge it yourself"
-        : oneLine(`PR open — GitHub refused auto-merge${error ? `: ${error}` : ""}`),
-    };
+    const refused = !/not allowed for this repository/i.test(str(e.payload, "error") ?? "");
+    return { status: "blocked", fact: { kind: "manualMerge", refused } };
   }
   // ADR 0058 — « En main » ran out by itself: the lead has the card again and nobody tapped anything.
   // A story (it happened), so the bell; an operator's own « Rendre au lead » is not told back to them.
   if (e.type === "card.released" && str(e.payload, "why") === "expired") {
-    return { status: "done", subtitle: "En main depuis 2 h sans message — rendu au lead" };
+    return { status: "done", fact: { kind: "released" } };
   }
   return null;
 }
 
+/** A run's halt reason (run.ts) read for the one thing the operator needs: which gesture. The reason
+ *  itself — often raw git output — stays on the card. Pure. */
+export function haltCause(reason: string): HaltCause {
+  if (reason.startsWith(EXTERNAL_BLOCK)) return "blocked";
+  if (/uncommitted|not clean|dirty|local changes/i.test(reason)) return "dirty";
+  if (/conflict/i.test(reason)) return "conflict";
+  if (/^gate\b/i.test(reason)) return "gate";
+  if (/rounds without/i.test(reason)) return "rounds";
+  if (/verdict from the lead/i.test(reason)) return "lead";
+  if (/^(lot )?PR\b|^the check /i.test(reason)) return "pr";
+  return "other";
+}
+
 /**
  * What a journal entry is worth WAKING A PHONE for ABOUT ITS OWN CARD, or null — which is all but
- * three of the thirty-odd types. The bar is higher than {@link tell}'s by exactly one condition: §6.1
+ * a few of the thirty-odd types. The bar is higher than {@link tell}'s by exactly one condition: §6.1
  * lets a board fact into the herd's slot only if there is a readable predicate for when it stops
  * being true, and {@link fingerprint} below is that predicate for all of them.
  *
- * THE STATUS IS THE ALERT'S, NOT THE CARD'S COLUMN. It is what the marker and the digest count by
- * (notify-content.ts, notifications.ts), so it is decided here, per fact, and never derived from
- * whatever column the card happens to be sitting in when the alert fires.
+ * THE STATUS IS THE ALERT'S, NOT THE CARD'S COLUMN: it is decided here, per fact, and never derived
+ * from whatever column the card happens to be sitting in when the alert fires.
  *
  * Exported for the test, like `tell` — together they are the whole editorial judgement here.
  */
-export function alarm(e: BoardEvent): { status: NotifiableStatus; subtitle: string } | null {
+export function alarm(e: BoardEvent): { status: NotifiableStatus; fact?: NotifyFact } | null {
   // B1 — the card's pane is gone from the snapshot. No pane transition can report this: the pane is
   // what disappeared. `reconcile()` writes it (cards.ts), and a restarted herdr writes it for the
   // whole board in one tick — which the herd's coalescing slot absorbs into one notification.
-  if (e.type === "card.status" && str(e.payload, "to") === "orphaned") {
-    return { status: "stalled", subtitle: "its agent's pane is gone — relaunch from the last handoff" };
-  }
+  if (e.type === "card.status" && str(e.payload, "to") === "orphaned") return { status: "stalled" };
   // B5 — the handoff never landed, so the card keeps a session whose agent is out of context and
-  // has no successor. THE ONE FAILURE OF THE BOARD NOTHING ELSE REPORTS TODAY: the handoff runs off
-  // the poll (handoff.ts), so its failure has no HTTP response to surface in and no pane to signal.
-  if (e.type === "handoff.expired") {
-    return { status: "stalled", subtitle: "handoff never landed — the agent wrote no note" };
-  }
-  if (e.type === "handoff.failed") {
-    const error = str(e.payload, "error");
-    return { status: "stalled", subtitle: oneLine(error ? `handoff failed: ${error}` : "handoff failed") };
-  }
+  // has no successor. Same gesture as B1: relaunch.
+  if (e.type === "handoff.expired" || e.type === "handoff.failed") return { status: "stalled" };
   // ADR 0017, *How a run ends* — the coordinator gave up on a member and hands it to the operator.
   // Test 3 holds: a halt is the LEAD's verdict, never a pane's state. A worker gone `blocked` halts
   // nothing (run.ts leaves a question to the operator, as today) — its pane already says it.
-  if (e.type === "run.halted") {
-    const reason = str(e.payload, "reason");
-    return { status: "blocked", subtitle: oneLine(reason ? `run halted: ${reason}` : "run halted") };
-  }
+  if (e.type === "run.halted") return { status: "blocked", fact: { kind: "lotHalted", cause: haltCause(str(e.payload, "reason") ?? "") } };
   return null;
 }
 
@@ -180,15 +170,9 @@ const runKey = (runId: string): string => `run:${runId}`;
 const noteKey = (paneId: string): string => `note:${paneId}`;
 /** The copilot is one for the whole board, so is its alert. */
 const COPILOT_KEY = "copilot";
-/** A checkpoint's reason, as the push says it. */
-const GOAL_LABEL: Record<string, string> = {
-  half: "Objectif : moitié du budget",
-  spent: "Objectif : budget atteint, à toi",
-  claimed: "Objectif déclaré atteint, à valider",
-  paused: "Objectif en pause",
-};
-/** A note's `kind` → the alert status, hence its marker: `Note`, `Needs you`, `Done`/`Review`. */
+/** A note's `kind` → the alert status. */
 const NOTE_STATUS: Record<string, NotifiableStatus> = { note: "note", question: "blocked", done: "done" };
+const NOTE_FACT = { note: "note", blocked: "question", done: "noteDone", stalled: "note" } as const;
 
 /**
  * How the card reads RIGHT NOW, as one comparable string — and the retraction predicate of the card
@@ -264,8 +248,8 @@ export class BoardNotifier {
       }
       // Agents resumed after their terminal was lost (resume-lost.ts): nothing to do, so bell only.
       if (e.type === RESUMED_EVENT) {
-        const line = str(e.payload, "line");
-        if (line) this.log.add({ cwd: "", status: "note", subtitle: oneLine(line), pushed: false });
+        const agents = (e.payload as { resume?: unknown[] } | null)?.resume?.length ?? 0;
+        if (agents) this.log.add({ cwd: "", status: "note", fact: { kind: "resumed", agents }, pushed: false });
         continue;
       }
       if (e.type === COMMENT_EVENT) {
@@ -304,7 +288,7 @@ export class BoardNotifier {
       // The bell entry for an alarm is not written here: it comes from the coordinator's `onFire`
       // hook 30 seconds later (index.ts), so a fact that retracted inside the debounce — you
       // relaunched the card at your desk — leaves no trace on either surface.
-      if (alarmed) this.raise(card, alarmed.status, alarmed.subtitle);
+      if (alarmed) this.raise(card, alarmed.status, alarmed.fact);
     }
     if (this.alerts) this.copilotStalled();
     this.sweep();
@@ -336,6 +320,7 @@ export class BoardNotifier {
       cwd,
       workspaceLabel: pane.workspaceLabel,
       status,
+      fact: { kind: NOTE_FACT[status] },
       ...(card ? { cardId: card.id, cardTitle: card.title, cardStatus: card.status } : {}),
       subtitle,
     };
@@ -377,7 +362,7 @@ export class BoardNotifier {
     this.alerts!.arm(COPILOT_KEY, {
       cwd: "",
       status: "stalled",
-      subtitle: `copilot not answering — ${COPILOT_DOWN_AFTER} reviews in a row timed out; check its pane`,
+      fact: { kind: "copilotDown" },
     });
   }
 
@@ -391,7 +376,6 @@ export class BoardNotifier {
   private checkpoint(e: BoardEvent): void {
     const goalId = str(e.payload, "goalId");
     const reason = str(e.payload, "reason");
-    const summary = str(e.payload, "summary") ?? "";
     if (!goalId || !reason || reason === "decision" || !this.db.getGoal) return;
     // `spent` must survive the pause the bridge itself writes right after: only the operator ends it
     // (a new budget, validate, abandon).
@@ -407,7 +391,7 @@ export class BoardNotifier {
     this.alerts!.arm(`goal:${goalId}`, {
       cwd: str(e.payload, "repoPath") ?? "",
       status: reason === "half" ? "note" : reason === "claimed" ? "done" : "blocked",
-      subtitle: oneLine(`${GOAL_LABEL[reason] ?? "Objectif"} — ${str(e.payload, "message") ?? summary}`),
+      fact: { kind: "goal", reason: reason as "half" | "spent" | "claimed" | "paused", recipes: Number((e.payload as { recipes?: unknown }).recipes) || 0 },
     });
   }
 
@@ -431,7 +415,7 @@ export class BoardNotifier {
       cardId: card.id,
       cardTitle: card.title,
       cardStatus: card.status,
-      subtitle: oneLine(`${who} t'a mentionné sur « ${card.title} »`),
+      fact: { kind: "mention", who },
     });
   }
 
@@ -442,7 +426,7 @@ export class BoardNotifier {
     if (!who) return;
     const since = Date.now();
     this.armed.set(`mention:${key}`, { mark: "unread", read: () => (lastReadOf(key) < since ? "unread" : null) });
-    this.alerts!.arm(`mention:${key}`, { cwd: repo, status: "note", subtitle: oneLine(`${who} t'a mentionné dans la discussion du projet ${basename(repo)}`) });
+    this.alerts!.arm(`mention:${key}`, { cwd: repo, status: "note", fact: { kind: "mention", who, thread: true } });
   }
 
   /** `run.finished`: a `Done` in the herd's slot, keyed on the run, tapping to its first card. */
@@ -458,14 +442,14 @@ export class BoardNotifier {
       cardId: first.id,
       cardTitle: first.title,
       cardStatus: first.status,
-      subtitle: `run finished — all ${mark.split(",").length} cards filed`,
+      fact: { kind: "lotDone", cards: mark.split(",").length },
     });
   }
 
   private raise(
     card: { id: string; title: string; status: string; repoPath: string | null },
     status: Alert["status"],
-    subtitle: string,
+    fact?: NotifyFact,
   ): void {
     const read = () => fingerprint(this.db, card.id);
     const mark = read();
@@ -478,10 +462,9 @@ export class BoardNotifier {
       status,
       cardId: card.id,
       cardTitle: card.title,
-      // The column as it stands NOW — `review` is what turns the marker into `Review` and the tap
-      // into a card deep-link, exactly as it does for a pane alert (notify-content.ts).
+      // The column as it stands NOW, as for a pane alert (notify-content.ts).
       cardStatus: card.status,
-      subtitle,
+      ...(fact ? { fact } : {}),
     });
   }
 

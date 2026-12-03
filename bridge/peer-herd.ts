@@ -125,7 +125,7 @@ export class PeerHerd {
       if (this.raised.has(key)) continue;
       this.raised.set(key, peer);
       const cardTitle = str(a.cardTitle);
-      alerts.arm(key, { paneId: key, agent: str(a.agent), workspaceLabel: str(a.workspaceLabel), cwd: str(a.cwd) ?? "", status: "blocked", ...(cardTitle ? { cardTitle } : {}), subtitle: `on ${peer}` });
+      alerts.arm(key, { paneId: key, agent: str(a.agent), workspaceLabel: str(a.workspaceLabel), cwd: str(a.cwd) ?? "", status: "blocked", ...(cardTitle ? { cardTitle } : {}), fact: { kind: "peerBlocked", peer } });
     }
     for (const [key, p] of this.raised) {
       if (p !== peer || blocked.has(key)) continue;

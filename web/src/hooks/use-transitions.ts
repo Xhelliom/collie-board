@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
-import { useT } from "@/i18n";
+import { getLocale, useT } from "@/i18n";
 import { cardPath } from "@/lib/board";
 import { panePath } from "@/lib/nav";
 import { notifyCardId, notifyContent } from "@/lib/notify-content";
@@ -52,7 +52,7 @@ function describe(a: AgentView, session: string | undefined): AgentToast {
   // whatever its column (a board alert — bridge/board-notify.ts). A toast always has one, so this
   // says so explicitly rather than letting the absent field decide for it.
   const subject = { status, paneId: a.paneId, cwd: a.cwd, cardTitle: a.cardTitle, cardId: a.cardId, cardStatus: a.cardStatus, session };
-  const { title, body } = notifyContent(subject, null);
+  const { title, body } = notifyContent(subject, null, getLocale());
   return { paneId: a.paneId, session, cardId: notifyCardId(subject), status, title, detail: body };
 }
 

@@ -6,6 +6,8 @@
 // alert that landed in quiet hours is exactly the one you want to find later), read by the bell in
 // the app header. Nothing here is persisted: it is runtime state, so it dies with the bridge.
 
+import type { NotifyFact } from "./notify-content.ts";
+
 /** One fired alert, newest first in {@link NotifyLog.recent}. */
 export interface NotifyLogEntry {
   /** Monotonic within this bridge process only — restarts at 1 with the bridge. A stable list key and
@@ -23,7 +25,7 @@ export interface NotifyLogEntry {
   cwd: string;
   /** `stalled` and `ready` are the board's own (bridge/board-notify.ts): a card whose work stopped
    *  and which nothing will restart, and a card a finished predecessor has just unblocked. Same
-   *  words as the push, from the same `notifyMarker`. */
+   *  words as the push, from the same composer (notify-content.ts). */
   status: "blocked" | "done" | "stalled" | "note";
   /** The pane that pinged — the bell deep-links to it. ABSENT on a board entry, which is exactly
    *  what sends its tap to the card instead (notification-bell.tsx). */
@@ -50,6 +52,8 @@ export interface NotifyLogEntry {
    *  of the log to follow the same decision without recomputing it (ADR 0013). Snooze is not
    *  counted: it mutes the sink after this is decided. */
   pushed: boolean;
+  /** What happened, when the status alone does not say it — rendered in the reader's language. */
+  fact?: NotifyFact;
 }
 
 /** Entries kept. Two screens' worth of history — past that, the ping stopped being findable anyway. */
