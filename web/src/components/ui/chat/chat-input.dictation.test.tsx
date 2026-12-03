@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ReplySendSlot } from "@/components/reply-send-slot";
 import { ChatInput } from "./chat-input";
 
 // A fake mic: the test pushes frames (0.25 s at 16 kHz) at the level it wants.
@@ -27,7 +28,7 @@ function fake(openai: boolean) {
   const said = ["bonjour", "à tous"];
   vi.stubGlobal("fetch", async (url: string) => {
     if (url === "/api/transcribe") return Response.json({ available: !openai });
-    if (url === "/api/transcribe/openai") return Response.json({ ready: openai });
+    if (String(url).endsWith("/api/transcribe/openai")) return Response.json({ ready: openai, keyConfigured: true });
     if (url === "/api/transcribe/stream") return Response.json({ id: "s" });
     return Response.json({ text: url.includes("final=1") ? said.shift() : "gris" });
   });
@@ -132,5 +133,45 @@ describe("dictation feedback", () => {
     field.setSelectionRange(1, 1);
     fireEvent.input(field);
     expect(field.scrollTop).toBe(0);
+  });
+});
+
+function Box({ onSend, working }: { onSend: (text: string) => void; working?: boolean }) {
+  const [v, setV] = useState("");
+  return (
+    <ChatInput
+      aria-label="message"
+      value={v}
+      onChange={(e) => setV(e.target.value)}
+      send={<ReplySendSlot text={v} label="Send" stopLabel="Stop" working={working} onStop={() => {}} voiceTarget={{ repo: "r" }} onSend={() => onSend(v)} />}
+    />
+  );
+}
+
+describe.each([
+  ["local", false],
+  ["OpenAI", true],
+])("send while dictating, %s engine", (_, openai) => {
+  it("shows Send instead of the call wave, then sends everything said, last piece included", async () => {
+    fake(openai);
+    const onSend = vi.fn();
+    render(<Box onSend={onSend} working />);
+    await screen.findByRole("button", { name: /talk live/i });
+    fireEvent.click(await screen.findByRole("button", { name: "Dictate" }));
+    await screen.findByRole("button", { pressed: true });
+    expect(screen.queryByRole("button", { name: /talk live/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+    const send = screen.getByRole("button", { name: "Send" });
+    expect(send).toBeDisabled(); // nothing said yet
+
+    await frames(0.2, 4);
+    await frames(0, 6); // pause: "bonjour" is validated
+    await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>("message").value).toContain("bonjour"));
+    await frames(0.2, 4); // still being said
+    fireEvent.click(send);
+
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith("bonjour à tous"));
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(stopTrack).toHaveBeenCalled();
   });
 });

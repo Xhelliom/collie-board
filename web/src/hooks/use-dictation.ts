@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useEffect, useRef, useState } from "react";
 
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
@@ -43,6 +43,9 @@ const join = (chunks: Float32Array[]) => {
   return all;
 };
 
+/** The message box's dictation, for the button at its right end (reply-send-slot). */
+export const DictationContext = createContext<{ state: DictationState; partial: string; stop: () => Promise<unknown> } | null>(null);
+
 /** What was said between two pauses: transcribed and validated on its own. */
 interface Segment {
   chunks: Float32Array[];
@@ -64,6 +67,7 @@ export function useDictation(onFinal: (text: string) => void) {
   const [state, setState] = useState<DictationState>("idle");
   const [partial, setPartial] = useState("");
   const stopRef = useRef<(() => void) | null>(null);
+  const doneRef = useRef<Promise<unknown>>(Promise.resolve()); // the last stop, its final text delivered
   const onFinalRef = useRef(onFinal);
   onFinalRef.current = onFinal;
 
@@ -183,10 +187,12 @@ export function useDictation(onFinal: (text: string) => void) {
       void ctx.close();
       setState("finalizing");
       const s = seg;
-      void inflight.then(() => (worth(s) ? settle(s) : "")).then((text) => commit(text, true));
+      doneRef.current = inflight.then(() => (worth(s) ? settle(s) : "")).then((text) => commit(text, true));
     };
   }, [t]);
 
   const toggle = useCallback(() => (stopRef.current ? stopRef.current() : void start()), [start]);
-  return { available, state, partial, toggle };
+  /** Stops if recording; resolves once every piece has reached `onFinal`. */
+  const stop = useCallback(() => (stopRef.current?.(), doneRef.current), []);
+  return { available, state, partial, toggle, stop };
 }
