@@ -66,6 +66,7 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
   const said = (who: Speaker, delta: string) => {
     talk = (talk + (who === speaker ? delta : `\n${who === "you" ? "Opérateur" : "Voix"} : ${delta.trimStart()}`)).slice(-2000);
     speaker = who;
+    h.onStandby(false); // words are proof enough, should session.resumed not come
     h.onLine(who, delta);
   };
   const hangUp = (error?: string, notice?: string) => {

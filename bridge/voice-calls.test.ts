@@ -77,6 +77,38 @@ describe("veille", () => {
   });
 });
 
+describe("conversation sans session.resumed", () => {
+  it("la parole prouve que l'appel est actif : pas de raccrochage, et les minutes sont actives", async () => {
+    for (const type of ["session.input_transcript.delta", "session.output_transcript.delta", "session.delegation.created"]) {
+      const r = rig();
+      await r.open();
+      for (let i = 0; i < 40; i++) {
+        r.advance(10_000);
+        r.emit({ type, delta: "oui" });
+      }
+      expect(r.types()).toEqual([]);
+      r.drop();
+      expect(voiceCost(r.db, "/r", 0)).toMatchObject({ activeSeconds: 390, pausedSeconds: 10 });
+    }
+  });
+
+  it("5 min de vraie veille raccrochent : jamais réveillé, ou après session.paused", async () => {
+    const silent = rig();
+    await silent.open();
+    silent.advance(STANDBY_HANGUP_MS);
+    expect(silent.types()).toEqual(["session.close"]);
+
+    const r = rig();
+    await r.open();
+    r.emit({ type: "session.output_transcript.delta", delta: "bonjour" });
+    r.emit({ type: "session.paused" });
+    r.advance(STANDBY_HANGUP_MS - 1000);
+    expect(r.types()).toEqual([]);
+    r.advance(1000);
+    expect(r.types()).toEqual(["session.close"]);
+  });
+});
+
 describe("plafond du jour", () => {
   it("la voix prévient, puis le bridge raccroche au plafond ; plus aucun appel ce jour-là", async () => {
     const r = rig();

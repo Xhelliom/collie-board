@@ -11,6 +11,8 @@ export const DEFAULT_CAP_MIN = 30;
 const ACTIVE_USD = 0.05;
 const STANDBY_USD = 0.02;
 export const STANDBY_HANGUP_MS = 5 * 60_000;
+/** Speech, or a request made of it: a session doing this is not on standby, whether or not it said it resumed. */
+const ACTIVITY = new Set(["session.input_transcript.delta", "session.output_transcript.delta", "session.delegation.created"]);
 /** How long before the cap the voice says it is about to hang up. */
 export const WARN_MS = 15_000;
 /** How long OpenAI has to answer `session.close` with the final usage before the bridge's own count stands. */
@@ -154,11 +156,15 @@ export class VoiceCalls {
     } catch {
       return;
     }
-    if (ev.type === "session.paused" || ev.type === "session.resumed") {
-      this.stretch(call);
-      call.paused = ev.type === "session.paused";
-      if (!call.closing) this.armStandby(call);
-    } else if (ev.type === "session.closed") this.finish(call, ev.usage);
+    if (ev.type === "session.paused") this.standby(call, true);
+    else if (ev.type === "session.resumed" || (call.paused && ACTIVITY.has(ev.type ?? ""))) this.standby(call, false);
+    else if (ev.type === "session.closed") this.finish(call, ev.usage);
+  }
+
+  private standby(call: Call, paused: boolean): void {
+    this.stretch(call);
+    call.paused = paused;
+    if (!call.closing) this.armStandby(call);
   }
 
   private stretch(call: Call): void {
