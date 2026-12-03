@@ -286,6 +286,45 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] Envoyer pendant la dictée arrête l'écoute et envoie tout le texte dicté, dernier morceau compris
   - [x] Tests Vitest verts
 
+### Lot — Voix · veille à tort (launched)
+
+- **Appel en direct : raccroché à 5 min alors qu'on parlait** — done
+
+  Bug signalé par l'opérateur : un appel GPT-Live en pleine conversation a raccroché au bout de 5 minutes avec « Appel raccroché après 5 min en veille », alors qu'on parlait.
+  
+  Piste lue par l'orchestrateur (à confirmer) : bridge/voice-calls.ts crée l'appel avec `paused: true` (« A speech-woken session starts on standby ») et arme STANDBY_HANGUP_MS aussitôt ; le minuteur n'est réarmé/annulé que sur `session.paused` / `session.resumed` reçus par le socket sideband. Si ces événements n'arrivent pas sur ce socket, ou si la session ne démarre pas en veille (donc pas de `session.resumed` au premier mot), l'appel reste « en veille » pour le bridge et raccroche 5 min après son ouverture, quoi qu'on dise. Le décompte des minutes actives/veille (coût, plafond) est faux pour la même raison.
+  
+  À faire : trouver la cause réelle (doc https://developers.openai.com/api/docs/guides/live-conversations et /guides/voice-server-controls?api=live : état initial d'une session wake_policy speech, quels événements atteignent le sideband) ; partir de l'état réel ; considérer aussi toute activité de parole (transcripts entrée/sortie, réponse) comme preuve que l'appel n'est pas en veille ; ne raccrocher que sur 5 min CONTINUES de veille réelle. Vérifier le côté navigateur (web/src/lib/voice-live.ts onStandby) pour que l'écran « En veille » dise vrai. Test bun qui reproduit : appel ouvert, conversation active sans événement paused/resumed pendant > 5 min → pas de raccrochage ; veille réelle 5 min → raccrochage. Fragment changes/ (patch).
+
+  - [x] Une conversation active de plus de 5 minutes n'est plus raccrochée
+  - [x] Seules 5 minutes continues de vraie veille raccrochent
+  - [x] Les minutes actives et en veille sont comptées juste
+  - [x] Test bun qui reproduit le bug, vert
+
+### Lot — Voix · raccrocher à la voix (planned)
+
+- **Appel en direct : dire « raccroche », avec confirmation** — backlog
+  - after: Appel en direct : raccroché à 5 min alors qu'on parlait
+
+  Demande de l'opérateur : pouvoir dire « raccroche » pendant un appel en direct, sans risque de couper par erreur.
+  
+  Aujourd'hui on ne raccroche qu'avec la croix ou le bouton (web/src/lib/voice-live.ts envoie session.close puis POST /api/voice/hangup).
+  
+  À faire :
+  1. Donner à la voix un moyen de raccrocher décidé sur l'INTENTION, pas sur un mot-clé : un outil/fonction côté client (même voie que l'enregistrement de la personnalité, PR #612 — bridge/voice-persona.ts et le navigateur) que la voix appelle quand l'opérateur veut finir l'appel. « Il a raccroché » ou une citation ne déclenchent rien.
+  2. Confirmation obligatoire : la voix demande « Je raccroche ? » et n'appelle l'outil qu'après un oui clair ; sans réponse ou autre chose, l'appel continue.
+  3. Le raccrochage passe par le même chemin que la croix : vibration, deux bips discrets (PR #610), comptage des minutes.
+  4. Instructions de la voix mises à jour (bridge/voice-live.ts) ; ADR 0067 si besoin.
+  Fragment changes/ (patch). Tests : bun (outil déclaré dans la session, instructions de confirmation présentes) + Vitest (l'appel de l'outil par la voix raccroche par le chemin commun).
+  
+  5. AJOUT opérateur : si une demande déléguée à l agent est encore en attente de réponse quand on veut raccrocher, la confirmation le dit (« L orchestrateur n a pas encore répondu, je raccroche quand même ? Sa réponse restera dans sa vue. »). Raccrocher ne coupe jamais le travail de l agent : la demande est déjà dans son pane et sa réponse reste lisible dans sa vue.
+
+  - [ ] Dire « raccroche » : la voix demande confirmation, puis raccroche sur un oui
+  - [ ] Une phrase qui contient « raccroché » sans le vouloir ne coupe rien
+  - [ ] Même vibration et mêmes bips qu'avec la croix
+  - [ ] Tests verts
+  - [ ] Si l agent n a pas encore répondu, la confirmation le signale ; raccrocher ne coupe pas son travail
+
 ## Phase 68 — Refonte des notifications
 
 Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est passé et ce que l'opérateur doit faire, ou rien.
@@ -313,7 +352,7 @@ Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est 
 
 ### Lot — Notifications · moins (launched)
 
-- **Notifications : supprimer les alertes sans geste et les doublons** — backlog
+- **Notifications : supprimer les alertes sans geste et les doublons** — working
   - after: Notifications : taire « Terminaux perdus »
 
   Décisions de l'opérateur (03/12) sur docs/dev/notifications-refonte-2026-12.md §7 : D1 le board écrit la fin de lot, l'orchestrateur ne pousse plus que ses questions ; D2 sonner seulement si une carte est bloquée, sinon UN point quand plus aucun lot ne tourne sur le dépôt ; D3 les notes kind:note des agents vont en cloche, sans sonnerie ; D4 une alerte qui ne demande rien est chassée de l'emplacement par la suivante ; D5 la cloche garde une entrée par lot, pas par carte ; D6 la langue des notifications suit la langue réglée dans l'app (fr/en, i18n existant), pas de français en dur ; D7 le réglage « done » reste, et devient ACTIVÉ par défaut (nouvelle installation et préférence jamais posée ; un « off » explicite est respecté).
@@ -327,7 +366,7 @@ Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est 
   - [ ] Les notes simples d'agent ne sonnent plus
   - [ ] « done » activé par défaut
   - [ ] Tests verts
-- **Notifications : taire « Terminaux perdus »** — backlog
+- **Notifications : taire « Terminaux perdus »** — done
 
   Décisions de l'opérateur (03/12) sur docs/dev/notifications-refonte-2026-12.md §7 : D1 le board écrit la fin de lot, l'orchestrateur ne pousse plus que ses questions ; D2 sonner seulement si une carte est bloquée, sinon UN point quand plus aucun lot ne tourne sur le dépôt ; D3 les notes kind:note des agents vont en cloche, sans sonnerie ; D4 une alerte qui ne demande rien est chassée de l'emplacement par la suivante ; D5 la cloche garde une entrée par lot, pas par carte ; D6 la langue des notifications suit la langue réglée dans l'app (fr/en, i18n existant), pas de français en dur ; D7 le réglage « done » reste, et devient ACTIVÉ par défaut (nouvelle installation et préférence jamais posée ; un « off » explicite est respecté).
   Lire le document en entier avant de coder : inventaire §3, verdicts §5, cartes §6.
@@ -335,9 +374,9 @@ Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est 
   Carte 1 du §6 (lot « moins »). Plus de push pour le récapitulatif des terminaux perdus ; en cloche seulement si un agent a été repris, une fois par terminal, sans ré-annonce après redémarrage du bridge (mémo persistant, pas en mémoire). Fichiers : bridge/resume-lost.ts, bridge/board-notify.ts, leurs tests.
   Fragment changes/.
 
-  - [ ] Plus aucune sonnerie « Terminaux perdus »
-  - [ ] En cloche seulement si un agent a été repris, une seule fois, même après redémarrage
-  - [ ] Tests bun verts
+  - [x] Plus aucune sonnerie « Terminaux perdus »
+  - [x] En cloche seulement si un agent a été repris, une seule fois, même après redémarrage
+  - [x] Tests bun verts
 
 ### Lot — Notifications · plus factuelles (planned)
 
