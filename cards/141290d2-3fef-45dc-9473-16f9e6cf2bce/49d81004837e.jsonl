@@ -19,3 +19,4 @@
 {"v":1,"hlc":"1796279571196.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.automerge_armed","payload":{"branch":"board/notifications-inventaire-et-propositions"},"ts":1796279570783}}
 {"v":1,"hlc":"1796279571196.0002.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"done"}}
 {"v":1,"hlc":"1796279571196.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"review","to":"done","reason":"manual"},"ts":1796279570798}}
+{"v":1,"hlc":"1796279587147.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.cleaned_up","payload":{"branch":"board/notifications-inventaire-et-propositions","stat":"docs/dev/notifications-refonte-2026-12.md | +235 -0\ndocs/dev/README.md | +1 -0\n2 files changed, 236 insertions(+), 0 deletions(-)"},"ts":1796279585863}}
