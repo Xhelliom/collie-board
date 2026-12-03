@@ -3,3 +3,10 @@
 {"v":1,"hlc":"1796313752938.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Vue Projet : montrer les lots en cours qui n'ont pas de phase","status":"backlog"},"ts":1796313748639}}
 {"v":1,"hlc":"1796313752940.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"e7e40b2c-8531-49f2-9717-47211fa4f60f"}}
 {"v":1,"hlc":"1796313752929.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796313763362.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/vue-projet-montrer-les-lots-en-cours-qui-n-ont-p"}}
+{"v":1,"hlc":"1796313763362.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796313763362.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796313757497}}
+{"v":1,"hlc":"1796313763362.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.template","payload":{"templateId":"5e3b234d-683c-437d-a829-a57c2229d397","name":"Bug fix","key":"fix","kind":"claude","args":["--model","sonnet"],"model":"sonnet"},"ts":1796313758129}}
+{"v":1,"hlc":"1796313763362.0004.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796313763362.0005.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796313762017}}
+{"v":1,"hlc":"1796313763362.0006.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":4099},"ts":1796313762275}}
