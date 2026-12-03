@@ -25,6 +25,29 @@ export function useVoiceAvailable(wanted: boolean): boolean {
   return wanted && ok;
 }
 
+// Hang-up cue, Android-like: two short low beeps, quiet, ramped in and out so neither clicks. [Hz, start s]
+const HANG_UP_BEEPS = [[400, 0], [300, 0.2]] as const;
+
+function hungUp() {
+  navigator.vibrate?.(12); // the dictation's stop
+  if (typeof AudioContext === "undefined") return;
+  const ctx = new AudioContext(); // its own: the wave's context closes with the call
+  for (const [hz, at] of HANG_UP_BEEPS) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const t = ctx.currentTime + at;
+    osc.frequency.value = hz;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.1, t + 0.03);
+    gain.gain.setValueAtTime(0.1, t + 0.09);
+    gain.gain.linearRampToValueAtTime(0, t + 0.15);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.15);
+    if (at) osc.onended = () => void ctx.close();
+  }
+}
+
 /**
  * The call and its view, owned by a component that stays mounted while the pill's button comes and goes
  * (a [vocal] turn flips the agent to `working`, text lands in the field…). Unmounting the owner —
@@ -46,6 +69,7 @@ export function useVoiceCall(): { start: (target: VoiceTarget) => void; busy: bo
       if (!c) return;
       c.cancelled = true;
       c.call?.hangUp();
+      hungUp();
     },
     [],
   );
@@ -63,13 +87,18 @@ export function useVoiceCall(): { start: (target: VoiceTarget) => void; busy: bo
     );
     setCall("connecting");
     startLiveCall(target, {
-      onLive: () => setLive(true),
+      onLive: () => {
+        if (attempt.cancelled) return;
+        navigator.vibrate?.(30); // the dictation's start
+        setLive(true);
+      },
       onStandby: setStandby,
       // Deltas of one speaker grow the last line; a change of speaker starts a new one.
       onLine: (who, delta) => setLines((ls) => (ls.at(-1)?.who === who ? [...ls.slice(0, -1), { who, text: ls.at(-1)!.text + delta }] : [...ls, { who, text: delta.trimStart() }]).slice(-8)),
       onEnd: (error, notice) => {
         if (current.current === attempt) current.current = null;
         if (attempt.cancelled) return; // hung up by us: the view is already gone
+        hungUp();
         setCall(null);
         if (error) toast.error(tr("pane.voice.failed", { error }));
         else if (notice) toast.info(notice); // why the bridge hung up (cap, standby)
@@ -89,6 +118,7 @@ export function useVoiceCall(): { start: (target: VoiceTarget) => void; busy: bo
     if (c) c.cancelled = true;
     current.current = null;
     c?.call?.hangUp();
+    if (c) hungUp();
     setCall(null);
   };
 
