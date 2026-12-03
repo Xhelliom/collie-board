@@ -1,2 +1,3 @@
 {"v":1,"hlc":"1796284428217.0002.49d81004837e","type":"run.set","by":"stephane.wetterwald@gmail.com","fields":{"fold_in_cap":0,"lead_agent":null,"phase_id":"8dc617d3-0795-417f-87a6-4da1f320df59","name":"Notifications · la cloche","position":0,"launched_at":null,"max_parallel":null,"integration":"card","lot_branch":null,"lot_base":null,"created_at":1796284418507,"created_by":"stephane.wetterwald@gmail.com","created_pair":"49d81004837e","finished_at":null}}
 {"v":1,"hlc":"1796290237007.0000.49d81004837e","type":"run.set","by":"stephane.wetterwald@gmail.com","fields":{"launched_at":1796290234404}}
+{"v":1,"hlc":"1796291541744.0003.49d81004837e","type":"run.set","by":"stephane.wetterwald@gmail.com","fields":{"finished_at":1796291539554}}
