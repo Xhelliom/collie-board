@@ -93,7 +93,7 @@ export function RoadmapRoute() {
 
   if (!repo || !roadmap) {
     return (
-      <Shell repo={repo}>
+      <Shell>
         <p className="text-sm text-muted-foreground">{t(repo ? "roadmap.empty" : "roadmap.view.pickRepo")}</p>
       </Shell>
     );
@@ -120,7 +120,7 @@ export function RoadmapRoute() {
   const editingItem = items.find((i) => i.id === editing) ?? null;
 
   return (
-    <Shell repo={repo}>
+    <Shell>
       <h1 className="sr-only">{t("roadmap.view.title", { name: repoName(repo) })}</h1>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
@@ -168,10 +168,10 @@ export function RoadmapRoute() {
   );
 }
 
-function Shell({ repo, children }: { repo: string | null; children: React.ReactNode }) {
+function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-screen-sm flex-1 flex-col lg:max-w-none">
-      <AppHeader children={<RepoTitle repos={repo ? [{ path: repo, name: repoName(repo) }] : []} />} />
+      <AppHeader children={<RepoTitle />} />
       <BoardTabs />
       <main className="w-full px-4 pb-24 pt-5 lg:px-6">{children}</main>
     </div>

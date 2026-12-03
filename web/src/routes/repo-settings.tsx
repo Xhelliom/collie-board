@@ -11,7 +11,7 @@ import { calm } from "@/components/kpi";
 import { ShareSettings } from "@/components/share-settings";
 import { SectionLabel } from "@/components/ui/section-label";
 import { useT } from "@/i18n";
-import { AUTONOMY_SECTION, fetchRepos, loadRepoScope, repoName, type RepoChoice } from "@/lib/board";
+import { AUTONOMY_SECTION, fetchRepos, loadRepoScope, type RepoChoice } from "@/lib/board";
 import { revealWhenRendered } from "@/lib/reveal";
 import { setStatus } from "@/lib/status";
 
@@ -47,7 +47,7 @@ export function RepoSettingsRoute() {
 
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-screen-sm flex-1 flex-col lg:max-w-none">
-      <AppHeader children={<RepoTitle repos={repos.map((r) => ({ path: r.path, name: repoName(r.path) }))} />} />
+      <AppHeader children={<RepoTitle />} />
       <BoardTabs />
       <h1 className="sr-only">{t("tabs.settings")}</h1>
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 pb-24 lg:p-5">

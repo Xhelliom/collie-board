@@ -81,7 +81,7 @@ export function DocumentsRoute() {
 
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-screen-sm flex-1 flex-col lg:max-w-none">
-      <AppHeader children={<RepoTitle repos={repo ? [{ path: repo, name: repoName(repo) }] : []} subtitle={index ? t("docs.onRef", { ref: index.ref }) : undefined} />} />
+      <AppHeader children={<RepoTitle subtitle={index ? t("docs.onRef", { ref: index.ref }) : undefined} />} />
       <BoardTabs />
       <h1 className="sr-only">{t("docs.title")}</h1>
       {!repo || !index ? (

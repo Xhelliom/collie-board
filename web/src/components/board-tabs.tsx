@@ -8,7 +8,8 @@ import { ProjectThreadButton } from "@/components/project-thread";
 import { OrchestratorButton } from "@/components/orchestrator-button";
 import { RepoMenu, type PickItem } from "@/components/repo-picker";
 import { useIsDesktop } from "@/hooks/use-media-query";
-import { loadRepoScope, repoName, saveRepoScope, withListedRepos } from "@/lib/board";
+import { fetchCardsSummary, loadRepoScope, repoName, saveRepoScope, withListedRepos } from "@/lib/board";
+import { useCardRepos } from "@/lib/card-repos";
 import { pageTab, usePageTabs } from "@/lib/docs";
 import { setRepoListed, useListedRepos } from "@/lib/listed-repos";
 import { cn } from "@/lib/utils";
@@ -53,11 +54,6 @@ export function visibleTabs(widths: number[], room: number, more: number, active
   // The current one keeps its rank when it fell among the shown; past them it lands last by the same sort.
   if (active >= 0) out.push(active);
   return out.sort((a, b) => a - b);
-}
-
-export interface RepoOption {
-  path: string;
-  name: string;
 }
 
 interface TabItem {
@@ -223,11 +219,9 @@ const UNLIST = "+unlist";
  *  view's own second line. `orchestrator`: the page that holds the orchestrator's state (Project) handles
  *  the icon's press itself. */
 export function RepoTitle({
-  repos = [],
   subtitle,
   orchestrator,
 }: {
-  repos?: RepoOption[];
   subtitle?: ReactNode;
   orchestrator?: Omit<Parameters<typeof OrchestratorButton>[0], "repo">;
 }) {
@@ -240,6 +234,9 @@ export function RepoTitle({
   const [open, setOpen] = useState(false);
   const desktop = useIsDesktop();
   const listed = useListedRepos();
+  const repos = useCardRepos();
+  // Not every view loads the cards: read them once here (ETag-cached); the views that do keep it fresh.
+  useEffect(() => void fetchCardsSummary().catch(() => {}), []);
   const unread = useUnread();
   // The repos with cards, then the ones the operator added by hand — never every repo the bridge knows.
   const all = withListedRepos(repos, listed);

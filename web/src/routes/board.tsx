@@ -392,7 +392,7 @@ export function BoardRoute() {
     // themselves re-lay out to whatever width the lane ends up with.
     <div className="mx-auto flex min-h-0 w-full max-w-screen-sm flex-1 flex-col lg:max-w-none">
       <AppHeader
-        children={<RepoTitle repos={repos} subtitle={t("common.cards", { count: cards.length })} />}
+        children={<RepoTitle subtitle={t("common.cards", { count: cards.length })} />}
         rightLead={
           <>
             {/* The phase filter, same removable chip: it used to narrow the board with no sign at all. */}

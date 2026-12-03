@@ -6,7 +6,7 @@ import { BoardTabs, RepoTitle } from "@/components/board-tabs";
 import { CardComments } from "@/components/card-comments";
 import { useRepoCards } from "@/components/project-thread";
 import { useT } from "@/i18n";
-import { loadRepoScope, projectThread, repoName } from "@/lib/board";
+import { loadRepoScope, projectThread } from "@/lib/board";
 import { cn } from "@/lib/utils";
 
 // The project's thread, a tab of the board: the same thread as a card's, on the repo (ADR 0048 on a
@@ -19,7 +19,7 @@ export function ThreadRoute() {
 
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-screen-sm flex-1 flex-col lg:max-w-none">
-      <AppHeader children={<RepoTitle repos={repo ? [{ path: repo, name: repoName(repo) }] : []} />} />
+      <AppHeader children={<RepoTitle />} />
       <BoardTabs />
       <h1 className="sr-only">{t("tabs.thread")}</h1>
       {/* The thread fills the tab, its box pinned at the bottom, clear of the phone's tab bar. */}

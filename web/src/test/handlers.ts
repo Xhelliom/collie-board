@@ -142,6 +142,7 @@ export const handlers = [
   http.get("/api/board/pins", () => HttpResponse.json({ pins: [] })),
   http.get("/api/board/launch-engine", () => HttpResponse.json({ engine: "hc", fallback: false })),
   http.get("/api/repos", () => HttpResponse.json({ repos: [], hiddenCount: 0 })),
+  http.get("/api/cards", () => HttpResponse.json({ cards: [], counts: {} })),
   http.get("/api/repos/listed", () => HttpResponse.json({ paths: [] })),
   http.get("/api/docs/page-tabs", () => HttpResponse.json({ ref: "main", pages: [], deliverables: [], tabs: [], showcase: null })),
   http.get("/api/repos/environments", () => HttpResponse.json({ remote: null, environments: [], unreachable: [] })),
