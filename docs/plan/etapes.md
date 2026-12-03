@@ -252,9 +252,9 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] La voix tient une petite mémoire (≤ 1 000 caractères) qu elle édite elle-même et que l opérateur voit et édite dans Réglages
   - [x] Mémoire à tiroirs : index toujours chargé, tiroirs ouverts à la demande par la voix, visibles et éditables dans Réglages
 
-### Lot — Voix · mode réduit (planned)
+### Lot — Voix · mode réduit (launched)
 
-- **Appel en direct : mode réduit pour naviguer pendant l'appel** — backlog
+- **Appel en direct : mode réduit pour naviguer pendant l'appel** — done
   - after: Appel en direct : une personnalité et une petite mémoire pour la voix
 
   Utilise le skill frontend-design (et apple-design pour le geste et l'animation de réduction).
@@ -267,10 +267,24 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   3. Garder vibration, son de raccrochage, veille, plafond (PR #600 et suivantes) intacts.
   Fragment changes/ (minor). Tests Vitest : réduire puis naviguer vers une autre route garde l'appel actif ; la croix raccroche ; le micro coupé envoie le mute.
 
-  - [ ] Une icône réduit l'appel en une barre flottante en bas (pastille animée, micro, raccrocher, dernière phrase)
-  - [ ] On navigue dans l'app pendant l'appel réduit sans le couper
-  - [ ] Un tap sur la pastille rouvre le plein écran
-  - [ ] Tests Vitest verts
+  - [x] Une icône réduit l'appel en une barre flottante en bas (pastille animée, micro, raccrocher, dernière phrase)
+  - [x] On navigue dans l'app pendant l'appel réduit sans le couper
+  - [x] Un tap sur la pastille rouvre le plein écran
+  - [x] Tests Vitest verts
+
+### Lot — Dictée · envoyer pendant l'écoute (launched)
+
+- **Dictée : pouvoir envoyer pendant l'écoute** — done
+  - after: Appel en direct : mode réduit pour naviguer pendant l'appel
+
+  Retour de l'opérateur (dictée, PAS l'appel en direct) : pendant que la dictée écoute (micro « J'écoute »), on ne peut pas toucher Envoyer : le texte dicté en cours n'est pas encore dans le champ, le champ est donc « vide » et web/src/components/reply-send-slot.tsx affiche le bouton onde (appel en direct) à la place d'Envoyer.
+  
+  À faire : pendant une dictée active (ou dès qu'il y a du texte provisoire en grisé), le bouton de droite est Envoyer, jamais l'onde. Toucher Envoyer pendant la dictée : arrête la dictée, attend la fin de la transcription en cours (sans perdre le dernier morceau), l'ajoute au champ, puis envoie le tout. Si rien n'a été dicté, Envoyer reste désactivé. L'onde revient quand la dictée est arrêtée et le champ vide. Vaut pour toutes les zones qui utilisent reply-send-slot (vue d'agent et tiroir de l'orchestrateur). L'état de dictée vient de web/src/hooks/use-dictation.ts / dictation-control.tsx : le remonter jusqu'au slot sans dupliquer la logique.
+  Fragment changes/ (patch). Tests Vitest : dictée active + champ vide → Envoyer visible (pas l'onde) ; Envoyer pendant la dictée envoie le texte transcrit, dernier morceau compris.
+
+  - [x] Pendant la dictée, le bouton de droite est Envoyer, pas l'appel en direct
+  - [x] Envoyer pendant la dictée arrête l'écoute et envoie tout le texte dicté, dernier morceau compris
+  - [x] Tests Vitest verts
 
 ## Phase 68 — Refonte des notifications
 
@@ -296,3 +310,78 @@ Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est 
   - [x] Pour chacune : garder, fusionner, supprimer ou reformuler, avec la raison
   - [x] 2 à 4 cartes d'implémentation proposées en deux lots
   - [x] Document publié comme livrable, PR doc seulement
+
+### Lot — Notifications · moins (launched)
+
+- **Notifications : supprimer les alertes sans geste et les doublons** — backlog
+  - after: Notifications : taire « Terminaux perdus »
+
+  Décisions de l'opérateur (03/12) sur docs/dev/notifications-refonte-2026-12.md §7 : D1 le board écrit la fin de lot, l'orchestrateur ne pousse plus que ses questions ; D2 sonner seulement si une carte est bloquée, sinon UN point quand plus aucun lot ne tourne sur le dépôt ; D3 les notes kind:note des agents vont en cloche, sans sonnerie ; D4 une alerte qui ne demande rien est chassée de l'emplacement par la suivante ; D5 la cloche garde une entrée par lot, pas par carte ; D6 la langue des notifications suit la langue réglée dans l'app (fr/en, i18n existant), pas de français en dur ; D7 le réglage « done » reste, et devient ACTIVÉ par défaut (nouvelle installation et préférence jamais posée ; un « off » explicite est respecté).
+  Lire le document en entier avant de coder : inventaire §3, verdicts §5, cartes §6.
+  
+  Carte 2 du §6 (lot « moins »). Retirer B4, B12, H1, L1, L5 ; fondre L6 dans G1 ; un seul « agent fini » par carte ; rien en cloche pour les cartes d'un lot en cours (D5) ; notes kind:note en cloche seule (D3) ; D7 : « done » activé par défaut. Fichiers : bridge/board-notify.ts, bridge/notifications.ts, bridge/orchestrator-nudge.ts, bridge/lot-push.ts, bridge/notify-prefs.ts, web/src/components/notify-prefs-control.tsx. Mettre à jour NOTIFY_AUDIT.md/ADR concernés si une règle change.
+  Fragment changes/.
+
+  - [ ] Les alertes B4, B12, H1, L1, L5 n'existent plus ; L6 est dans G1
+  - [ ] Un seul « agent fini » par carte, rien en cloche par carte pendant un lot
+  - [ ] Les notes simples d'agent ne sonnent plus
+  - [ ] « done » activé par défaut
+  - [ ] Tests verts
+- **Notifications : taire « Terminaux perdus »** — backlog
+
+  Décisions de l'opérateur (03/12) sur docs/dev/notifications-refonte-2026-12.md §7 : D1 le board écrit la fin de lot, l'orchestrateur ne pousse plus que ses questions ; D2 sonner seulement si une carte est bloquée, sinon UN point quand plus aucun lot ne tourne sur le dépôt ; D3 les notes kind:note des agents vont en cloche, sans sonnerie ; D4 une alerte qui ne demande rien est chassée de l'emplacement par la suivante ; D5 la cloche garde une entrée par lot, pas par carte ; D6 la langue des notifications suit la langue réglée dans l'app (fr/en, i18n existant), pas de français en dur ; D7 le réglage « done » reste, et devient ACTIVÉ par défaut (nouvelle installation et préférence jamais posée ; un « off » explicite est respecté).
+  Lire le document en entier avant de coder : inventaire §3, verdicts §5, cartes §6.
+  
+  Carte 1 du §6 (lot « moins »). Plus de push pour le récapitulatif des terminaux perdus ; en cloche seulement si un agent a été repris, une fois par terminal, sans ré-annonce après redémarrage du bridge (mémo persistant, pas en mémoire). Fichiers : bridge/resume-lost.ts, bridge/board-notify.ts, leurs tests.
+  Fragment changes/.
+
+  - [ ] Plus aucune sonnerie « Terminaux perdus »
+  - [ ] En cloche seulement si un agent a été repris, une seule fois, même après redémarrage
+  - [ ] Tests bun verts
+
+### Lot — Notifications · plus factuelles (planned)
+
+- **Notifications : une seule par lot, composée par le board** — backlog
+  - after: Notifications : titre « projet · fait », corps « geste », dans la langue de l'app
+
+  Décisions de l'opérateur (03/12) sur docs/dev/notifications-refonte-2026-12.md §7 : D1 le board écrit la fin de lot, l'orchestrateur ne pousse plus que ses questions ; D2 sonner seulement si une carte est bloquée, sinon UN point quand plus aucun lot ne tourne sur le dépôt ; D3 les notes kind:note des agents vont en cloche, sans sonnerie ; D4 une alerte qui ne demande rien est chassée de l'emplacement par la suivante ; D5 la cloche garde une entrée par lot, pas par carte ; D6 la langue des notifications suit la langue réglée dans l'app (fr/en, i18n existant), pas de français en dur ; D7 le réglage « done » reste, et devient ACTIVÉ par défaut (nouvelle installation et préférence jamais posée ; un « off » explicite est respecté).
+  Lire le document en entier avant de coder : inventaire §3, verdicts §5, cartes §6.
+  
+  Carte 4 du §6 (lot « plus factuelles »). D1/D2 : à run.finished, le board compose la notification du lot (PR mergées avec numéro, cartes bloquées et leur cause, recettes à tester) ; il sonne si une carte est bloquée, sinon il attend qu'aucun lot ne tourne plus sur le dépôt pour envoyer UN point ; le bilan done de l'orchestrateur ne sonne plus (il ne pousse que ses questions) ; une note ne se perd plus quand son pane change d'état. Fichiers : bridge/board-notify.ts, bridge/lot-push.ts, bridge/board-routes.ts, bridge/orchestrator.ts, skills/collie-board/SKILL.md (routine de fin de lot de l'orchestrateur : plus de notify done), nouvel ADR remplaçant 0040 (et amendant 0019).
+  Fragment changes/.
+
+  - [ ] En fin de lot, une seule notification du board : PR mergées, bloquées, à tester
+  - [ ] Elle sonne si une carte est bloquée, sinon un seul point quand le dépôt ne fait plus rien
+  - [ ] L'orchestrateur ne pousse plus de bilan done ; skill et ADR à jour
+  - [ ] Tests verts
+- **Notifications : titre « projet · fait », corps « geste », dans la langue de l'app** — backlog
+  - after: Notifications : supprimer les alertes sans geste et les doublons
+
+  Décisions de l'opérateur (03/12) sur docs/dev/notifications-refonte-2026-12.md §7 : D1 le board écrit la fin de lot, l'orchestrateur ne pousse plus que ses questions ; D2 sonner seulement si une carte est bloquée, sinon UN point quand plus aucun lot ne tourne sur le dépôt ; D3 les notes kind:note des agents vont en cloche, sans sonnerie ; D4 une alerte qui ne demande rien est chassée de l'emplacement par la suivante ; D5 la cloche garde une entrée par lot, pas par carte ; D6 la langue des notifications suit la langue réglée dans l'app (fr/en, i18n existant), pas de français en dur ; D7 le réglage « done » reste, et devient ACTIVÉ par défaut (nouvelle installation et préférence jamais posée ; un « off » explicite est respecté).
+  Lire le document en entier avant de coder : inventaire §3, verdicts §5, cartes §6.
+  
+  Carte 3 du §6 (lot « plus factuelles »). Un seul composeur : titre = projet + ce qui s'est passé, corps = le geste attendu ou rien ; plus de sujet vide ni de texte d'agent brut ni de sortie git ; résumé multi-alertes « 2 choses à faire » avec une ligne par alerte (§5) ; D4 : une alerte sans geste quitte l'emplacement à l'arrivée de la suivante ; D6 : textes via l'i18n côté bridge selon la langue réglée dans l'app (fr/en), aucun anglais/français en dur. Fichiers : bridge/notify-content.ts + web/src/lib/notify-content.ts (copies identiques), bridge/notifications.ts, bridge/notify-subtitle.ts, bridge/board-notify.ts, bridge/peer-herd.ts.
+  Fragment changes/.
+
+  - [ ] Chaque notification a un titre « projet · fait » et un corps qui dit le geste, ou rien
+  - [ ] Langue = celle réglée dans l'app, en français comme en anglais
+  - [ ] Le résumé de plusieurs alertes liste une ligne par alerte
+  - [ ] Tests verts
+
+### Lot — Notifications · la cloche (planned)
+
+- **La cloche : catégories et moins de bruit** — backlog
+  - after: Notifications : une seule par lot, composée par le board
+
+  Utilise le skill frontend-design.
+  
+  Demande de l'opérateur (03/12) : la cloche contient trop d'infos et n'est pas toujours intéressante à ouvrir ; il faut des CATÉGORIES (tags) pour savoir d'un coup d'œil ce qu'est chaque entrée. Après les lots « moins » et « plus factuelles » (docs/dev/notifications-refonte-2026-12.md), revoir la cloche :
+  1. Chaque entrée porte une catégorie dérivée de sa source (pas déclarée) : par ex. « À faire » (bloqué, question, mention), « Livré » (lot fini, PR mergée, à tester), « Info » (note, reprise, mise à jour). Proposer le jeu final en 3 à 5 catégories, couleurs franches une par sens (règle opérateur), libellés via l'i18n.
+  2. En tête de la cloche, filtres par catégorie ; « À faire » en premier et mis en avant ; les entrées « Info » lues disparaissent ou se replient.
+  3. Une entrée = une ligne courte (projet · fait) ; le détail au tap, avec le lien vers la carte ou le lot.
+  Aucune action ni information perdue (règle opérateur) : ce qui est replié reste accessible. Fichiers : le composant de la cloche (web/src/components/…bell…), le journal /api/notifications/log côté bridge pour exposer la catégorie. Fragment changes/ (minor). Tests Vitest (filtre, ordre, catégorie affichée) et bun (catégorie dérivée par source).
+
+  - [ ] Chaque entrée de la cloche montre sa catégorie
+  - [ ] On filtre la cloche par catégorie, « À faire » en tête
+  - [ ] Les infos lues se replient sans être perdues
+  - [ ] Tests verts
