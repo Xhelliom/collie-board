@@ -2,7 +2,7 @@ import { Loader2, Mic } from "lucide-react";
 import * as React from "react";
 
 import { useT } from "@/i18n";
-import { useDictation } from "@/hooks/use-dictation";
+import { DictationContext, useDictation } from "@/hooks/use-dictation";
 import { cn } from "@/lib/utils";
 
 const FIELD =
@@ -173,7 +173,7 @@ function ChatInput({ className, ref, send, left, chip, suggestion, onAccept, onF
       {expanded && <div className="flex min-w-0 flex-1 items-center gap-2">{chip}</div>}
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
         {mic}
-        {send}
+        <DictationContext value={dictation}>{send}</DictationContext>
       </div>
     </div>
   );
