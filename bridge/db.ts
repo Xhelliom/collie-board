@@ -15,6 +15,7 @@
 
 import { BUILTIN_FLOWS } from "./flows.ts";
 import { BUILTIN_TEMPLATES, type RepoModel } from "./templates.ts";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { parseHlc, type Hlc, type JournalEvent } from "./journal.ts";
 import { resolvePeople, type Person, type PersonName } from "./people.ts";
 import { parseProfile, PHOTO_ROUTE, PROFILE_EVENT, PROFILE_FOLDER, type Profile } from "./profile.ts";
@@ -4098,6 +4099,35 @@ export class BoardDb {
 
   // ── journal ─────────────────────────────────────────────────────────────────
 
+  /** Set for the length of an agent pane's request ({@link writtenBy}). */
+  private readonly agentWriter = new AsyncLocalStorage<() => "agent" | "orchestrator">();
+
+  /** Run `fn` as an agent's writes, `as` read only if it writes a signed line; null: what it writes is a person's. */
+  writtenBy<T>(as: (() => "agent" | "orchestrator") | null, fn: () => T): T {
+    return as ? this.agentWriter.run(as, fn) : fn();
+  }
+
+  /**
+   * Note WHO on the lines a person or an agent writes, at write time, so it travels with the shared
+   * journal: the agent, or — on a shared repo only — this pair's git identity (absent when unread:
+   * a reader then names nobody). The board's own writes (copilot, expiry) carry none.
+   */
+  private signed(cardId: string | null, type: string, payload: unknown): unknown {
+    const p = (payload ?? {}) as { reason?: unknown; why?: unknown };
+    const authored =
+      type === "card.operator_said" ||
+      type === "card.held" ||
+      type === "card.action_added" ||
+      (type === "card.released" && p.why === "operator") ||
+      (type === "card.edited" && (p.reason === "edit" || p.reason === "revert"));
+    if (!authored || !cardId) return payload;
+    const agent = this.agentWriter.getStore();
+    if (agent) return { ...p, author: { as: agent() } };
+    const repo = this.getCard(cardId)?.repoPath;
+    if (!repo || !this.repoShare(repo)) return payload;
+    return { ...p, author: { as: "person", by: this.peerIdentity(repo) } };
+  }
+
   /**
    * Append to the card's journal. This is the "what happened while I wasn't looking" record, and it
    * is the only place a status change, a handoff or a lost pane is written down — so it must never
@@ -4105,6 +4135,7 @@ export class BoardDb {
    */
   recordEvent(cardId: string | null, type: string, payload?: unknown): void {
     try {
+      payload = this.signed(cardId, type, payload);
       this.db
         .query("INSERT INTO event (card_id, type, payload, ts) VALUES (?, ?, ?, ?)")
         .run(cardId, type, payload === undefined ? null : JSON.stringify(payload), this.now());

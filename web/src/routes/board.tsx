@@ -16,7 +16,7 @@ import { SortFilter } from "@/components/sort-filter";
 import { RepoFilter } from "@/components/repo-filter";
 import { OriginFilter } from "@/components/origin-filter";
 import { AssigneeFilter } from "@/components/assignee-filter";
-import { matchesWho, useIdentities } from "@/lib/identities";
+import { matchesWho, personName, useIdentities } from "@/lib/identities";
 import { PhaseFilter } from "@/components/phase-filter";
 import { NewCardSheet } from "@/components/new-card-sheet";
 import { RunSheet } from "@/components/run-sheet";
@@ -456,7 +456,7 @@ export function BoardRoute() {
                 onClick={() => pickMine(false)}
                 className="flex shrink-0 items-center gap-1 rounded-full border border-status-blocked/35 bg-status-blocked/16 py-[5px] pl-2.5 pr-2 text-xs font-semibold text-status-blocked"
               >
-                {mineOnly ? t("people.toMe") : who.split("@")[0]}
+                {mineOnly ? t("people.toMe") : personName(who, Object.values(identities).find((r) => r.names?.[who]))}
                 <X className="size-3" />
               </button>
             )}

@@ -74,3 +74,24 @@ describe("criterionVerdicts", () => {
     expect(criterionVerdicts(criteria, ["3) Téléphone conforme : non atteint"])[2]?.verdict).toBe("not");
   });
 });
+
+describe("actorOf on a shared repo", () => {
+  const card = { origin: null, originCardId: null, createdBy: "pipo@corp.io" };
+  const ev = (type: string, payload?: unknown) => ({ id: 1, cardId: "c", type, payload: payload ?? null, ts: 1 });
+
+  it("names the author the bridge noted, an agent as an agent", () => {
+    expect(actorOf(ev("card.edited", { reason: "edit", author: { as: "person", by: "pipo@corp.io" } }), card, true)).toEqual({ by: "pipo@corp.io" });
+    expect(actorOf(ev("card.edited", { reason: "edit", author: { as: "agent" } }), card, true)).toBe("agent");
+    expect(actorOf(ev("card.action_added", { author: { as: "orchestrator" } }), card, false)).toBe("orchestrator");
+    expect(actorOf(ev("card.created"), card, true)).toEqual({ by: "pipo@corp.io" });
+  });
+
+  it("names nobody for an old line, and keeps « Toi » on an unshared repo", () => {
+    for (const type of ["card.edited", "card.operator_said", "card.held", "card.released", "card.action_added"]) {
+      expect(actorOf(ev(type, type === "card.released" ? { why: "operator" } : {}), card, true)).toBeNull();
+      expect(actorOf(ev(type, type === "card.released" ? { why: "operator" } : {}), card, false)).toBe("you");
+    }
+    expect(actorOf(ev("card.created"), { ...card, createdBy: null }, true)).toBeNull();
+    expect(actorOf(ev("card.edited", { reason: "copilot" }), card, true)).toBe("copilot");
+  });
+});

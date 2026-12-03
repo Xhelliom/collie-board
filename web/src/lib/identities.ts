@@ -48,9 +48,15 @@ export function useRepoIdentities(repo: string | null | undefined): RepoIdentiti
   return repo ? all[repo] : undefined;
 }
 
-/** What a screen calls someone: « me » for this pair, else the email's local part. */
-export function personName(email: string, me: string | null, meLabel: string): string {
-  return email === me ? meLabel : email.split("@")[0] || email;
+/** An email's local part; GitHub's masked address loses the account number before the login (bridge/people.ts). */
+export function localPart(email: string): string {
+  const local = email.split("@")[0] || email;
+  return /@users\.noreply\.github\.com$/i.test(email) ? local.replace(/^\d+\+/, "") : local;
+}
+
+/** What a screen calls someone, this pair included: their name, else the email's local part. */
+export function personName(email: string, ids?: Pick<RepoIdentities, "names">): string {
+  return ids?.names?.[email]?.name ?? localPart(email);
 }
 
 /** « À moi »: a shared repo's card assigned to this pair. An unshared repo's card is everyone's — kept. */

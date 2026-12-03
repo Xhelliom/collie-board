@@ -1,6 +1,6 @@
 import { useT } from "@/i18n";
 import type { CardView } from "@/lib/board";
-import { cardPerson, mainEmail, personName, type RepoIdentities } from "@/lib/identities";
+import { cardPerson, personName, type RepoIdentities } from "@/lib/identities";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,8 +28,6 @@ export function PeopleRow({
     if (p) counts.set(p, (counts.get(p) ?? 0) + 1);
   }
   if (counts.size === 0) return null;
-  const me = ids.me ? mainEmail(ids.me, ids) : null;
-  const name = (email: string) => (email === me ? t("people.me") : (ids.names?.[email]?.name ?? personName(email, me, t("people.me"))));
   return (
     <div role="group" aria-label={t("people.working")} className="flex flex-wrap items-center gap-1.5 px-1">
       {[...counts].sort((a, b) => b[1] - a[1]).map(([email, n]) => (
@@ -45,7 +43,7 @@ export function PeopleRow({
           )}
         >
           <span className="size-2 rounded-full bg-status-working" />
-          {name(email)}
+          {personName(email, ids)}
           <span className="text-muted-foreground">{n}</span>
         </button>
       ))}

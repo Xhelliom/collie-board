@@ -7,7 +7,7 @@ import type { BoardContext } from "./board-routes.ts";
 import { gitUserEmail } from "./git.ts";
 import { isOrchestratorAgent } from "./orchestrator.ts";
 import { writerOf } from "./held.ts";
-import type { PersonName } from "./people.ts";
+import { localPart, type PersonName } from "./people.ts";
 import { PROJECT_COMMENT_EVENT, projectThreadKey } from "./db.ts";
 import { repoPathOf } from "./paths.ts";
 import { threadSync } from "./journal-sync.ts";
@@ -32,6 +32,12 @@ export interface Comment {
   agentTitle?: string;
 }
 
+/** What a pane is, as an author (ADR 0010): the repo's orchestrator, else an agent — a pane the board does not know included. */
+export function paneAuthor(engine: BoardContext["engine"], pane: string): "agent" | "orchestrator" {
+  const agent = engine.current().agents.find((a) => a.paneId === pane);
+  return agent && isOrchestratorAgent(agent) ? "orchestrator" : "agent";
+}
+
 /** `@alice` / `@Stéphane` / `@bob@corp.io` in a comment, once each, in order. */
 export function mentionsOf(text: string): string[] {
   // Unicode letters: `@Stéphane` is a mention of Stéphane, not of « St ».
@@ -51,7 +57,7 @@ export function resolveMention(handle: string, names: Record<string, PersonName>
   if (h === "agent" || h === "orchestrateur") return handle; // the card's agent, the repo's orchestrator (mention-wake.ts) — never a colleague named so
   const hits = new Set<string>();
   for (const [email, p] of Object.entries(names)) {
-    const keys = [email, email.split("@")[0]!, p.name.split(/\s+/)[0]!, p.name.replace(/\s+/g, ""), p.initials];
+    const keys = [email, localPart(email), email.split("@")[0]!, p.name.split(/\s+/)[0]!, p.name.replace(/\s+/g, ""), p.initials];
     if (keys.some((k) => k && fold(k) === h)) hits.add(p.email);
   }
   return hits.size === 1 ? [...hits][0]! : handle;
@@ -73,7 +79,7 @@ export function mentionedBy(
   const by = typeof p.by === "string" ? p.by : null;
   if (by && main(by) === me) return null;
   const named = p.mentions.some((m) => typeof m === "string" && main(resolveMention(m, ids.names)) === me);
-  return named ? (by ? (ids.names[by]?.name ?? by.split("@")[0] ?? by) : "Quelqu'un") : null;
+  return named ? (by ? (ids.names[by]?.name ?? localPart(by)) : "Quelqu'un") : null;
 }
 
 /** Card (or `repo:<path>`) → when a person last read its thread (the card page's pane-less GET). Runtime, never persisted:
@@ -184,8 +190,7 @@ export async function handleCommentRoute(
     by = await gitUserEmail(repo);
     ctx.db.setPeerIdentity(repo, by);
   }
-  const agent = pane ? ctx.engine.current().agents.find((a) => a.paneId === pane) : undefined;
-  const as: CommentAuthor = !pane ? "person" : agent && isOrchestratorAgent(agent) ? "orchestrator" : "agent";
+  const as: CommentAuthor = pane ? paneAuthor(ctx.engine, pane) : "person";
   const scripted = as === "person" && writerOf(req.headers) === "agent";
   const names = (repo && ctx.db.identities()[repo]?.names) || {};
   const mentions = [...new Set(mentionsOf(text).map((h) => resolveMention(h, names)))];
