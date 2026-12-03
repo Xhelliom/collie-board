@@ -392,6 +392,8 @@ export function startServer(opts: {
           adapters,
           peers,
           ...(opts.cost && { cardCost: (id: string) => opts.cost!.forCard(id), cost: opts.cost }),
+          history: (id) =>
+            paneHistory(cfg, transcripts, rt.engine, rt.herdr, adapters, id, new URL("http://voice/?limit=1000"), new Request("http://voice/")),
           paneContext: (id) =>
             context?.enrich(rt.engine.current().agents.filter((a) => a.paneId === id) as never)[0]?.ctxPct ?? null,
           paneModel: (id) => {

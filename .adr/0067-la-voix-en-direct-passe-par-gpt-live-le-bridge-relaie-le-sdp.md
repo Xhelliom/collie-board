@@ -41,9 +41,16 @@ est en écriture seule côté bridge (ADR 0065, `transcribe-openai.ts`).
 
 - **Part chez OpenAI :** l'audio du micro pendant l'appel, ses transcriptions, la voix générée, les
   consignes de la voix (nom du projet, de l'agent et titre de sa carte), et les réponses de l'agent (`say`, `thinking`).
+  À l'ouverture, aussi les derniers échanges avec la cible, pour que la voix dise où on en était
+  (`session.input`, `voice-context.ts`) : les messages de l'opérateur et la prose de l'agent, lus par la
+  même route que la vue de l'agent (donc masqués pareil), débarrassés des blocs de code, chemins, URL et
+  ids ; jamais d'appel d'outil, de sortie, de réflexion, de note ni de résumé de compaction. Les plus
+  récents dans le budget (128 messages, 8 192 tokens) : on tronque, sans appel de modèle pour résumer.
+  Rien ne part qui ne soit déjà visible dans la vue de l'agent. Le nettoyage vise l'oral, ce n'est pas
+  un filtre de secrets.
 - **Reste local :** la clé (fichier 0600 du bridge, jamais dans une réponse), le pane, le dépôt, le
   code ; l'agent ne lit et n'écrit que sur cette machine. Ce que la voix sait du projet, c'est
-  ce que l'agent choisit de lui dire.
+  cette conversation et ce que l'agent choisit de lui dire.
 
 ## Consequences
 
