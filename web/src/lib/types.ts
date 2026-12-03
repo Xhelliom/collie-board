@@ -1,3 +1,4 @@
+import type { NotifyFact } from "./notify-content";
 // Frontend mirror of the bridge's domain model (bridge/types.ts). Kept as a small, deliberate
 // duplicate so the web app builds independently of the Bun server's source tree.
 
@@ -386,6 +387,8 @@ export interface NotifyPrefs {
   /** « Lots : laisser l'orchestrateur notifier » — during a launched lot whose repo has a live
    *  orchestrator, the lot's cards stay silent (the bell keeps one entry per lot) and the orchestrator does the pushing. Default on. */
   lots: boolean;
+  /** The language the push is written in — the app's own, sent by lib/notify-lang.ts. */
+  lang: "en" | "fr";
 }
 
 /**
@@ -418,6 +421,8 @@ export interface NotifyLogEntry {
   cardStatus?: string;
   /** Whether it left as a push (true) or stayed in the bell only (false). */
   pushed: boolean;
+  /** What happened, when the status alone does not say it — rendered in the reader's language. */
+  fact?: NotifyFact;
   /** The copilot-authored account of what actually happened, patched in after the fact once it
    *  answers — absent when the copilot subtitle is off, disabled, or hadn't answered yet when this
    *  entry aged out of the bridge's 50-entry ring. */

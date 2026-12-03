@@ -9,13 +9,11 @@ import type { NotifyPrefs } from "@/lib/api";
 // Which lifecycle events are worth a push. Bridge-wide (fans out to every device, like the snooze),
 // so the copy says so. "Needs input" (blocked), "Finished" (done), "Board alerts" (board — the board's
 // OWN facts, one switch for the whole family rather than one per event), "Lots", "App updates"
-// (updates), all default on, and "Copilot rephrase" (default off). That
-// last one governs the SLOW half of the subtitle only (notify-subtitle.ts): the agent's own last
-// line always lands, and this asks the copilot to rewrite it into one sentence — so the switch is
-// about spending copilot quota on polish, not about having a subtitle at all.
+// (updates), all default on, and "Copilot rephrase" (default off): the
+// copilot summing up a blocked agent's question (notify-subtitle.ts), on its own quota.
 // Optimistic toggle with revert on failure — see useNotifyPrefs.
 
-const ROWS: ReadonlyArray<keyof NotifyPrefs> = ["blocked", "done", "board", "lots", "updates", "copilotSubtitle"];
+const ROWS: ReadonlyArray<Exclude<keyof NotifyPrefs, "lang">> = ["blocked", "done", "board", "lots", "updates", "copilotSubtitle"];
 
 export function NotifyPrefsControl() {
   const t = useT();

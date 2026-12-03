@@ -23,7 +23,7 @@ export function useNotifyPrefs() {
     };
   }, []);
 
-  const toggle = useCallback(async (key: keyof NotifyPrefs, next: boolean) => {
+  const toggle = useCallback(async (key: Exclude<keyof NotifyPrefs, "lang">, next: boolean) => {
     setPrefs((prev) => (prev ? { ...prev, [key]: next } : prev)); // optimistic
     setBusy(true);
     try {

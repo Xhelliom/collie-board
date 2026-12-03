@@ -443,18 +443,6 @@ export function formatDiffStat(stat: DiffStat): string {
 }
 
 /**
- * The same stat as ONE push-body line — `3 files, +180 -12`. Null when nothing changed, so the
- * notification body's cascade (notify-subtitle.ts §3.3) falls through to nothing rather than
- * announcing an empty diff. Pure + exported; deliberately not {@link formatDiffStat}'s per-file
- * listing, which is a prompt's worth of text and a lock screen's worth of nothing.
- */
-export function diffStatLine(stat: DiffStat): string | null {
-  const n = stat.files.length;
-  if (n === 0) return null;
-  return `${n} file${n === 1 ? "" : "s"}, +${stat.added} -${stat.removed}`;
-}
-
-/**
  * A card's diff, measured in its worktree against its base ref. Null when the card has no branch or
  * no worktree on disk — there is nothing to measure, which is not the same as measuring zero.
  *

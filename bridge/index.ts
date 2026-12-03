@@ -27,7 +27,8 @@ import {
   type FiredAlert,
   type NotifyClock,
 } from "./notifications.ts";
-import { enrichNotification, firstSubtitle, type SubtitleSources } from "./notify-subtitle.ts";
+import { updateContent } from "./notify-content.ts";
+import { enrichNotification, type SubtitleSources } from "./notify-subtitle.ts";
 import { NotifyLog } from "./notify-log.ts";
 import { NotifyPrefsStore } from "./notify-prefs.ts";
 import { Push } from "./push.ts";
@@ -59,7 +60,7 @@ import {
   UpdateMonitor,
   UpdateStateStore,
 } from "./update.ts";
-import { backfillBaseRefs, cardDiffStat, cardDiffSummary, diffStat } from "./git.ts";
+import { backfillBaseRefs, cardDiffSummary } from "./git.ts";
 import { ClaudeTranscriptSource, resolveWithoutSession, TranscriptStore } from "./transcript.ts";
 import { processStartedAt } from "./proc.ts";
 import { SWEEP_INTERVAL_MS, sweepUploads } from "./uploads.ts";
@@ -171,8 +172,7 @@ const updateMonitor = new UpdateMonitor({
       tag: "collie:update",
       // No command in the body — the tap opens Settings (target below), and the update banner / linked
       // release page carry the location-independent Herdr actions. Keeps this off the cwd-dependent path.
-      title: "Collie update available",
-      body: `Version ${latest} is available`,
+      ...updateContent(latest, notifyPrefs.current().lang),
       target: "settings",
     }),
 });
@@ -222,8 +222,7 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
     cancel: (h) => clearTimeout(h),
   };
   const sink = makeNotifySink(push, snooze, herdTagFor(isPrimary, name), isPrimary ? undefined : name);
-  // What both notification stages read the alert's story from — the same sources, so the copilot's
-  // later rephrase and the body the first push already carries can never disagree about the facts.
+  // What the copilot's rephrase reads the alert's story from.
   const subtitleSources = (alert: FiredAlert): SubtitleSources => ({
     alert,
     board,
@@ -240,10 +239,6 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
             cwd,
           })
       : undefined,
-    // The RAW stat: notify-subtitle renders it two ways — one line for the body, the full listing
-    // for the copilot prompt (§3.3). A hand-launched pane has no branch to measure from, so "what
-    // is uncommitted right now" is the only diff it has.
-    statFor: ({ cardId, cwd }) => (cardId ? cardDiffStat(board, cardId) : diffStat(cwd, null)),
   });
   const notifications = new NotificationCoordinator(
     clock,
@@ -268,6 +263,7 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
         // `copilotSubtitle` gates the copilot's rephrase and nothing else — folding it into
         // `enabled` here is what "the pref is about the copilot" means, and it leaves the free
         // tiers below running whether or not the operator wants to spend quota on polish.
+        lang: notifyPrefs.current().lang,
         copilot: {
           enabled: copilot.enabled && notifyPrefs.current().copilotSubtitle,
           ask: (buildPrompt) => copilot.ask(buildPrompt),
@@ -275,20 +271,10 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
         notifyLog,
       }).catch(() => {});
     },
-    // Everything the alert can only learn once the debounce is up.
-    //   • The subtitle's free tiers, awaited (under their own deadline) so the ONE message that
-    //     buzzes is also the complete one. UNCONDITIONAL: a transcript read and a `git --stat` cost
-    //     no quota and no agent turn, so their only condition is having something to read —
-    //     firstSubtitle checks that itself.
-    //   • The card's status NOW. `reconcile()` has run ~20 times since the transition armed this
-    //     timer (a 1.5s poll against a 30s debounce), so a finished pane's card reads `review` here
-    //     where it still read `working` at the transition — which is what lets the alert be about
-    //     the card to read rather than the session that ended (NOTIFY_AUDIT.md §4.2). One DB read
-    //     per FIRED alert, on the primary session only: elsewhere the pane backs no card at all.
-    //   • …neither of which a paneless BOARD alert has: both helpers gate on that themselves, so it
-    //     keeps the subtitle it was armed with (notify-subtitle.ts, board-notify.ts).
+    // What the alert can only learn once the debounce is up: the card's status NOW. `reconcile()` has
+    // run ~20 times since the transition armed this timer, so a finished pane's card reads `review`
+    // here where it still read `working` then (NOTIFY_AUDIT.md §4.2).
     async (alert) => ({
-      subtitle: await firstSubtitle(subtitleSources(alert)),
       cardStatus: alert.cardId ? (board.getCard(alert.cardId)?.status ?? undefined) : undefined,
     }),
     // A launched lot's orchestrator speaks for its cards (ADR 0040). Primary only: cards live there.
@@ -300,6 +286,7 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
         orchestratorAlive: (repo) => findOrchestrator(engine.current(), repo) !== null,
         goalOpen: (repo) => openGoalOf(board, repo) !== null,
       }),
+    () => notifyPrefs.current().lang,
   );
   // The raw AgentView a transition fires with never carries card fields — withCardFields is
   // otherwise only applied in server.ts, for the /api/snapshot response. Without this, an alert's

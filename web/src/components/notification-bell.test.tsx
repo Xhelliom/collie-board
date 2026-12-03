@@ -93,8 +93,8 @@ describe("NotificationBell", () => {
     expect(calls).toBe(0);
 
     await user.click(screen.getByRole("button", { name: /notifications/i }));
-    expect(await screen.findByText(/Needs you/)).toBeInTheDocument();
-    expect(screen.getByText(/Done ·/)).toBeInTheDocument();
+    expect(await screen.findByText(/agent blocked/)).toBeInTheDocument();
+    expect(screen.getByText(/agent finished/)).toBeInTheDocument();
     expect(calls).toBe(1);
   });
 
@@ -103,15 +103,15 @@ describe("NotificationBell", () => {
     mount();
 
     await user.click(screen.getByRole("button", { name: /notifications/i }));
-    // ^Done — the row itself, not its "Delete notification: …" sibling.
-    await user.click(await screen.findByRole("button", { name: /^Done · collie/ }));
+    // ^ — the row itself, not its "Delete notification: …" sibling.
+    await user.click(await screen.findByRole("button", { name: /^collie · agent finished/ }));
 
     // The `done` entry belongs to the "side" session — the link must scope to it, not to whichever
     // session the app happens to be showing.
     expect(await screen.findByTestId("landed")).toHaveTextContent("/pane/w2%3Ap1?s=side");
   });
 
-  test("a card-to-read entry says Review and lands on the CARD, not the pane it ran in", async () => {
+  test("a card-to-read entry says so and lands on the CARD, not the pane it ran in", async () => {
     const review: NotifyLogEntry = {
       id: 4,
       ts: Date.now() - 1_000,
@@ -130,8 +130,8 @@ describe("NotificationBell", () => {
     mount();
 
     await user.click(screen.getByRole("button", { name: /notifications/i }));
-    // ^Review — the row, not its "Delete notification: …" sibling.
-    await user.click(await screen.findByRole("button", { name: /^Review · Ship 0\.86/ }));
+    // ^ — the row, not its "Delete notification: …" sibling.
+    await user.click(await screen.findByRole("button", { name: /^collie · card ready for review/ }));
     expect(await screen.findByTestId("landed")).toHaveTextContent("/card/c1");
   });
 
@@ -147,18 +147,18 @@ describe("NotificationBell", () => {
       cardTitle: "Ship 0.86",
       cardId: "c9",
       cardStatus: "done",
-      subtitle: "Copilot review: partial",
+      fact: { kind: "released" },
     };
     server.use(http.get("/api/notifications/log", () => HttpResponse.json({ entries: [boardEntry] })));
     const user = userEvent.setup();
     mount();
 
     await user.click(screen.getByRole("button", { name: /notifications/i }));
-    await user.click(await screen.findByRole("button", { name: /^Done · Ship 0\.86/ }));
+    await user.click(await screen.findByRole("button", { name: /^collie · card given back to the lead/ }));
     expect(await screen.findByTestId("landed")).toHaveTextContent("/card/c9");
   });
 
-  test("a stalled card reads Stalled, and lands on the card that stopped", async () => {
+  test("a stalled card says so, and lands on the card that stopped", async () => {
     // The board's own alert, back from the coordinator's history hook (bridge/board-notify.ts):
     // a card whose pane vanished or whose handoff never landed. No pane, so no terminal to open.
     const stalledEntry: NotifyLogEntry = {
@@ -170,20 +170,19 @@ describe("NotificationBell", () => {
       cardTitle: "Ship 0.86",
       cardId: "c7",
       cardStatus: "orphaned",
-      subtitle: "its agent's pane is gone — relaunch from the last handoff",
     };
     server.use(http.get("/api/notifications/log", () => HttpResponse.json({ entries: [stalledEntry] })));
     const user = userEvent.setup();
     mount();
 
     await user.click(screen.getByRole("button", { name: /notifications/i }));
-    const row = await screen.findByRole("button", { name: /^Stalled · Ship 0\.86/ });
-    expect(row).toHaveTextContent("collie-board · its agent's pane is gone — relaunch from the last handoff");
+    const row = await screen.findByRole("button", { name: /^collie-board · card stopped/ });
+    expect(row).toHaveTextContent("Relaunch “Ship 0.86”");
     await user.click(row);
     expect(await screen.findByTestId("landed")).toHaveTextContent("/card/c7");
   });
 
-  test("the card is the subject and the repo drops to the second line — same sentence as the push", async () => {
+  test("the project heads the title, the card goes into the gesture — same sentence as the push", async () => {
     const rich: NotifyLogEntry = {
       id: 3,
       ts: Date.now() - 1_000,
@@ -204,8 +203,8 @@ describe("NotificationBell", () => {
     // The pane's own names name nothing the operator doesn't already know, and are gone from every
     // surface since N9: the subject is the card. The rename ingredients no longer even reach the
     // entry (NOTIFY_AUDIT.md §2.6) — `agent` is the last carried-but-unrendered one left.
-    expect(await screen.findByText("Needs you · Ship 0.86")).toBeInTheDocument();
-    expect(screen.getByText("side · collie")).toBeInTheDocument();
+    expect(await screen.findByText("collie · agent blocked")).toBeInTheDocument();
+    expect(screen.getByText("side · Reply “Ship 0.86”")).toBeInTheDocument();
     expect(screen.queryByText(/claude/)).not.toBeInTheDocument();
   });
 
@@ -217,10 +216,10 @@ describe("NotificationBell", () => {
       agent: "claude",
       workspaceLabel: "collie",
       cwd: "/home/you/collie",
-      status: "done",
+      status: "blocked",
       paneId: "w4:p1",
       cardTitle: "Ship 0.86",
-      subtitle: "bumped the version and wrote the changelog",
+      subtitle: "which version?",
     };
     server.use(http.get("/api/notifications/log", () => HttpResponse.json({ entries: [rich] })));
     const user = userEvent.setup();
@@ -229,8 +228,8 @@ describe("NotificationBell", () => {
     await user.click(screen.getByRole("button", { name: /notifications/i }));
     // The old body was `subtitle ?? cardTitle ?? cwd` — a fallback onto the very thing the title
     // already said. Now the card holds the title and the body is repo + what happened, in one line.
-    expect(await screen.findByText("Done · Ship 0.86")).toBeInTheDocument();
-    expect(screen.getByText("collie · bumped the version and wrote the changelog")).toBeInTheDocument();
+    expect(await screen.findByText("collie · agent blocked")).toBeInTheDocument();
+    expect(screen.getByText("which version? · Ship 0.86")).toBeInTheDocument();
   });
 
   test("wears the count as a badge, without opening (or fetching) anything", () => {
@@ -263,15 +262,15 @@ describe("NotificationBell", () => {
     mount();
 
     await user.click(screen.getByRole("button", { name: /notifications/i }));
-    await user.click(await screen.findByRole("button", { name: /delete notification: Needs you · webapp/i }));
-    await waitFor(() => expect(screen.queryByText(/Needs you/)).not.toBeInTheDocument());
-    expect(screen.getByText(/Done ·/)).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: /delete notification: webapp · agent blocked/i }));
+    await waitFor(() => expect(screen.queryByText(/agent blocked/)).not.toBeInTheDocument());
+    expect(screen.getByText(/agent finished/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Close" }));
     await user.click(screen.getByRole("button", { name: /notifications/i }));
 
-    expect(await screen.findByText(/Done ·/)).toBeInTheDocument();
-    expect(screen.queryByText(/Needs you/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/agent finished/)).toBeInTheDocument();
+    expect(screen.queryByText(/agent blocked/)).not.toBeInTheDocument();
   });
 
   test("tapping an entry marks it read, and the badge drops to the unread count", async () => {
@@ -290,7 +289,7 @@ describe("NotificationBell", () => {
     expect(screen.getByRole("button", { name: "Notifications (2)" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^notifications/i }));
-    await user.click(await screen.findByRole("button", { name: /^Needs you · webapp/ }));
+    await user.click(await screen.findByRole("button", { name: /^webapp · agent blocked/ }));
 
     // The bridge is what holds the read state (it survives a reload), so the badge only drops once
     // the POST has landed — and the entry itself is still in the history, merely not counted.
@@ -319,8 +318,8 @@ describe("NotificationBell", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Notifications", hidden: true })).toBeInTheDocument(),
     );
-    expect(screen.getByText(/Needs you/)).toBeInTheDocument();
-    expect(screen.getByText(/Done ·/)).toBeInTheDocument();
+    expect(screen.getByText(/agent blocked/)).toBeInTheDocument();
+    expect(screen.getByText(/agent finished/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /mark all read/i })).not.toBeInTheDocument();
     expect(live).toHaveLength(2);
   });

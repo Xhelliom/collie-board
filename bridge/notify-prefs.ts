@@ -1,6 +1,7 @@
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Config } from "./config.ts";
+import type { NotifyLang } from "./notify-content.ts";
 import type { NotifiableStatus } from "./notifications.ts";
 import type { AgentStatus } from "./types.ts";
 
@@ -20,11 +21,9 @@ export interface NotifyPrefs {
    *  which otherwise bypass snooze (an update isn't quiet-hours material). Not an agent status, so it
    *  never flows through {@link isNotifiable}; the update monitor reads it directly. */
   updates: boolean;
-  /** Let the copilot REPHRASE the push subtitle into one clean sentence (from the agent's last
-   *  message, and for `done` the diff), once it answers — see notify-subtitle.ts. Default off: it's
-   *  an extra agent turn on the copilot's own quota, and a no-op unless the copilot itself is
-   *  enabled. Off is not "plain body again" — the free tier under it (the agent's own last line,
-   *  read straight from the transcript) lands either way. The repo name is never touched. */
+  /** Let the copilot sum up a BLOCKED agent's question in one sentence, once it answers — see
+   *  notify-subtitle.ts. Default off: it's an extra agent turn on the copilot's own quota, and a
+   *  no-op unless the copilot itself is enabled. */
   copilotSubtitle: boolean;
   /** Push when the BOARD reports a card whose work has stopped and which nothing will restart — its
    *  pane vanished, or its handoff never landed (bridge/board-notify.ts). Default on: nobody asked
@@ -37,6 +36,8 @@ export interface NotifyPrefs {
    *  orchestrator's (bridge/lot-push.ts, ADR 0040). Default on. Not an event kind: it never flows
    *  through {@link NotifyPrefsStore.isNotifiable}, it only decides who speaks. */
   lots: boolean;
+  /** The language set in the app, which the push is written in (ADR 0070). */
+  lang: NotifyLang;
 }
 
 export const DEFAULT_NOTIFY_PREFS: NotifyPrefs = {
@@ -46,6 +47,7 @@ export const DEFAULT_NOTIFY_PREFS: NotifyPrefs = {
   copilotSubtitle: false,
   board: true,
   lots: true,
+  lang: "en",
 };
 
 /**
@@ -62,6 +64,7 @@ export function coerceNotifyPrefs(raw: unknown): NotifyPrefs {
       typeof o.copilotSubtitle === "boolean" ? o.copilotSubtitle : DEFAULT_NOTIFY_PREFS.copilotSubtitle,
     board: typeof o.board === "boolean" ? o.board : DEFAULT_NOTIFY_PREFS.board,
     lots: typeof o.lots === "boolean" ? o.lots : DEFAULT_NOTIFY_PREFS.lots,
+    lang: o.lang === "fr" || o.lang === "en" ? o.lang : DEFAULT_NOTIFY_PREFS.lang,
   };
 }
 
@@ -99,12 +102,10 @@ export class NotifyPrefsStore {
     return false;
   }
 
-  /** Merge a partial patch (only booleans are applied), persist, and return the updated prefs. The
+  /** Merge a partial patch (only values of the right shape are applied), persist, and return the updated prefs. The
    *  keys are the DEFAULTS' keys, so adding a preference cannot leave this one behind. */
   async set(patch: Partial<NotifyPrefs>): Promise<NotifyPrefs> {
-    for (const key of Object.keys(DEFAULT_NOTIFY_PREFS) as (keyof NotifyPrefs)[]) {
-      if (typeof patch[key] === "boolean") this.prefs[key] = patch[key];
-    }
+    this.prefs = coerceNotifyPrefs({ ...this.prefs, ...patch });
     await this.save();
     return this.current();
   }

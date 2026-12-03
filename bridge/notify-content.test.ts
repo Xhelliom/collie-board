@@ -1,81 +1,94 @@
 import { describe, expect, test } from "bun:test";
 
-import { notifyCardId, notifyContent, notifyMarker, repoOf } from "./notify-content.ts";
+import { asksNothing, notifyCardId, notifyContent, repoOf, summaryContent, updateContent, type NotifySubject } from "./notify-content.ts";
 
-// The push's whole sentence, in one pure function shared by the plain push and every later subtitle
-// update. What's under test is NOTIFY_AUDIT.md §3.2's single rule: `<marker> · <subject>` over
-// `<repo> · <what happened>`, with nothing appearing twice.
+// The push's whole sentence (docs/dev/notifications-refonte-2026-12.md §5): « project · what
+// happened » over the gesture expected, or nothing — in the app's two languages.
 
-// Both are PANE alerts, so both carry a `paneId` — its absence is a fact of its own now (a board
-// alert, bridge/board-notify.ts), and `notifyCardId` reads it.
-const CARD = {
-  status: "done",
-  paneId: "p1",
-  cwd: "/home/you/.herdr/worktrees/collie-board/board/ship-it",
-  cardTitle: "Ship 0.86",
-} as const;
+const CWD = "/home/you/.herdr/worktrees/collie-board/board/ship-it";
+const CARD = { status: "done", paneId: "p1", cwd: CWD, cardId: "c1", cardTitle: "Ship 0.86" } as const;
 const HAND = { status: "done", paneId: "p2", cwd: "/home/you/git/elber" } as const;
+const fr = (a: NotifySubject, subtitle: string | null = null) => notifyContent(a, subtitle, "fr");
+const en = (a: NotifySubject, subtitle: string | null = null) => notifyContent(a, subtitle, "en");
 
 describe("repoOf", () => {
-  test("takes the segment under `worktrees`, not the branch directory below it", () => {
-    expect(repoOf("/home/you/.herdr/worktrees/collie-board/board/ship-it")).toBe("collie-board");
-  });
-
-  test("falls back to the last segment for a pane sitting in the checkout itself", () => {
-    expect(repoOf("/home/you/git/elber")).toBe("elber");
+  test("takes the segment under `worktrees`, else the last one", () => {
+    expect(repoOf(CWD)).toBe("collie-board");
     expect(repoOf("/home/you/git/elber/")).toBe("elber");
   });
 });
 
-describe("notifyContent", () => {
-  test("a card-backed alert: the card is the subject, the repo is the body", () => {
-    expect(notifyContent(CARD, "3 files, +180 −12")).toEqual({
-      title: "Done · Ship 0.86",
-      body: "collie-board · 3 files, +180 −12",
+describe("notifyContent: project · fact, then the gesture", () => {
+  test("a blocked agent", () => {
+    expect(fr({ ...CARD, status: "blocked" })).toEqual({ title: "collie-board · agent bloqué", body: "Répondre « Ship 0.86 »" });
+    expect(en({ ...CARD, status: "blocked" })).toEqual({ title: "collie-board · agent blocked", body: "Reply “Ship 0.86”" });
+    expect(fr({ ...HAND, status: "blocked" }).body).toBe("Répondre à l'agent");
+    // The copilot's rephrase of the question, then the card.
+    expect(fr({ ...CARD, status: "blocked" }, "Quelle clé d'API ?").body).toBe("Quelle clé d'API ? · Ship 0.86");
+  });
+
+  test("a finished agent names its card, or says nothing", () => {
+    expect(fr({ ...CARD, cardStatus: "review" })).toEqual({ title: "collie-board · carte prête à relire", body: "Ship 0.86" });
+    expect(en(HAND)).toEqual({ title: "elber · agent finished", body: "" });
+  });
+
+  test("the board's facts", () => {
+    const board = { status: "stalled", cwd: "/src/app", cardId: "c1", cardTitle: "Ship it" } as const;
+    expect(fr(board)).toEqual({ title: "app · carte arrêtée", body: "Relancer « Ship it »" });
+    expect(fr({ ...board, status: "blocked", fact: { kind: "lotHalted", cause: "dirty" } })).toEqual({
+      title: "app · lot arrêté",
+      body: "Modifications non commitées : commiter puis Reprendre « Ship it »",
     });
-  });
-
-  test("a hand-launched alert: the repo is the subject, so the body never repeats it", () => {
-    expect(notifyContent(HAND, "rebased onto main")).toEqual({
-      title: "Done · elber",
-      body: "rebased onto main",
+    expect(fr({ ...board, status: "done", fact: { kind: "lotDone", cards: 3 } })).toEqual({ title: "app · lot terminé : 3 cartes", body: "" });
+    expect(fr({ status: "stalled", cwd: "", fact: { kind: "copilotDown" } })).toEqual({ title: "Copilote · ne répond plus", body: "Ouvrir son terminal" });
+    expect(fr({ status: "blocked", cwd: "/src/app", fact: { kind: "goal", reason: "spent", recipes: 50 } })).toEqual({
+      title: "app · budget de l'objectif atteint",
+      body: "Valider ou rallonger — 50 recettes à tester",
     });
+    expect(fr({ ...board, status: "note", fact: { kind: "mention", who: "Alice" } })).toEqual({ title: "app · Alice t'a mentionné", body: "Ship it" });
+    expect(fr({ ...board, status: "blocked", fact: { kind: "question" } }, "On garde l'API v1 ?")).toEqual({ title: "app · question", body: "On garde l'API v1 ?" });
+    expect(en({ ...board, status: "blocked", fact: { kind: "peerBlocked", peer: "pc" } })).toEqual({ title: "app · agent blocked on pc", body: "Ship it" });
+    expect(fr({ status: "note", cwd: "", fact: { kind: "resumed", agents: 2 } }).title).toBe("Collie · 2 agents repris");
   });
 
-  test("blocked reads as a question, not a completion", () => {
-    expect(notifyContent({ ...CARD, status: "blocked" }, null).title).toBe("Needs you · Ship 0.86");
+  test("the subject is never empty, even with no project", () => {
+    expect(en({ status: "note", cwd: "" }).title).toBe("Collie · note");
   });
 
-  test("no subtitle yet: the body is the repo alone, never a second copy of the subject", () => {
-    expect(notifyContent(CARD, null).body).toBe("collie-board");
-    expect(notifyContent(HAND, null).body).toBe("");
+  test("a non-primary session opens the body", () => {
+    expect(en({ ...CARD, session: "side" }).body).toBe("side · Ship 0.86");
   });
 
-  // The four acceptance criteria of NOTIFY_AUDIT.md §3.2, as one check each.
-  test("two cards in the same repo get two different titles", () => {
-    const a = notifyContent(CARD, null);
-    const b = notifyContent({ ...CARD, cardTitle: "Audit the notifications" }, null);
-    expect(a.title).not.toBe(b.title);
+  test("an update asks nothing from the lock screen", () => {
+    expect(updateContent("1.2.3", "fr")).toEqual({ title: "Collie · version 1.2.3 disponible", body: "" });
+  });
+});
+
+describe("summaryContent", () => {
+  test("counts what is waiting and lists one line per alert, most urgent first", () => {
+    const alerts: NotifySubject[] = [
+      { status: "done", cwd: "/src/collie-board", fact: { kind: "lotDone", cards: 3 } },
+      { status: "blocked", cwd: "/src/CrewDesign", fact: { kind: "question" } },
+    ];
+    expect(summaryContent(alerts, "fr")).toEqual({ title: "2 choses à faire", body: "CrewDesign : question\ncollie-board : lot terminé : 3 cartes" });
+    expect(summaryContent(alerts, "en").title).toBe("2 things to do");
   });
 
-  test("the repo name appears exactly once across title and body", () => {
-    for (const alert of [CARD, HAND]) {
-      const { title, body } = notifyContent(alert, "did a thing");
-      const hits = `${title}\n${body}`.split(repoOf(alert.cwd)).length - 1;
-      expect(hits).toBe(1);
-    }
+  test("a long list ends on how many more", () => {
+    const body = summaryContent(Array.from({ length: 11 }, () => HAND), "en").body.split("\n");
+    expect(body).toHaveLength(9);
+    expect(body.at(-1)).toBe("+3");
   });
+});
 
-  test("no field is repeated between title and body", () => {
-    const { title, body } = notifyContent(CARD, "did a thing");
-    expect(body).not.toContain(CARD.cardTitle);
-    expect(title).not.toContain(repoOf(CARD.cwd));
-  });
-
-  test("the branch never reaches the push, even though it is right there in the cwd", () => {
-    const { title, body } = notifyContent(CARD, "did a thing");
-    expect(`${title} ${body}`).not.toContain("ship-it");
-  });
+test("asksNothing: reports leave the slot, demands stay", () => {
+  expect(asksNothing(HAND)).toBe(true);
+  expect(asksNothing({ ...CARD, status: "note" })).toBe(true);
+  expect(asksNothing({ ...CARD, fact: { kind: "lotDone", cards: 1 } })).toBe(true);
+  expect(asksNothing({ ...CARD, cardStatus: "review" })).toBe(false);
+  expect(asksNothing({ ...CARD, status: "blocked" })).toBe(false);
+  expect(asksNothing({ ...CARD, status: "note", fact: { kind: "mention", who: "A" } })).toBe(false);
+  expect(asksNothing({ ...CARD, fact: { kind: "goal", reason: "claimed" } })).toBe(false);
 });
 
 // N9's whole point: the three surfaces share ONE composition. They can't share an import — the web
@@ -87,60 +100,8 @@ test("the web mirror is byte-identical to this one", async () => {
   expect(there).toBe(here);
 });
 
-// NOTIFY_AUDIT.md §4.1 + §4.3: when the pane's card has landed in `review`, the notification is
-// about the CARD TO READ, not the session that ended — and the tap follows the sentence. Two of
-// §4.3's five rows are pure composition and live here; the other three are behaviours of the
-// coordinator and live in notifications.test.ts.
-describe("a card that landed in review", () => {
-  const REVIEW = { ...CARD, cardId: "c1", cardStatus: "review" } as const;
-
-  test("the marker says what is left to do — read the card, not `Done`", () => {
-    expect(notifyContent(REVIEW, null).title).toBe("Review · Ship 0.86");
-  });
-
-  test("the subject and the body are untouched — only the marker changed", () => {
-    expect(notifyContent(REVIEW, "3 files, +180 −12").body).toBe(
-      notifyContent({ ...CARD, cardId: "c1" }, "3 files, +180 −12").body,
-    );
-  });
-
-  test("the tap goes to the card, and only ever when the marker agrees", () => {
-    expect(notifyCardId(REVIEW)).toBe("c1");
-    // §4.3, row 1 — the operator moved the card out of review by hand. We don't lie about the state,
-    // and the tap goes back to the pane with it.
-    expect(notifyCardId({ ...CARD, cardId: "c1", cardStatus: "done" })).toBeUndefined();
-    // §4.3, row 2 — no card at all: unchanged in both halves.
-    expect(notifyCardId(HAND)).toBeUndefined();
-  });
-
-  test("no pane at all sends the tap to the card whatever its column — the board's own alert", () => {
-    // A board alert (bridge/board-notify.ts) has no terminal behind it, so its card is the only
-    // place its tap can go. The marker says which state that is; the destination never varies.
-    const stalled = { status: "stalled", cwd: "/src/collie-board", cardId: "c1", cardTitle: "Ship it" } as const;
-    expect(notifyMarker(stalled)).toBe("Stalled");
-    expect(notifyCardId(stalled)).toBe("c1");
-    expect(notifyContent(stalled, "its agent's pane is gone").title).toBe("Stalled · Ship it");
-  });
-
-  test("§4.3 row 1 — a card the operator moved out of review still reads `Done`", () => {
-    expect(notifyContent({ ...CARD, cardId: "c1", cardStatus: "done" }, null).title).toBe("Done · Ship 0.86");
-  });
-
-  test("§4.3 row 2 — no card: the repo is the subject and the marker is `Done`, as before", () => {
-    expect(notifyContent(HAND, null).title).toBe("Done · elber");
-  });
-
-  test("`blocked` outranks it — an agent asking a question is not a card to read", () => {
-    expect(notifyContent({ ...REVIEW, status: "blocked" }, null).title).toBe("Needs you · Ship 0.86");
-  });
-});
-
-describe("the in-app surfaces", () => {
-  test("a non-primary session opens the body — where to look, ahead of what happened", () => {
-    expect(notifyContent({ ...CARD, session: "side" }, "3 files").body).toBe("side · collie-board · 3 files");
-  });
-
-  test("the primary session adds nothing, so a toast reads exactly like the push did", () => {
-    expect(notifyContent(CARD, "3 files")).toEqual(notifyContent({ ...CARD, session: undefined }, "3 files"));
-  });
+test("the tap goes to the card for a card to read, or when there is no pane", () => {
+  expect(notifyCardId({ ...CARD, cardStatus: "review" })).toBe("c1");
+  expect(notifyCardId({ ...CARD, cardStatus: "done" })).toBeUndefined();
+  expect(notifyCardId({ status: "stalled", cwd: CWD, cardId: "c1" })).toBe("c1");
 });

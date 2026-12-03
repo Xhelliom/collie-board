@@ -480,12 +480,16 @@ describe("parseNotifyPrefsPatch — /api/notifications/prefs body validation", (
     // This validator used to carry its own list of keys, and a preference added elsewhere was simply
     // not in it: the switch posted, the patch came back empty, and the toggle snapped back on. The
     // keys come from DEFAULT_NOTIFY_PREFS now, so the only way to fail this is to delete a default.
-    const all = Object.fromEntries(Object.keys(DEFAULT_NOTIFY_PREFS).map((k) => [k, false]));
+    const all = Object.fromEntries(Object.keys(DEFAULT_NOTIFY_PREFS).map((k) => [k, k === "lang" ? "fr" : false]));
     expect(parseNotifyPrefsPatch(all)).toEqual(all);
   });
 
   test("rejects a non-boolean value for a known key", () => {
     expect(parseNotifyPrefsPatch({ copilotSubtitle: "yes" })).toBeNull();
+  });
+
+  test("rejects a language the app does not speak", () => {
+    expect(parseNotifyPrefsPatch({ lang: "de" })).toBeNull();
   });
 
   test("rejects a non-object body", () => {

@@ -420,8 +420,8 @@ curl -s -X POST http://127.0.0.1:8788/api/board/notify \
 
 | field | meaning |
 |---|---|
-| `message` | **required**, the body (one line, ~140 chars shown); the title is your card's, or your repo's when the pane has no card |
-| `kind` | `note` (default, marker **Note** — asks nothing: bell only, never rings), `question` (**Needs you** — you are waiting on them), `done` (**Done**) |
+| `message` | **required**, the body (one line, ~140 chars shown) — write it in the user's language; the title is `<repo> · question` (or `done`, `note`) |
+| `kind` | `note` (default — asks nothing: bell only, never rings), `question` (you are waiting on them), `done` (a report: it leaves the phone when the next alert arrives) |
 | `persistent` | `question`/`done` only. `false` (default): gone from the phone after 10 min or when your pane changes status. `true`: stays until the user reads it |
 
 ```bash

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gitFreeEnv } from "../scripts/test-env.ts";
 
-import { cardDiffStat, defaultBranchOf, diffStat, diffStatLine, formatDiffStat, gitPush, isTransientPushRefusal, parseMergeTree, pushBranch, pushDir, tailOf, type DiffStat, type GitRunner } from "./git.ts";
+import { cardDiffStat, defaultBranchOf, diffStat, formatDiffStat, gitPush, isTransientPushRefusal, parseMergeTree, pushBranch, pushDir, tailOf, type DiffStat, type GitRunner } from "./git.ts";
 import { normalizePath } from "./paths.ts";
 
 // Captured from git 2.55 (`merge-tree --write-tree --name-only origin/main <branch>`, LC_ALL=C).
@@ -34,7 +34,7 @@ describe("parseMergeTree — does the PR conflict, before anything is pushed", (
   });
 });
 
-// The two renderings of one stat — formatDiffStat for a prompt, diffStatLine for a push body — are
+// formatDiffStat is
 // pure; diffStat itself is driven through a fake GitRunner, so no real git subprocess or repo on
 // disk is involved.
 
@@ -76,34 +76,6 @@ describe("formatDiffStat", () => {
   });
 });
 
-describe("diffStatLine", () => {
-  const stat = (files: DiffStat["files"], added: number, removed: number): DiffStat => ({
-    base: "HEAD",
-    files,
-    added,
-    removed,
-  });
-  const text = (path: string) => ({ path, added: 0, removed: 0, kind: "text" as const });
-
-  test("renders the whole stat as one push-body line", () => {
-    expect(diffStatLine(stat([text("a.ts"), text("b.ts"), text("c.ts")], 180, 12))).toBe("3 files, +180 -12");
-  });
-
-  test("a single file is not `1 files`", () => {
-    expect(diffStatLine(stat([text("a.ts")], 3, 0))).toBe("1 file, +3 -0");
-  });
-
-  test("nothing changed is null, not an announcement that nothing changed", () => {
-    // Tier 3 has to be able to fall through to tier 4 (nothing) — see notify-subtitle.ts.
-    expect(diffStatLine(stat([], 0, 0))).toBeNull();
-  });
-
-  test("counts binary and untracked files too, which contribute no +/- of their own", () => {
-    const files = [text("a.ts"), { path: "logo.png", added: 0, removed: 0, kind: "binary" as const }];
-    expect(diffStatLine(stat(files, 4, 1))).toBe("2 files, +4 -1");
-  });
-});
-
 describe("diffStat against HEAD — the hand-launched pane's only diff", () => {
   function fakeGit(numstat: string, status: string): GitRunner {
     return async (args) => {
@@ -123,7 +95,6 @@ describe("diffStat against HEAD — the hand-launched pane's only diff", () => {
   test("nothing uncommitted reads as no changes, and has no body line at all", async () => {
     const stat = await diffStat("/repo", null, fakeGit("", ""));
     expect(formatDiffStat(stat)).toBe("(no changes)");
-    expect(diffStatLine(stat)).toBeNull();
   });
 });
 

@@ -65,8 +65,7 @@ describe("goal mode: the watch and the phone", () => {
     expect(db.goalJournal(g.id).map((e) => (e.payload as { reason: string }).reason)).toEqual(["half"]);
     expect(armed).toHaveLength(1);
     expect(armed[0]![0]).toBe(`goal:${g.id}`);
-    expect(armed[0]![1].subtitle).toContain("1/10 lots (0 finis)");
-    expect(armed[0]![1].subtitle).toContain("1 cartes mergées");
+    expect(armed[0]![1].fact).toMatchObject({ kind: "goal", reason: "half" });
     // The operator raises the quota: the checkpoint retracts.
     now += 1;
     db.editGoal(g.id, { budget: { ...DEFAULT_BUDGET, quotaPct: 90 } });

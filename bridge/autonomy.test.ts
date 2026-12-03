@@ -138,7 +138,7 @@ describe("orchestrator autonomy (ADR 0030)", () => {
     w.db.spendAutonomy(repo); // chained = 1
     await finish(w);
     expect(w.sent[0]).toContain("Autonomie arrêtée");
-    expect(w.log.recent()[0]?.subtitle).toContain("borne est atteinte");
+    expect(w.log.recent()[0]?.fact).toEqual({ kind: "orchestratorStopped" });
     expect((await launch(w)).status).toBe(403);
     expect((await launch(w, {})).status).toBe(200); // operator
     expect(w.db.autonomyOf(repo).chained).toBe(0);

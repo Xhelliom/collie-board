@@ -97,10 +97,8 @@ describe("NotificationCoordinator — debounce", () => {
     expect(sink.events).toEqual([]); // armed, not yet fired
     clock.fireAll();
     expect(sink.last).toEqual({
-      // No card: the repo IS the subject, so the body carries only "what happened" — empty until a
-      // subtitle lands (notify-subtitle.ts). Never the cwd again: that only echoed the title.
-      title: "Needs you · demo",
-      body: "",
+      title: "demo · agent blocked",
+      body: "Reply to the agent",
       paneId: "p1",
       renotify: true,
     });
@@ -115,14 +113,14 @@ describe("NotificationCoordinator — debounce", () => {
     expect(clock.armed).toBe(0);
   });
 
-  test("'done' uses the 'Done' marker", () => {
+  test("a finished agent says so", () => {
     const { clock, sink, coord } = setup();
     coord.onTransition(agent("p1", "done"), "working", "done");
     clock.fireAll();
-    expect(sink.last?.title).toBe("Done · demo");
+    expect(sink.last?.title).toBe("demo · agent finished");
   });
 
-  test("a card title is the subject, and the repo moves into the body — each appearing once", () => {
+  test("the project heads the title, the card goes into the gesture", () => {
     const { clock, sink, coord } = setup();
     coord.onTransition(
       // The pane rename is deliberately NOT in the push: the subject is the work, not the worker
@@ -133,8 +131,8 @@ describe("NotificationCoordinator — debounce", () => {
     );
     clock.fireAll();
     expect(sink.last).toEqual({
-      title: "Needs you · Ship 0.86",
-      body: "demo",
+      title: "demo · agent blocked",
+      body: "Reply “Ship 0.86”",
       paneId: "p1",
       renotify: true,
     });
@@ -147,67 +145,37 @@ describe("NotificationCoordinator — coalescing", () => {
     coord.onTransition({ ...agent("p1", "blocked"), cardTitle: "Ship 0.86" }, "working", "blocked");
     coord.onTransition({ ...agent("p2", "blocked"), cwd: "/home/you/elber" }, "working", "blocked");
     clock.fireAll();
-    // p1 renders as a single, then p2 promotes it to a digest. The body lists the SUBJECTS: the old
-    // `claude, codex` named the panes with the one word herdr reports for all of them, so a digest
-    // of three said "claude, claude, claude" (NOTIFY_AUDIT.md §2.1).
+    // p1 renders as a single, then p2 promotes it to a summary: one line per alert.
     expect(sink.renders.at(-1)).toEqual({
-      title: "2 questions",
-      body: "Ship 0.86 · elber",
+      title: "2 things to do",
+      body: "demo: agent blocked\nelber: agent blocked",
       paneId: undefined,
       renotify: true,
     });
   });
 
-  // §3.5 — the body has two lines to fill and three subjects fill them. A fourth becomes `+1`, and a
-  // card title longer than a line is clipped, so one verbose card can't push the others off-screen.
-  test("a big herd shows three subjects and counts the rest", () => {
-    const { clock, sink, coord } = setup();
-    const titles = [
-      "Remplacer les noms d'agents par les sujets dans le digest",
-      "Ship 0.86",
-      "The container",
-      "Mesurer la lecture",
-      "Auditer les notifications",
-    ];
-    titles.forEach((cardTitle, i) => coord.onTransition({ ...agent(`p${i}`, "blocked"), cardTitle }, "working", "blocked"));
-    clock.fireAll();
-    expect(sink.last?.body).toBe("Remplacer les noms d'agents par… · Ship 0.86 · The container · +2");
-  });
-
-  // A subject that resolves to nothing costs its own entry and nothing else — no ` ·  · ` hole, and
-  // the title still counts it.
-  test("a subjectless alert drops out of the body instead of leaving a gap", () => {
-    const { clock, sink, coord } = setup();
-    coord.onTransition({ ...agent("p1", "blocked"), cardTitle: "Ship 0.86" }, "working", "blocked");
-    coord.onTransition({ ...agent("p2", "blocked"), cwd: "" }, "working", "blocked");
-    clock.fireAll();
-    expect(sink.last).toEqual({ title: "2 questions", body: "Ship 0.86", paneId: undefined, renotify: true });
-  });
-
-  test("two agents in the same repo say it once — the count is already in the title", () => {
-    const { clock, sink, coord } = setup();
+  test("the summary is written in the language set in the app", () => {
+    const clock = new FakeClock();
+    const sink = new RecordingSink();
+    const coord = new NotificationCoordinator(clock, sink, 0, () => true, undefined, undefined, undefined, () => "fr");
     coord.onTransition(agent("p1", "blocked"), "working", "blocked");
     coord.onTransition(agent("p2", "blocked"), "working", "blocked");
     clock.fireAll();
-    expect(sink.last?.body).toBe("demo");
+    expect(sink.last).toMatchObject({ title: "2 choses à faire", body: "demo : agent bloqué\ndemo : agent bloqué" });
   });
 
-  // §3.5 — the headline counts WHAT IS WAITING, by state, not how many agents produced it: the old
-  // `3 agents done` counted the one field that is the same word on every pane (§2.1).
-  test("a mixed herd counts each state, most urgent first", () => {
-    const { clock, sink, coord } = setup();
-    coord.onTransition(agentNamed("p1", "claude", "blocked"), "working", "blocked");
-    coord.onTransition(agentNamed("p2", "codex", "done"), "working", "done");
-    clock.fireAll();
-    expect(sink.last?.title).toBe("1 question, 1 done");
-  });
-
-  test("a uniform herd names only the state it has", () => {
+  test("an alert that asks nothing leaves the slot when the next one arrives", () => {
     const { clock, sink, coord } = setup();
     coord.onTransition(agent("p1", "done"), "working", "done");
-    coord.onTransition({ ...agent("p2", "done"), cwd: "/home/you/elber" }, "working", "done");
     clock.fireAll();
-    expect(sink.last?.title).toBe("2 done");
+    expect(sink.last?.title).toBe("demo · agent finished");
+    coord.onTransition({ ...agent("p2", "blocked"), cwd: "/home/you/elber" }, "working", "blocked");
+    clock.fireAll();
+    expect(sink.last).toMatchObject({ title: "elber · agent blocked", paneId: "p2", renotify: true });
+    // …and a demand stays when a report arrives after it.
+    coord.onTransition(agent("p3", "done"), "working", "done");
+    clock.fireAll();
+    expect(sink.last?.title).toBe("2 things to do");
   });
 
   test("resolving one of two falls back to the named single, silently", () => {
@@ -217,8 +185,8 @@ describe("NotificationCoordinator — coalescing", () => {
     clock.fireAll();
     coord.onTransition(agentNamed("p2", "codex", "idle"), "blocked", "idle"); // codex handled
     expect(sink.last).toEqual({
-      title: "Needs you · demo",
-      body: "",
+      title: "demo · agent blocked",
+      body: "Reply to the agent",
       paneId: "p1",
       renotify: false, // a retraction update must not re-buzz
     });
@@ -311,7 +279,7 @@ describe("NotificationCoordinator — type preferences", () => {
     coord.onTransition(agent("p1", "done"), "working", "done");
     expect(sink.events).toEqual([]); // still debouncing
     clock.fireAll();
-    expect(sink.last?.title).toBe("Done · demo");
+    expect(sink.last?.title).toBe("demo · agent finished");
   });
 
   test("with blocked disabled, a blocked transition doesn't push", () => {
@@ -326,7 +294,7 @@ describe("NotificationCoordinator — type preferences", () => {
     const { clock, sink, coord, prefs } = setup({ blocked: true, done: true });
     coord.onTransition(agent("p1", "done"), "working", "done");
     clock.fireAll();
-    expect(sink.last?.title).toBe("Done · demo"); // delivered
+    expect(sink.last?.title).toBe("demo · agent finished"); // delivered
     prefs.done = false; // preference changes at runtime…
     coord.applyPrefs(); // …and the API hook re-evaluates the herd
     expect(sink.events.at(-1)).toEqual({ kind: "clear" }); // the done alert is retracted
@@ -347,7 +315,7 @@ describe("NotificationCoordinator — type preferences", () => {
     const { clock, sink, coord } = setup({ blocked: true, done: false });
     coord.onTransition(agent("p1", "blocked"), "working", "blocked");
     clock.fireAll();
-    expect(sink.last?.title).toBe("Needs you · demo");
+    expect(sink.last?.title).toBe("demo · agent blocked");
     // The agent completes, but done pushes are disabled — so this is a non-notifiable transition
     // that resolves (retracts) the outstanding blocked alert rather than replacing it.
     coord.onTransition(agent("p1", "done"), "blocked", "done");
@@ -427,12 +395,12 @@ describe("NotificationCoordinator — the awaited subtitle hook", () => {
   const settle = () => new Promise((r) => setTimeout(r, 5));
 
   test("the first render already carries the subtitle, still buzzing", async () => {
-    const { clock, sink, coord } = setupAwaiting(async () => "3 files, +180 -12");
-    coord.onTransition(agent("p1", "done"), "working", "done");
+    const { clock, sink, coord } = setupAwaiting(async () => "Which key?");
+    coord.onTransition(agent("p1", "blocked"), "working", "blocked");
     clock.fireAll();
     await settle();
     expect(sink.renders).toEqual([
-      { title: "Done · demo", body: "3 files, +180 -12", paneId: "p1", renotify: true },
+      { title: "demo · agent blocked", body: "Which key?", paneId: "p1", renotify: true },
     ]);
   });
 
@@ -454,7 +422,7 @@ describe("NotificationCoordinator — the awaited subtitle hook", () => {
     coord.onTransition(agent("p1", "blocked"), "working", "blocked");
     clock.fireAll();
     await settle();
-    expect(sink.renders).toEqual([{ title: "Needs you · demo", body: "", paneId: "p1", renotify: true }]);
+    expect(sink.renders).toEqual([{ title: "demo · agent blocked", body: "Reply to the agent", paneId: "p1", renotify: true }]);
   });
 });
 
@@ -487,40 +455,38 @@ describe("NotificationCoordinator — the card to read", () => {
   }
   const settle = () => new Promise((r) => setTimeout(r, 5));
 
-  test("the alert is about the card: `Review`, its title, and a tap that opens it", async () => {
+  test("the alert is about the card: ready for review, and a tap that opens it", async () => {
     const { clock, sink, coord } = setupOnCard("review");
     coord.onTransition(onCard("p1", "done"), "working", "done");
     clock.fireAll();
     await settle();
     expect(sink.last).toEqual({
-      title: "Review · Ship it",
-      body: "demo",
+      title: "demo · card ready for review",
+      body: "Ship it",
       paneId: "p1",
       cardId: "c1",
       renotify: true,
     });
   });
 
-  test("§4.3 row 1 — a card that is not in review keeps `Done` and the pane deep-link", async () => {
+  test("§4.3 row 1 — a card that is not in review keeps « agent finished » and the pane deep-link", async () => {
     const { clock, sink, coord } = setupOnCard("done");
     coord.onTransition(onCard("p1", "done"), "working", "done");
     clock.fireAll();
     await settle();
-    expect(sink.last?.title).toBe("Done · Ship it");
+    expect(sink.last?.title).toBe("demo · agent finished");
     expect(sink.last?.cardId).toBeUndefined();
   });
 
-  // §3.5 — the digest counts by the SAME marker a single alert's title uses, so `Review` there and
-  // `to review` here can never disagree about what one of the collapsed alerts was.
-  test("a digest counts cards in review as `to review`, questions first", async () => {
+  test("a summary lists the cards to review after the question", async () => {
     const { clock, sink, coord } = setupOnCard("review");
     coord.onTransition(onCard("p1", "done"), "working", "done");
     coord.onTransition(onCard("p2", "done", "c2"), "working", "done");
     coord.onTransition(agentNamed("p3", "codex", "blocked"), "working", "blocked");
     clock.fireAll();
     await settle();
-    expect(sink.last?.title).toBe("1 question, 2 to review");
-    expect(sink.last?.body).toBe("Ship it · The container · demo");
+    expect(sink.last?.title).toBe("3 things to do");
+    expect(sink.last?.body).toBe("demo: agent blocked\ndemo: card ready for review\ndemo: card ready for review");
   });
 
   test("§4.3 row 2 — a pane with no card is byte-for-byte what it was", async () => {
@@ -528,7 +494,7 @@ describe("NotificationCoordinator — the card to read", () => {
     coord.onTransition(agent("p1", "done"), "working", "done");
     clock.fireAll();
     await settle();
-    expect(sink.last).toEqual({ title: "Done · demo", body: "", paneId: "p1", renotify: true });
+    expect(sink.last).toEqual({ title: "demo · agent finished", body: "", paneId: "p1", renotify: true });
   });
 
   test("§4.3 row 3 — a pane back at work before the window is up never notifies, review or not", async () => {
@@ -559,7 +525,7 @@ describe("NotificationCoordinator — the card to read", () => {
     coord.onTransition(onCard("p1", "done"), "working", "done");
     clock.fireAll();
     await settle();
-    expect(sink.renders.map((r) => r.title)).toEqual(["Done · Ship it"]);
+    expect(sink.renders.map((r) => r.title)).toEqual(["demo · agent finished"]);
     expect(clock.armed).toBe(0);
   });
 });
@@ -571,7 +537,6 @@ const stalled = (cardId: string, cardTitle: string): Alert => ({
   status: "stalled",
   cardId,
   cardTitle,
-  subtitle: "its agent's pane is gone",
 });
 
 describe("NotificationCoordinator — an alert that is not a pane", () => {
@@ -580,8 +545,8 @@ describe("NotificationCoordinator — an alert that is not a pane", () => {
     coord.arm("card:c1", stalled("c1", "Ship it"));
     clock.fireAll();
 
-    expect(sink.last?.title).toBe("Stalled · Ship it");
-    expect(sink.last?.body).toBe("collie-board · its agent's pane is gone");
+    expect(sink.last?.title).toBe("collie-board · card stopped");
+    expect(sink.last?.body).toBe("Relaunch “Ship it”");
     expect(sink.last?.paneId).toBeUndefined();
     expect(sink.last?.cardId).toBe("c1");
   });
@@ -611,7 +576,7 @@ describe("NotificationCoordinator — an alert that is not a pane", () => {
     prefs.stalled = true;
     coord.arm("card:c1", stalled("c1", "Ship it"));
     clock.fireAll();
-    expect(sink.last?.title).toBe("Stalled · Ship it");
+    expect(sink.last?.title).toBe("collie-board · card stopped");
 
     // …and turning it back off retracts what it already delivered.
     prefs.stalled = false;
@@ -626,8 +591,7 @@ describe("NotificationCoordinator — an alert that is not a pane", () => {
     coord.arm("card:c2", stalled("c2", "Fix it"));
     clock.fireAll();
 
-    // Order is by urgency and fixed, not by size — see DIGEST_COUNTS.
-    expect(sink.last?.title).toBe("1 question, 2 stalled");
+    expect(sink.last?.body).toBe("demo: agent blocked\ncollie-board: card stopped\ncollie-board: card stopped");
     expect(sink.last?.paneId).toBeUndefined();
   });
 
@@ -644,7 +608,7 @@ describe("NotificationCoordinator — an alert that is not a pane", () => {
     clock.fireAll();
     await new Promise((r) => setTimeout(r, 5));
 
-    expect(sink.last?.title).toBe("4 stalled");
+    expect(sink.last?.title).toBe("4 things to do");
     expect(sink.last?.paneId).toBeUndefined();
     expect(sink.clears).toBe(0);
   });

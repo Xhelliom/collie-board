@@ -1623,6 +1623,11 @@ export function parseNotifyPrefsPatch(v: unknown): Partial<NotifyPrefs> | null {
   // that posts a key nobody whitelisted looks like it toggles and silently snaps back.
   for (const key of Object.keys(DEFAULT_NOTIFY_PREFS) as (keyof NotifyPrefs)[]) {
     if (!(key in o)) continue;
+    if (key === "lang") {
+      if (o.lang !== "en" && o.lang !== "fr") return null;
+      patch.lang = o.lang;
+      continue;
+    }
     if (typeof o[key] !== "boolean") return null;
     patch[key] = o[key] as boolean;
   }

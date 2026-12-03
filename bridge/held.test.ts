@@ -139,7 +139,7 @@ describe("« En main » (ADR 0058)", () => {
     expect(log.recent()).toEqual([]);
     sweepHeld(db, HELD_EXPIRE_MS);
     notifier.update();
-    expect(log.recent().map((l) => l.subtitle)).toEqual(["En main depuis 2 h sans message — rendu au lead"]);
+    expect(log.recent().map((l) => l.fact)).toEqual([{ kind: "released" }]);
   });
 
   it("routes: the operator takes and gives back; an agent pane can do neither, and gets 409 prompting a held card", async () => {
