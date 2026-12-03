@@ -1,31 +1,84 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { createMemoryRouter, Link, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DictationControl } from "@/components/dictation-control";
-import { useVoiceCall } from "@/components/voice-call";
+import { startVoiceCall, VoiceCallButton, VoiceCallHost } from "@/components/voice-call";
 import { startLiveCall } from "@/lib/voice-live";
 import { server } from "@/test/setup";
 
 vi.mock("@/lib/voice-live", () => ({ startLiveCall: vi.fn() }));
 
+// The app's shape: the host mounted once, beside a router whose routes come and go.
 function Harness() {
-  const call = useVoiceCall();
+  const router = createMemoryRouter([
+    { path: "/", element: <><VoiceCallButton onClick={() => startVoiceCall({ repo: "/g/app" })} /><Link to="/ailleurs">partir</Link></> },
+    { path: "/ailleurs", element: <p>autre écran</p> },
+  ]);
   return (
     <>
-      <button onClick={() => call.start({ repo: "/g/app" })}>go</button>
-      {call.view}
+      <RouterProvider router={router} />
+      <VoiceCallHost />
     </>
   );
 }
+const go = { name: "Talk live" };
+
+describe("appel réduit", () => {
+  const hangUp = vi.fn();
+  const setMuted = vi.fn();
+  beforeEach(() => {
+    hangUp.mockReset();
+    setMuted.mockReset();
+    vi.mocked(startLiveCall).mockReset().mockResolvedValue({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp, setMuted });
+  });
+  const dialAndMinimize = async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", go));
+    const h = vi.mocked(startLiveCall).mock.calls[0]![1];
+    act(() => (h.onLive(), h.onLine("voice", "Vas-y.")));
+    await user.click(screen.getByRole("button", { name: "Minimize the call" }));
+    return { user, h };
+  };
+
+  it("réduit, reste actif quand on change de route, et la pastille rouvre le plein écran", async () => {
+    const { user } = await dialAndMinimize();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(screen.getByText("partir"));
+    expect(screen.getByText("autre écran")).toBeInTheDocument();
+    expect(hangUp).not.toHaveBeenCalled();
+    const bar = screen.getByRole("group", { name: /On a call/ });
+    expect(bar).toHaveTextContent("Vas-y.");
+    await user.click(within(bar).getByRole("button", { name: "Show the call" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /On a call/ })).toBeNull();
+    expect(startLiveCall).toHaveBeenCalledTimes(1);
+  });
+
+  it("la croix raccroche", async () => {
+    const { user } = await dialAndMinimize();
+    await user.click(screen.getByRole("button", { name: "Hang up" }));
+    expect(hangUp).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("group", { name: /On a call/ })).toBeNull();
+  });
+
+  it("le micro se coupe et se rétablit", async () => {
+    const { user } = await dialAndMinimize();
+    await user.click(screen.getByRole("button", { name: "Mute the mic" }));
+    await user.click(screen.getByRole("button", { name: "Unmute the mic" }));
+    expect(setMuted.mock.calls).toEqual([[true], [false]]);
+  });
+});
 
 describe("appel en veille", () => {
   it("dit « en veille » à la pause et revient à la reprise", async () => {
-    vi.mocked(startLiveCall).mockReturnValue(new Promise(() => {}));
+    vi.mocked(startLiveCall).mockReset().mockReturnValue(new Promise(() => {}));
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByText("go"));
+    await user.click(screen.getByRole("button", go));
     const h = vi.mocked(startLiveCall).mock.calls[0]![1];
     act(() => (h.onLive(), h.onStandby(true)));
     expect(screen.getByRole("dialog").textContent).toMatch(/On standby/);
@@ -159,7 +212,7 @@ describe("retour physique de l'appel", () => {
   const dial = async () => {
     const user = userEvent.setup();
     const view = render(<Harness />);
-    await user.click(screen.getByText("go"));
+    await user.click(screen.getByRole("button", go));
     return { user, view, h: vi.mocked(startLiveCall).mock.calls[0]![1] };
   };
 
@@ -183,7 +236,7 @@ describe("retour physique de l'appel", () => {
     expect(tones).toEqual([400, 300]);
   });
 
-  it("de même quand on quitte la vue en plein appel", async () => {
+  it("de même quand l'app se démonte en plein appel", async () => {
     const { view } = await dial();
     view.unmount();
     expect(vibrate.mock.calls).toEqual([[12]]);
