@@ -9,6 +9,13 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.391.0] - 2026-12-03
+
+### Added
+
+- Appel en direct : la voix a une personnalité (prénom, façon de parler et de répondre), proposée au premier appel et modifiable dans Réglages. (3ab3955)
+- Appel en direct : la voix tient une petite mémoire et des tiroirs par projet ou par thème, visibles et modifiables dans Réglages. (3ab3955)
+
 ## [0.390.1] - 2026-12-03
 
 ### Added
