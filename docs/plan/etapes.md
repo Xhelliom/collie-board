@@ -325,6 +325,55 @@ Parler en direct avec l orchestrateur puis avec un agent : la voix GPT-Live éco
   - [x] Tests verts
   - [x] Si l agent n a pas encore répondu, la confirmation le signale ; raccrocher ne coupe pas son travail
 
+### Lot — Voix · raccrocher pour de vrai (launched)
+
+- **Appel en direct : « raccroche » confirmé mais rien ne se passe** — done
+
+  Bug signalé par l'opérateur (test réel, PR #619) : il dit « raccroche », la voix répond qu'elle va le faire (« ok je veux le faire »), puis RIEN : l'appel continue.
+  
+  Chemin actuel : la voix délègue ; web/src/lib/voice-live.ts appelle POST /api/voice/ask avec `talk` (transcript) ; bridge/voice-live.ts (~l.200-215) répond `{hangup:true}` seulement si `confirmed(talk, pending)` (l.40) trouve, dans le tour de la voix juste avant le dernier tour de l'opérateur, le texte exact « je raccroche … ? ». Sinon il renvoie la question à dire. Fragile : la voix paraphrase (« Tu veux que je raccroche ? », « D'accord, je raccroche. »), le transcript peut être découpé/étiqueté autrement, la délégation peut arriver avant que le transcript de sa question soit complet, ou la voix ne délègue pas du tout après le oui et se contente de le dire.
+  
+  À faire : reproduire à partir du vrai format de `talk` et des vrais événements (journaliser temporairement si besoin, lire la doc GPT-Live délégation) ; trouver où ça casse ; rendre la confirmation robuste SANS perdre la garantie « jamais de raccrochage non demandé » (ex. le bridge garde l'état « question posée » quand il a renvoyé la question, et un oui de l'opérateur au tour suivant suffit ; ou fonction côté client dédiée si la doc le permet). Quand le raccrochage est accepté, la voix peut dire « À plus ! » puis l'appel se ferme par le chemin commun (vibration, bips). Tests bun avec des transcripts réalistes (paraphrases, oui, non, silence). Fragment changes/ (patch).
+
+  - [x] Dire « raccroche » puis « oui » ferme vraiment l'appel
+  - [x] Un non ou une autre phrase ne raccroche pas
+  - [x] Tests bun avec transcripts réalistes, verts
+
+### Lot — Voix · ouverture et réponses fiables (planned)
+
+- **Appel en direct : réponses fiables et état « réfléchit »** — backlog
+  - after: Appel en direct : pas de résumé à l'ouverture, le contexte reste en tête
+
+  Bug vu en vrai par l'opérateur, appel en direct avec l'orchestrateur de boarding-pass (03/12 vers 11 h 10) : la voix ne lui disait RIEN. Dans le pane, l'orchestrateur a bien reçu les messages [vocal] et répondu longuement… mais seulement dans son pane, jamais par POST /api/voice/reply : la voix n'avait rien à dire. L'opérateur, sans réponse, a relancé (« Et alors », « Toujours pas », « Ah t'as planté ») ; chaque bout a été délégué comme une nouvelle question.
+  
+  Cause probable : la consigne « réponds par /api/voice/reply » n'existe que dans skills/collie-board/SKILL.md ; un agent dont la session a démarré avant cette section (ou qui ne relit pas le skill) l'ignore. La voix ne doit pas dépendre de la mémoire de l'agent.
+  
+  À faire :
+  1. Message [vocal] autoporteur : la ligne tapée dans le pane (bridge/voice-live.ts, VOCAL_MARK) porte elle-même la consigne courte et la commande exacte pour répondre (curl POST /api/voice/reply avec x-collie-pane, say oral court 1-3 phrases, sans id/code/liste). Garder la ligne lisible.
+  2. Filet de sécurité côté bridge : si l'agent termine son tour (redevient idle/done, via engine.onUpdate — pas de nouvelle boucle) sans avoir répondu par la route, le bridge prend son dernier message, le nettoie pour l'oral (même nettoyage que voice-context.ts) et le tronque, puis le donne à la voix comme `say`, en lui demandant de le résumer en 1-3 phrases.
+  3. Attente : si aucune réponse n'arrive après ~8 s, la voix le dit (« Il cherche, je te dis dès qu'il répond ») au lieu du silence ; pas de nouvelle délégation pour une relance du type « et alors ? » tant qu'une réponse est attendue — la voix répond qu'elle attend.
+  Tests bun : ligne [vocal] contient la commande ; tour fini sans reply → say de repli émis ; relance pendant l'attente non déléguée. Fragment changes/ (patch). Skill à jour si le contrat change.
+  
+  4. AJOUT opérateur — retour visuel « réfléchit » (utilise le skill frontend-design) : dès qu'une demande est déléguée et jusqu'à la réponse, l'écran d'appel (web/src/components/voice-call.tsx) affiche un état « Réfléchit… » distinct de « J'écoute » / « En veille » ; en mode réduit, la pastille centrale a une animation propre à la réflexion (respecte prefers-reduced-motion). Côté voix : première phrase d'attente vers 8 s (« Attends, il cherche »), puis au plus une relance toutes les ~20 s, en reprenant l'avancement si l'agent en a envoyé (thinking) — jamais de bavardage en boucle. L'état disparaît à la réponse, au repli (point 2) ou au raccrochage. Test Vitest : état « Réfléchit » affiché pendant une délégation en attente, retiré à la réponse.
+
+  - [ ] Un agent qui n'a jamais lu la section [vocal] du skill répond quand même à la voix
+  - [ ] Si l'agent répond seulement dans son pane, la voix dit quand même sa réponse, résumée
+  - [ ] Pendant l'attente, la voix dit qu'elle attend, et « et alors ? » n'est pas renvoyé comme une nouvelle question
+  - [ ] Tests bun verts
+  - [ ] Pendant que l agent réfléchit, l écran (plein ou réduit) le montre, et la voix le dit vers 8 s puis au plus toutes les 20 s
+- **Appel en direct : pas de résumé à l'ouverture, le contexte reste en tête** — backlog
+  - after: Appel en direct : « raccroche » confirmé mais rien ne se passe
+
+  Retour de l'opérateur après usage de la PR #608 : au début d'un appel, la voix récite ce qui s'est fait (« on a fait ça, ça, on en est là »). Il ne veut PAS de résumé d'ouverture : la voix doit avoir les derniers échanges en tête (contexte gardé tel quel), mais ouvrir brièvement (un simple bonjour, son prénom si la personnalité en a un) et laisser l'opérateur parler ; elle se sert du contexte seulement quand c'est utile à ce qu'il dit.
+  
+  À faire : dans bridge/voice-live.ts, remplacer l'instruction OPENING (une phrase de rappel) par une ouverture courte sans résumé ; garder l'injection du contexte (voice-context.ts) et l'accueil de première fois (personnalité vide) inchangés. Mettre à jour les tests bun qui vérifient l'ouverture. Fragment changes/ (patch).
+  
+  PRÉCISION opérateur : c'est l'opérateur qui commence la conversation. À l'ouverture, au plus un « Salut » très bref (un mot), sans prénom ni phrase, puis silence et écoute. Si la doc GPT-Live permet de démarrer sans que la voix parle, préférer un simple « Salut » quand même (l'opérateur l'accepte), rien de plus.
+
+  - [ ] À l'ouverture, la voix dit au plus « Salut » et laisse l'opérateur parler
+  - [ ] Elle connaît toujours les derniers échanges et s'en sert quand on en parle
+  - [ ] Tests bun verts
+
 ## Phase 68 — Refonte des notifications
 
 Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est passé et ce que l'opérateur doit faire, ou rien.
