@@ -8,6 +8,7 @@
 import { t } from "@/i18n";
 import { apiRequest, conditionalGet, GET_TIMEOUT_MS, INTEGRATION_TIMEOUT_MS, withTimeout } from "./api";
 import { publishIdentities, type RepoIdentities } from "./identities";
+import { publishCardRepos } from "./card-repos";
 import { publishUnread } from "./unread";
 
 export { conditionalGet };
@@ -518,7 +519,7 @@ export function repoName(path: string): string {
  * chips reading the same word. They still scope to different paths, so nothing is wrong beyond the
  * label; disambiguate by parent directory if that ever actually happens to someone.
  */
-export function reposOf(cards: readonly CardView[]): RepoScope[] {
+export function reposOf(cards: readonly Pick<CardView, "repoPath" | "updatedAt">[]): RepoScope[] {
   const seen = new Map<string, number>();
   for (const card of cards) {
     if (!card.repoPath) continue;
@@ -645,6 +646,7 @@ export function cardPrompt(cardId: string): string {
 
 export async function fetchCards(signal?: AbortSignal): Promise<{ cards: CardView[] }> {
   const r = await conditionalGet<{ cards: CardView[]; identities?: Record<string, RepoIdentities>; unread?: Record<string, number> }>("/api/cards", signal);
+  publishCardRepos(reposOf(r.cards));
   publishIdentities(r.identities);
   publishUnread(r.unread);
   return r;
@@ -662,6 +664,7 @@ export async function fetchCardsSummary(signal?: AbortSignal): Promise<{ cards: 
     identities?: Record<string, RepoIdentities>;
     unread?: Record<string, number>;
   }>("/api/cards?view=summary", signal);
+  publishCardRepos(reposOf(r.cards)); // the summary keeps cards of every repo (bridge/cards-summary.ts)
   publishIdentities(r.identities);
   publishUnread(r.unread);
   return { cards: r.cards.map((c) => ({ ...c, spec: null, acceptance: [], rawInput: null })), counts: r.counts };

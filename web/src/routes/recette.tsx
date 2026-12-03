@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { SectionLabel } from "@/components/ui/section-label";
 import { getLocale, useT } from "@/i18n";
-import { boardErrorMessage, deliverableUrl, loadSort, repoName, saveSort, sortOf, type CardSort } from "@/lib/board";
+import { boardErrorMessage, deliverableUrl, loadSort, saveSort, sortOf, type CardSort } from "@/lib/board";
 import { assignedToMe, useIdentities } from "@/lib/identities";
 import { openLightbox } from "@/lib/lightbox";
 import { ago } from "@/lib/project-facts";
@@ -105,7 +105,7 @@ export function RecetteRoute() {
   return (
     <StableRouteContext>
       <div className="mx-auto flex min-h-0 w-full max-w-screen-sm flex-1 flex-col lg:max-w-none">
-        <AppHeader children={<RepoTitle repos={repo ? [{ path: repo, name: repoName(repo) }] : []} subtitle={t("recette.count", { count: counts.todo })} />} />
+        <AppHeader children={<RepoTitle subtitle={t("recette.count", { count: counts.todo })} />} />
         <BoardTabs />
 
         <main className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 pb-24 lg:p-5">

@@ -29,7 +29,7 @@ import { ProjectRoadmap } from "@/components/project-roadmap";
 import { RepoFlow } from "@/components/repo-flow";
 import { ProjectShowcase } from "@/components/project-showcase";
 import { ClosedPhases, SealSheet, ValidateSheet } from "@/components/project-milestones";
-import { boardErrorMessage, CARD_STATUS_LABEL, cardPath, deletePhase, loadRepoScope, orchestratorPath, repoName, reposOf, type CardView } from "@/lib/board";
+import { boardErrorMessage, CARD_STATUS_LABEL, cardPath, deletePhase, loadRepoScope, orchestratorPath, repoName, type CardView } from "@/lib/board";
 import { forgetProjectSettled, type ProjectData } from "@/lib/board-loaders";
 import { getLocale, useT, type MessageKey } from "@/i18n";
 import { busy, currentPhases, projectOf, proposeMilestoneName, stepGroup, toValidate, type ProjectPhase, type StepGroup } from "@/lib/project";
@@ -499,7 +499,6 @@ export function ProjectRoute() {
         // open objective itself.
         children={
           <RepoTitle
-            repos={reposOf(data.cards)}
             // Wide: the icon docks or undocks the panel; a phone: it opens the sheet.
             orchestrator={{ state: data.orchestrator, onPress: desktop ? toggleDock : () => setChatOpen(true), pressed: desktop ? docked : undefined }}
             subtitle={

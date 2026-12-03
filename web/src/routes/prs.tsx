@@ -287,7 +287,7 @@ export function PrsRoute() {
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-screen-sm flex-1 flex-col lg:max-w-none">
       <AppHeader
-        children={<RepoTitle repos={repos} subtitle={subtitle} />}
+        children={<RepoTitle subtitle={subtitle} />}
         rightTrail={
           <Button variant="brand" className="h-9 gap-1.5 rounded-sm px-3 text-sm font-semibold" disabled={checking} onClick={() => void check()}>
             <RefreshCw className={cn("size-4", checking && "animate-spin")} />
