@@ -68,6 +68,8 @@ export function useDictation(onFinal: (text: string) => void) {
   const [partial, setPartial] = useState("");
   const stopRef = useRef<(() => void) | null>(null);
   const doneRef = useRef<Promise<unknown>>(Promise.resolve()); // the last stop, its final text delivered
+  const startingRef = useRef(false); // the mic takes a moment to open, and nothing shows yet
+  const goneRef = useRef(false);
   const onFinalRef = useRef(onFinal);
   onFinalRef.current = onFinal;
 
@@ -78,7 +80,13 @@ export function useDictation(onFinal: (text: string) => void) {
       live = false;
     };
   }, []);
-  useEffect(() => () => stopRef.current?.(), []);
+  useEffect(() => {
+    goneRef.current = false;
+    return () => {
+      goneRef.current = true;
+      stopRef.current?.();
+    };
+  }, []);
 
   const start = useCallback(async () => {
     const engines = await probe();
@@ -89,6 +97,7 @@ export function useDictation(onFinal: (text: string) => void) {
     } catch {
       return; // permission refused: nothing to dictate
     }
+    if (goneRef.current) return stream.getTracks().forEach((t) => t.stop());
     // shortcut: ScriptProcessorNode (deprecated, still everywhere), no AudioWorklet file; swap if browsers drop it.
     const ctx = new AudioContext({ sampleRate: 16000 });
     const node = ctx.createScriptProcessor(4096, 1, 1);
@@ -191,7 +200,13 @@ export function useDictation(onFinal: (text: string) => void) {
     };
   }, [t]);
 
-  const toggle = useCallback(() => (stopRef.current ? stopRef.current() : void start()), [start]);
+  const toggle = useCallback(() => {
+    if (stopRef.current) return stopRef.current();
+    // A second start would leave the first recording with no stop: open for good, and its silence cutting every later one.
+    if (startingRef.current) return;
+    startingRef.current = true;
+    void start().finally(() => (startingRef.current = false));
+  }, [start]);
   /** Stops if recording; resolves once every piece has reached `onFinal`. */
   const stop = useCallback(() => (stopRef.current?.(), doneRef.current), []);
   return { available, state, partial, toggle, stop };

@@ -52,5 +52,7 @@ export function usePaneDraft(key: string, seed = "") {
   useEffect(() => {
     if (seenKey === key) saveDraft(key, { input, pastes });
   }, [key, seenKey, input, pastes]);
-  return { input, setInput, pastes, setPastes };
+  /** `sent` has gone: what was added after it meanwhile (a dictation goes on) stays for the next message. */
+  const clearSent = (sent: string) => setInput((now) => (now.startsWith(sent) ? now.slice(sent.length).trimStart() : ""));
+  return { input, setInput, clearSent, pastes, setPastes };
 }

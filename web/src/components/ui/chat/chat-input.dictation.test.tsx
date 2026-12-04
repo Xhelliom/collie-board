@@ -175,3 +175,85 @@ describe.each([
     expect(stopTrack).toHaveBeenCalled();
   });
 });
+
+// Every mic the page opened, each fed the same sound, as a browser does.
+function realMic() {
+  fake(false);
+  const open = new Set<object>();
+  const nodes: (typeof node)[] = [];
+  const Base = AudioContext;
+  vi.stubGlobal(
+    "AudioContext",
+    class extends (Base as unknown as new () => { createScriptProcessor: () => typeof node }) {
+      constructor() {
+        super();
+        const create = this.createScriptProcessor;
+        this.createScriptProcessor = () => {
+          const n = create();
+          nodes.push(n);
+          return n;
+        };
+      }
+    },
+  );
+  const allow: (() => void)[] = [];
+  const getUserMedia = vi.fn(async () => {
+    await new Promise<void>((r) => allow.push(r)); // the device takes a moment to open
+    const track = { stop: () => open.delete(track) };
+    open.add(track);
+    return { getTracks: () => [track] };
+  });
+  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+  const hear = (level: number, n: number) =>
+    act(async () => {
+      for (let i = 0; i < n; i++) for (const x of nodes) x.onaudioprocess?.({ inputBuffer: { getChannelData: () => new Float32Array(4000).fill(level) } });
+    });
+  const ready = () => act(async () => allow.splice(0).forEach((r) => r()));
+  return { open, hear, ready, getUserMedia };
+}
+const settled = () => act(() => new Promise<void>((r) => setTimeout(r, 30)));
+
+describe("the mic after a send (4 December)", () => {
+  it.each([1, 2])("pause validated, Send, then %i click(s) on the mic: the next dictation holds", async (clicks) => {
+    const mic = realMic();
+    const onSend = vi.fn();
+    render(<Box onSend={onSend} />);
+    const dictate = async (n: number) => {
+      const button = await screen.findByRole("button", { name: "Dictate" });
+      await waitFor(() => expect(button).toBeEnabled());
+      for (let i = 0; i < n; i++) {
+        fireEvent.click(button);
+        await settled();
+      }
+      await mic.ready();
+      await screen.findByRole("button", { pressed: true });
+    };
+    await dictate(1);
+    await mic.hear(0.2, 4);
+    await mic.hear(0, 6); // the pause: its text is being validated when Send is tapped
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith("bonjour"));
+    expect(mic.open.size).toBe(0);
+
+    await dictate(clicks); // the mic opens slowly: nothing shows yet, the operator may click again
+    await mic.hear(0, 33); // long silence: it cuts by itself
+    await waitFor(() => expect(screen.getByRole("button", { name: "Dictate" })).toBeEnabled());
+    expect(mic.open.size).toBe(0);
+
+    await dictate(1);
+    await mic.hear(0, 1);
+    await settled();
+    expect(screen.getByRole("button", { pressed: true })).toBeInTheDocument();
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it("frees a mic that opens after the box is gone", async () => {
+    const mic = realMic();
+    const { unmount } = render(<Box onSend={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Dictate" }));
+    await waitFor(() => expect(mic.getUserMedia).toHaveBeenCalled());
+    unmount();
+    await mic.ready();
+    expect(mic.open.size).toBe(0);
+  });
+});

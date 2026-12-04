@@ -87,7 +87,7 @@ export function OrchestratorPanel({
   const [busy, setBusy] = useState(false);
   // Held here: the call outlives its button, and closing the drawer (unmounting the panel) hangs up.
   // Kept per repo across leaving the Project page and coming back (hooks/use-pane-draft.ts).
-  const { input: draft, setInput: setDraft } = usePaneDraft(`orchestrator:${repo ?? ""}`, initialDraft);
+  const { input: draft, setInput: setDraft, clearSent } = usePaneDraft(`orchestrator:${repo ?? ""}`, initialDraft);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // A screenshot goes up under the orchestrator's own pane, its `[Image #N]` token into the draft — the composer's hook.
   const upload = useImageUpload({ paneId: state?.paneId ?? "orchestrator", disabled: !state?.paneId, text: draft, setText: setDraft, inputRef });
@@ -165,12 +165,12 @@ export function OrchestratorPanel({
 
   async function send() {
     const msg = upload.expand(draft).trim();
-    if (!msg || !state?.paneId) return;
+    if (!msg || !state?.paneId || busy) return;
     setBusy(true);
     try {
       const res = await sendReply(state.paneId, msg);
       if (res.ok === false) throw new Error(res.error ?? t("pane.sendFailed"));
-      setDraft("");
+      clearSent(draft);
     } catch (e) {
       setStatus(boardErrorMessage(e), "error", null);
     } finally {
