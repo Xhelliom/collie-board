@@ -183,6 +183,26 @@ describe("OrchestratorPanel", () => {
     ]);
   });
 
+  it("keeps the text that arrives while a message is on its way, and never sends that message twice", async () => {
+    const sent: string[] = [];
+    let answer = () => {};
+    server.use(
+      http.post("*/api/pane/w1%3Ap2/reply", async ({ request }) => {
+        sent.push(((await request.json()) as { text: string }).text);
+        await new Promise<void>((r) => (answer = r));
+        return HttpResponse.json({ ok: true });
+      }),
+    );
+    mount("/g/app", { paneId: "w1:p2", running: true });
+    const field = await screen.findByLabelText("Message à l'orchestrateur");
+    await userEvent.type(field, "bonjour{Enter}");
+    await waitFor(() => expect(sent).toEqual(["bonjour"]));
+    await userEvent.type(field, " à tous{Enter}"); // what a dictation adds meanwhile
+    answer();
+    await waitFor(() => expect(field).toHaveValue("à tous"));
+    expect(sent).toEqual(["bonjour"]);
+  });
+
   it("shows its context gauge, and stays quiet about a hand-over below 50 %", async () => {
     mount("/g/app", { paneId: "w1:p2", running: true, ctxPct: 32 });
     expect(await screen.findByRole("img", { name: /contexte rempli à 32 %/i })).toBeInTheDocument();

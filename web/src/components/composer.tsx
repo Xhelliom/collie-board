@@ -163,7 +163,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
 
   // Survives the remount on every pane switch (hooks/use-pane-draft.ts). Long pastes are collapsed to
   // a `[Collé #N]` marker in `input` (lib/paste-chips.ts).
-  const { input, setInput, pastes, setPastes } = usePaneDraft(paneId);
+  const { input, setInput, clearSent, pastes, setPastes } = usePaneDraft(paneId);
   const chips = liveChips(input, pastes);
   // A message sent mid-turn waits in Claude Code's queue until the turn ends; "Send now" hands it over.
   const [queued, setQueued] = useState<string | null>(null);
@@ -384,10 +384,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       // key. A "stalled" outcome means nothing was submitted and the draft must survive (#34).
       const res = await sendGuardedReply({ paneId, text: t, agent, hc, session });
       if (res.status === "sent") {
-        if (isDraft) {
-          setInput(""); // phone-owned input — clear it once the reply is on its way
-          setPastes([]);
-        }
+        if (isDraft) clearSent(input); // phone-owned input — clear it once the reply is on its way
         // Remember what/when we sent, so the next few polls recognise this text echoing on the "❯"
         // line as our own in-flight reply rather than a stranded draft (suppressEcho above).
         lastSentRef.current = { text: t, at: Date.now() };
