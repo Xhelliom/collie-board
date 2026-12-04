@@ -3,3 +3,10 @@
 {"v":1,"hlc":"1796397515315.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Dictée : le micro se coupe aussitôt après un envoi pendant l'écoute","status":"backlog"},"ts":1796397508901}}
 {"v":1,"hlc":"1796397515317.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"bac1500c-e590-44c4-989b-ccc6858ff032"}}
 {"v":1,"hlc":"1796397515204.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796397525679.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/dictee-le-micro-se-coupe-aussitot-apres-un-envoi"}}
+{"v":1,"hlc":"1796397525679.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796397525679.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796397519092}}
+{"v":1,"hlc":"1796397525679.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.template","payload":{"templateId":"4dd8307e-1607-49de-993e-5cda5698931c","name":"Implementer (Opus)","key":null,"kind":"claude","args":["--model","opus"],"model":"opus"},"ts":1796397519739}}
+{"v":1,"hlc":"1796397525679.0004.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796397525679.0005.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796397524566}}
+{"v":1,"hlc":"1796397525679.0006.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":4785},"ts":1796397525002}}
