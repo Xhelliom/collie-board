@@ -14,7 +14,7 @@ import { repoPathOf } from "./paths.ts";
 import { openAiSpeech } from "./transcribe-openai.ts";
 import type { TranscriptEntry } from "./transcript.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
-import { cleanForSpeech, VOCAL_HOW, voiceContext, voiceMessage, type VoiceMessage } from "./voice-context.ts";
+import { cleanForSpeech, unclosed, VOCAL_HOW, voiceContext, voiceMessage, type VoiceMessage } from "./voice-context.ts";
 import { changeVoiceSelf, LIMITS, loadVoiceSelf, NOBODY, personaText, selfInstructions, voiceNotes } from "./voice-persona.ts";
 import { capMessage, remainingSeconds, voiceCalls, WARN_MS } from "./voice-calls.ts";
 
@@ -55,10 +55,6 @@ const QUIET_MS = 120_000;
 const refused = new Map<string, number>();
 const OUTRIGHT = /(?<!\bne )raccroche[rz]?(?!\p{L}| pas)|au revoir|on (s['’])?arrête là|j['’]y vais|je te laisse|à plus( tard)?(?=\s*([.!,]|$))|bonne (journée|soirée|nuit)|\b(ciao|tchao|bye)\b/iu;
 const hushed = (key: string, said: string) => Date.now() - (refused.get(key) ?? -Infinity) < QUIET_MS && !OUTRIGHT.test(said);
-
-/** The agent's closing « rien, je gère » says nothing aloud and sounds like a goodbye: cut from the end, unless it is the whole answer. */
-const NOTHING_DUE = /(?<=[.!?…\n])\s*(\**(ce qui t['’]attend|à toi)\**\s*:\s*rien(\s*[,;—–-]\s*je (gère|m['’]en occupe))?|rien\s*[,;—–-]\s*je (gère|m['’]en occupe))[\s.!…*]*$/iu;
-const unclosed = (say: string) => say.replace(NOTHING_DUE, "").trim();
 
 /** One step of a hang-up, for journalctl: never the operator's words. */
 const logHangup = (key: string, step: string) => console.log(`[voice] raccrocher (${basename(key)}) : ${step}`);
