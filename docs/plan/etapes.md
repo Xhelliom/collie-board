@@ -142,7 +142,7 @@ Avant d en parler publiquement : une revue sans complaisance du code (qualité, 
 
 ### Lot — Revue · dire ce qu'on protège (launched)
 
-- **SECURITY.md et modèle de menace : ce que Collie protège** — review
+- **SECURITY.md et modèle de menace : ce que Collie protège** — done
 
   Source : docs/dev/revue-publication-2026-12.md (lire les sections citées en entier avant de coder).
   Lot 3 de la revue avant publication. Sections S7, S8, D5, S5 (commentaire seulement).
@@ -152,7 +152,7 @@ Avant d en parler publiquement : une revue sans complaisance du code (qualité, 
   4. S5 — le commentaire de bridge/git.ts sur le chemin client : le rendre exact (voir la section).
   Pas de changement de comportement. Ne toucher à aucun code du bridge hors le commentaire de git.ts : la sécurité par défaut est un autre lot. Doc seule sauf le commentaire de git.ts (alors fragment bump: patch).
 
-  - [ ] SECURITY.md (anglais) avec signalement, modèle de menace honnête et journal du board
-  - [ ] README renvoie à SECURITY.md
-  - [ ] Règle des fichiers qui lancent des commandes corrigée (CLAUDE.md + ADR)
-  - [ ] Aucun changement de comportement
+  - [x] SECURITY.md (anglais) avec signalement, modèle de menace honnête et journal du board
+  - [x] README renvoie à SECURITY.md
+  - [x] Règle des fichiers qui lancent des commandes corrigée (CLAUDE.md + ADR)
+  - [x] Aucun changement de comportement
