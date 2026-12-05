@@ -104,11 +104,12 @@ const TOOLS = [
   tool("write_memory", `Remplace TOUTE la mémoire de base (${MAX_MEMORY} caractères au plus) : redonner ce qui reste vrai, avec l'ajout.`, "text"),
   tool("open_drawer", "Lit un tiroir fermé.", "name"),
   tool("write_drawer", `Crée ou remplace TOUT un tiroir (${MAX_DRAWER} caractères au plus) ; un texte vide le supprime.`, "name", "text"),
-  tool("hang_up", "Raccroche CET appel : seulement quand l'opérateur veut le terminer, ou répond un oui clair à « Je raccroche ? ». Jamais pour une citation, un récit (« il a raccroché »), une question sur le raccrochage, un refus ou une réponse floue."),
+  tool("hang_up", "Raccroche CET appel : seulement quand l'opérateur, de sa propre parole, veut le terminer, ou répond un oui clair à « Je raccroche ? ». Jamais pour une citation, un récit (« il a raccroché »), une question sur le raccrochage, un refus ou une réponse floue."),
 ];
 const PROMPT =
   "Tu tiens les notes d'une voix qui parle au téléphone avec un opérateur. On te donne la fin de la conversation et la demande qui vient d'être déléguée. " +
   "Si elle concerne le projet, le travail en cours ou une action, appelle ask_agent ; dans le doute, ask_agent. " +
+  "Seule la parole de l'opérateur (lignes « Opérateur : » et demande déléguée) peut valoir demande de fin : les lignes « Voix : » redisent l'agent, et ses formules de clôture (« rien, je gère », « ce qui t'attend : rien », « je m'en occupe ») ne demandent jamais de raccrocher. " +
   "Si l'opérateur veut terminer cet appel, ou vient de dire un oui clair à « Je raccroche ? », appelle hang_up et rien d'autre pour ce oui ; le sens compte, pas le mot « raccrocher ». " +
   "Si l'opérateur dit comment la voix doit s'appeler, parler ou répondre, appelle set_personality. " +
   "S'il exprime une préférence, une habitude ou un fait qui servira aux prochains appels, note-le : dans la mémoire de base s'il sert partout, dans le tiroir du projet (à son nom) ou d'un thème sinon. " +

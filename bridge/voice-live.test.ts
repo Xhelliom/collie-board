@@ -67,7 +67,7 @@ describe("GPT-Live session", () => {
     writeFileSync(join(state, "voice-persona.json"), JSON.stringify({ persona: { name: "Léa" } }));
     let sent: any;
     globalThis.fetch = (async (_: unknown, init: RequestInit) => ((sent = JSON.parse(String(init.body))), new Response("{}", { status: 500 }))) as never;
-    history = [{ uuid: "1", ts: "", role: "assistant", parts: [{ kind: "text", text: "L'inventaire tourne." }] }];
+    history = [{ uuid: "1", ts: "", role: "assistant", parts: [{ kind: "text", text: "L'inventaire tourne.\n\nRien, je gère." }] }];
     await call("/api/voice/session", { repo, sdp: "v=0" });
     expect(asked).toBe("p-orch");
     expect(sent.session.input[0]).toEqual({ type: "message", role: "assistant", content: [{ type: "output_text", text: "L'inventaire tourne." }] });

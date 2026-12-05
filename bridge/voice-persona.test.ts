@@ -272,4 +272,46 @@ describe("hanging up by voice", () => {
     expect(await ask("oui", "", { confirm: true })).toEqual({});
     expect(typed).toEqual([]);
   });
+
+  it("never relays the agent's « rien, je gère » to the voice, and tells judge and voice that only the operator ends a call", async () => {
+    const heard = async (say: string) => {
+      await call("/api/voice/reply", { say }, { "x-collie-pane": "p-orch" });
+      const r = await handleVoiceRoute("/api/voice/replies", new Request(`http://x/api/voice/replies?repo=${encodeURIComponent(repo)}&after=0`), ctx);
+      return ((await r!.json()) as { replies: { say: string }[] }).replies.at(-1)!.say;
+    };
+    for (const end of [" Rien, je gère.", "\nCe qui t’attend : rien.", " Ce qui t'attend : rien, je m'en occupe.", "\n**À toi** : rien, je gère"])
+      expect(await heard(`La gate est verte.${end}`)).toBe("La gate est verte.");
+    for (const kept of ["Rien, je gère.", "Ce qui t’attend : rien avant ta validation.", "La gate est verte. Je m'en occupe.", "Il ne manque rien."])
+      expect(await heard(kept)).toBe(kept);
+    const seen = model([["ask_agent", {}]]);
+    await ask("et pour la gate ?", "\nVoix : La gate est verte. Rien, je gère.\nOpérateur : et pour la gate ?");
+    expect(seen[0]!.messages[1]!.content).toContain("Voix : La gate est verte. Rien, je gère.");
+    for (const rule of [seen[0]!.messages[0]!.content, instructions(self({}))]) expect(rule).toContain("Seule la parole de l'opérateur");
+  });
+
+  for (const refusal of [{}, { confirm: true }])
+    it(`does not ask again for 2 min after a refusal${refusal.confirm ? " the voice never delegated" : ""}, unless the operator says it outright`, async () => {
+      await raccroche();
+      await then("non", "", refusal);
+      typed.length = 0;
+      model([["hang_up", {}]]);
+      expect((await ask("ok merci")).confirm).toBeUndefined();
+      expect(typed).toEqual([vocalLine("ok merci", 8788)]); // a request the judge misread still reaches the agent
+      model([["hang_up", {}]]);
+      expect(await ask("ok merci", "", { ending: true })).toEqual({});
+      for (const said of ["ne raccroche pas", "il a raccroché hier"]) {
+        model([["hang_up", {}]]);
+        expect((await ask(said)).confirm).toBeUndefined();
+      }
+      for (const said of ["raccroche", "bon, j'y vais, salut", "allez, au revoir", "on arrête là"]) {
+        await then("non", "", refusal);
+        expect((await raccroche(said)).confirm).toBe(true);
+        expect(await then("oui")).toMatchObject({ hangup: true });
+        await raccroche();
+        await then("non", "", refusal);
+      }
+      const now = Date.now;
+      Date.now = () => now() + 121_000;
+      expect((await raccroche("ok merci").finally(() => (Date.now = now))).confirm).toBe(true);
+    });
 });

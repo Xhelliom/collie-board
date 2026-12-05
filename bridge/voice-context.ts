@@ -42,6 +42,10 @@ const NOISE: [RegExp, string][] = [
   [/\b(?:w\w*:p\w+|[a-z]+_(?=\w*\d)\w{6,})\b/g, " "],
 ];
 
+/** The agent's closing « rien, je gère » says nothing aloud and sounds like a goodbye: cut from the end, unless it is the whole answer. */
+const NOTHING_DUE = /(?<=[.!?…\n])\s*(\**(ce qui t['’]attend|à toi)\**\s*:\s*rien(\s*[,;—–-]\s*je (gère|m['’]en occupe))?|rien\s*[,;—–-]\s*je (gère|m['’]en occupe))[\s.!…*]*$/iu;
+export const unclosed = (say: string) => say.replace(NOTHING_DUE, "").trim();
+
 export function cleanForSpeech(text: string): string {
   return NOISE.reduce((t, [re, by]) => t.replace(re, by), text)
     .replace(/^[ \t]*(?:#{1,6}|>|\|.*\|[ \t]*$)/gm, "")
@@ -59,7 +63,8 @@ export function voiceContext(entries: TranscriptEntry[]): VoiceMessage[] {
   for (let i = entries.length - 1; i >= 0 && out.length < MAX_MESSAGES; i--) {
     const e = entries[i]!;
     if (e.role !== "user" && e.role !== "assistant") continue;
-    const text = cleanForSpeech(e.parts.flatMap((p) => (p.kind === "text" ? [p.text] : [])).join("\n")).slice(0, MAX_PER_MESSAGE);
+    const clean = cleanForSpeech(e.parts.flatMap((p) => (p.kind === "text" ? [p.text] : [])).join("\n"));
+    const text = (e.role === "assistant" ? unclosed(clean) : clean).slice(0, MAX_PER_MESSAGE);
     if (!text) continue;
     if (text.length > left) break;
     left -= text.length;
