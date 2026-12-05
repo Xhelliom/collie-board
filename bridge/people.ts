@@ -56,7 +56,7 @@ export const localPart = (email: string) => {
   return /@users\.noreply\.github\.com$/i.test(email) ? local.replace(/^\d+\+/, "") : local;
 };
 
-/** « Stéphane Wetterwald » → « SW », « bob » → « BO ». Pure. */
+/** « Hélène Durand » → « HD », « bob » → « BO ». Pure. */
 export function initialsOf(name: string): string {
   const words = name.split(/[\s._-]+/u).filter(Boolean);
   const chars = words.length > 1 ? [words[0]![0], words.at(-1)![0]] : [...(words[0] ?? "?")].slice(0, 2);

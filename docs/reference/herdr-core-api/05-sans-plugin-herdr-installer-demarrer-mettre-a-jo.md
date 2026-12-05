@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — vérifié contre herdr-core (hc)
 
-Partie de [`HERDR_CORE_API.md`](../../../HERDR_CORE_API.md), qui en est le sommaire.
+Partie de [`HERDR_CORE_API.md`](../HERDR_CORE_API.md), qui en est le sommaire.
 
 herdr-core et herdr-app n'ont **ni plugins, ni actions** **[doc : `hc --help`, `herdr-app --help` ;
 herdr-app a des *mods* JS (UI dans la fenêtre), pas de registre d'actions invocables en CLI]**.

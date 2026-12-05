@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit de l'interface, phase « Revue de l'UI » validée
 
-Partie de [`UI_AUDIT.md`](../../../UI_AUDIT.md), qui en est le sommaire.
+Partie de [`UI_AUDIT.md`](../UI_AUDIT.md), qui en est le sommaire.
 
 ## E1–E3. Les trois corrections qui règlent les symptômes signalés
 

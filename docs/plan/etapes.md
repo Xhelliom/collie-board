@@ -123,7 +123,7 @@ Avant d en parler publiquement : une revue sans complaisance du code (qualité, 
 
 ### Lot — Revue · nettoyer le dépôt (launched)
 
-- **Nettoyer le dépôt public : fixtures, traces de machine, fichier généré, .mailmap** — working
+- **Nettoyer le dépôt public : fixtures, traces de machine, fichier généré, .mailmap** — done
 
   Source : docs/dev/revue-publication-2026-12.md (lire les sections citées en entier avant de coder).
   Lot 2 de la revue avant publication. Sections D2, D3, D4, D6, Q8 (gpui-kit.d.ts, tsbuildinfo), I4.
@@ -134,11 +134,11 @@ Avant d en parler publiquement : une revue sans complaisance du code (qualité, 
   5. I4 — onze fichiers Markdown à la racine : proposer et faire le rangement (docs/), en mettant à jour tous les liens (grep), sauf README, LICENSE, CHANGELOG, CLAUDE.md, AGENTS.md, SECURITY.md (un autre lot le crée) et ce que des outils lisent à la racine.
   NE PAS supprimer de branche distante, NE PAS réécrire l'historique, NE PAS toucher README.md ni CLAUDE.md (autre lot). Lister dans la PR les branches `board/*` distantes déjà fusionnées (nombre + commande qui les supprimerait) : l'orchestrateur la fera valider à l'opérateur. Fragment changes/<branche>.md si du code bouge (bump: patch).
 
-  - [ ] Plus aucune donnée de tiers ni trace de machine dans l'arbre
-  - [ ] gpui-kit.d.ts et tsbuildinfo hors de git, build et tests verts
-  - [ ] .mailmap sans adresse personnelle nouvelle
-  - [ ] Racine rangée, liens à jour
-  - [ ] Liste des branches board/* fusionnées dans la PR, aucune supprimée
+  - [x] Plus aucune donnée de tiers ni trace de machine dans l'arbre
+  - [x] gpui-kit.d.ts et tsbuildinfo hors de git, build et tests verts
+  - [x] .mailmap sans adresse personnelle nouvelle
+  - [x] Racine rangée, liens à jour
+  - [x] Liste des branches board/* fusionnées dans la PR, aucune supprimée
 
 ### Lot — Revue · dire ce qu'on protège (launched)
 

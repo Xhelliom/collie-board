@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — vérifié contre herdr-core (hc)
 
-Partie de [`HERDR_CORE_API.md`](../../../HERDR_CORE_API.md), qui en est le sommaire.
+Partie de [`HERDR_CORE_API.md`](../HERDR_CORE_API.md), qui en est le sommaire.
 
 Rappel (ARCHITECTURE.md §9, `bridge/cards.ts` `launchAgent`/`promptAndConfirm`) : (a) l'agent n'est
 pas prêt, (b) le prompt est tapé mais pas soumis, (c) l'écran de confiance avale le prompt.

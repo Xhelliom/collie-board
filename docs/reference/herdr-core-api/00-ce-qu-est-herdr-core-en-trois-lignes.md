@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — vérifié contre herdr-core (hc)
 
-Partie de [`HERDR_CORE_API.md`](../../../HERDR_CORE_API.md), qui en est le sommaire.
+Partie de [`HERDR_CORE_API.md`](../HERDR_CORE_API.md), qui en est le sommaire.
 
 - Un **core** par utilisateur (et par machine) tient des **terminaux** (`t1`, `t2`… ou un nom). Pas
   d'espaces, pas d'onglets, pas de panneaux, pas de worktrees : ça, c'est `herdr-app` (la fenêtre), qui
@@ -13,9 +13,9 @@ Partie de [`HERDR_CORE_API.md`](../../../HERDR_CORE_API.md), qui en est le somma
 
 ```
 $ ls $XDG_RUNTIME_DIR/herdr-core
-default.holder.0d898bde.sock  default.sock
+default.holder.00000000.sock  default.sock
 $ hc server status
-{"core":{"id":"352054c9…","name":"stephane-dellpromax14…"},"live":1,"pid":72484,"version":"0.1.18",…}
+{"core":{"id":"00000000…","name":"my-laptop…"},"live":1,"pid":12345,"version":"0.1.18",…}
 ```
 
 ## Protocole — différent de herdr 0.9 **[mesuré]**

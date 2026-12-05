@@ -37,45 +37,45 @@ sont structurels, lus dans le DOM produit).
 
 ## Résumé
 
-→ [`docs/ui-audit/general/p0-01-resume.md`](docs/ui-audit/general/p0-01-resume.md)
+→ [`docs/ui-audit/general/p0-01-resume.md`](general/p0-01-resume.md)
 
 # Partie 1 — Audit
 
 ## 1. Le budget d'écran : le problème de fond
 
-→ [`docs/ui-audit/general/p1-01-le-budget-d-ecran-le-probleme-de-fond.md`](docs/ui-audit/general/p1-01-le-budget-d-ecran-le-probleme-de-fond.md)
+→ [`docs/ui-audit/general/p1-01-le-budget-d-ecran-le-probleme-de-fond.md`](general/p1-01-le-budget-d-ecran-le-probleme-de-fond.md)
 
 ## 2. Le composer — les points signalés, mesurés
 
-→ [`docs/ui-audit/general/p1-02-le-composer-les-points-signales-mesures.md`](docs/ui-audit/general/p1-02-le-composer-les-points-signales-mesures.md)
+→ [`docs/ui-audit/general/p1-02-le-composer-les-points-signales-mesures.md`](general/p1-02-le-composer-les-points-signales-mesures.md)
 
 ## 3. Le texte de l'agent
 
-→ [`docs/ui-audit/general/p1-03-le-texte-de-l-agent.md`](docs/ui-audit/general/p1-03-le-texte-de-l-agent.md)
+→ [`docs/ui-audit/general/p1-03-le-texte-de-l-agent.md`](general/p1-03-le-texte-de-l-agent.md)
 
 ## 4. Gestes destructeurs — l'incohérence la plus grave de l'audit
 
-→ [`docs/ui-audit/general/p1-04-gestes-destructeurs-l-incoherence-la-plus-grave.md`](docs/ui-audit/general/p1-04-gestes-destructeurs-l-incoherence-la-plus-grave.md)
+→ [`docs/ui-audit/general/p1-04-gestes-destructeurs-l-incoherence-la-plus-grave.md`](general/p1-04-gestes-destructeurs-l-incoherence-la-plus-grave.md)
 
 ## 5. Accessibilité
 
-→ [`docs/ui-audit/general/p1-05-accessibilite.md`](docs/ui-audit/general/p1-05-accessibilite.md)
+→ [`docs/ui-audit/general/p1-05-accessibilite.md`](general/p1-05-accessibilite.md)
 
 ## 6. Cohérence du système visuel
 
-→ [`docs/ui-audit/general/p1-06-coherence-du-systeme-visuel.md`](docs/ui-audit/general/p1-06-coherence-du-systeme-visuel.md)
+→ [`docs/ui-audit/general/p1-06-coherence-du-systeme-visuel.md`](general/p1-06-coherence-du-systeme-visuel.md)
 
 ## 7. Les feuilles (drawers) — trois bugs distincts dans un seul fichier
 
-→ [`docs/ui-audit/general/p1-07-les-feuilles-drawers-trois-bugs-distincts-dans-u.md`](docs/ui-audit/general/p1-07-les-feuilles-drawers-trois-bugs-distincts-dans-u.md)
+→ [`docs/ui-audit/general/p1-07-les-feuilles-drawers-trois-bugs-distincts-dans-u.md`](general/p1-07-les-feuilles-drawers-trois-bugs-distincts-dans-u.md)
 
 ## 8. Board et session : deux vues du même agent qui ne disent pas la même chose
 
-→ [`docs/ui-audit/general/p1-08-board-et-session-deux-vues-du-meme-agent-qui-ne.md`](docs/ui-audit/general/p1-08-board-et-session-deux-vues-du-meme-agent-qui-ne.md)
+→ [`docs/ui-audit/general/p1-08-board-et-session-deux-vues-du-meme-agent-qui-ne.md`](general/p1-08-board-et-session-deux-vues-du-meme-agent-qui-ne.md)
 
 ## 9. Ce qui est solide (et qu'il ne faut pas casser en corrigeant le reste)
 
-→ [`docs/ui-audit/general/p1-09-ce-qui-est-solide-et-qu-il-ne-faut-pas-casser-en.md`](docs/ui-audit/general/p1-09-ce-qui-est-solide-et-qu-il-ne-faut-pas-casser-en.md)
+→ [`docs/ui-audit/general/p1-09-ce-qui-est-solide-et-qu-il-ne-faut-pas-casser-en.md`](general/p1-09-ce-qui-est-solide-et-qu-il-ne-faut-pas-casser-en.md)
 
 # Partie 2 — Revue : pistes d'amélioration
 
@@ -115,31 +115,31 @@ casser une des mécaniques du §9.
 
 ## A — À faire sans discuter (quelques lignes chacune)
 
-→ [`docs/ui-audit/general/p2-01-a-a-faire-sans-discuter-quelques-lignes-chacune.md`](docs/ui-audit/general/p2-01-a-a-faire-sans-discuter-quelques-lignes-chacune.md)
+→ [`docs/ui-audit/general/p2-01-a-a-faire-sans-discuter-quelques-lignes-chacune.md`](general/p2-01-a-a-faire-sans-discuter-quelques-lignes-chacune.md)
 
 ## B — Peu de code, à évaluer avant de trancher
 
-→ [`docs/ui-audit/general/p2-02-b-peu-de-code-a-evaluer-avant-de-trancher.md`](docs/ui-audit/general/p2-02-b-peu-de-code-a-evaluer-avant-de-trancher.md)
+→ [`docs/ui-audit/general/p2-02-b-peu-de-code-a-evaluer-avant-de-trancher.md`](general/p2-02-b-peu-de-code-a-evaluer-avant-de-trancher.md)
 
 ## C — Chantiers moyens
 
-→ [`docs/ui-audit/general/p2-03-c-chantiers-moyens.md`](docs/ui-audit/general/p2-03-c-chantiers-moyens.md)
+→ [`docs/ui-audit/general/p2-03-c-chantiers-moyens.md`](general/p2-03-c-chantiers-moyens.md)
 
 ## D — Les deux vraies décisions
 
-→ [`docs/ui-audit/general/p2-04-d-les-deux-vraies-decisions.md`](docs/ui-audit/general/p2-04-d-les-deux-vraies-decisions.md)
+→ [`docs/ui-audit/general/p2-04-d-les-deux-vraies-decisions.md`](general/p2-04-d-les-deux-vraies-decisions.md)
 
 ## E — Les feuilles
 
-→ [`docs/ui-audit/general/p2-05-e-les-feuilles.md`](docs/ui-audit/general/p2-05-e-les-feuilles.md)
+→ [`docs/ui-audit/general/p2-05-e-les-feuilles.md`](general/p2-05-e-les-feuilles.md)
 
 ## F — Le mode desktop, et le vrai Kanban
 
-→ [`docs/ui-audit/general/p2-06-f-le-mode-desktop-et-le-vrai-kanban.md`](docs/ui-audit/general/p2-06-f-le-mode-desktop-et-le-vrai-kanban.md)
+→ [`docs/ui-audit/general/p2-06-f-le-mode-desktop-et-le-vrai-kanban.md`](general/p2-06-f-le-mode-desktop-et-le-vrai-kanban.md)
 
 ## G — Faire dire la même chose aux deux vues
 
-→ [`docs/ui-audit/general/p2-07-g-faire-dire-la-meme-chose-aux-deux-vues.md`](docs/ui-audit/general/p2-07-g-faire-dire-la-meme-chose-aux-deux-vues.md)
+→ [`docs/ui-audit/general/p2-07-g-faire-dire-la-meme-chose-aux-deux-vues.md`](general/p2-07-g-faire-dire-la-meme-chose-aux-deux-vues.md)
 
 # Partie 3 — Revue du ressenti : conformité aux pratiques actuelles
 
@@ -171,23 +171,23 @@ ressemble à un template.
 
 ## 1. Responsive — le mot ne s'applique pas
 
-→ [`docs/ui-audit/general/p3-01-responsive-le-mot-ne-s-applique-pas.md`](docs/ui-audit/general/p3-01-responsive-le-mot-ne-s-applique-pas.md)
+→ [`docs/ui-audit/general/p3-01-responsive-le-mot-ne-s-applique-pas.md`](general/p3-01-responsive-le-mot-ne-s-applique-pas.md)
 
 ## 2. Typographie — aucune échelle n'a été décidée
 
-→ [`docs/ui-audit/general/p3-02-typographie-aucune-echelle-n-a-ete-decidee.md`](docs/ui-audit/general/p3-02-typographie-aucune-echelle-n-a-ete-decidee.md)
+→ [`docs/ui-audit/general/p3-02-typographie-aucune-echelle-n-a-ete-decidee.md`](general/p3-02-typographie-aucune-echelle-n-a-ete-decidee.md)
 
 ## 3. Couleur — une palette sans identité
 
-→ [`docs/ui-audit/general/p3-03-couleur-une-palette-sans-identite.md`](docs/ui-audit/general/p3-03-couleur-une-palette-sans-identite.md)
+→ [`docs/ui-audit/general/p3-03-couleur-une-palette-sans-identite.md`](general/p3-03-couleur-une-palette-sans-identite.md)
 
 ## 4. Feedback, états et motion
 
-→ [`docs/ui-audit/general/p3-04-feedback-etats-et-motion.md`](docs/ui-audit/general/p3-04-feedback-etats-et-motion.md)
+→ [`docs/ui-audit/general/p3-04-feedback-etats-et-motion.md`](general/p3-04-feedback-etats-et-motion.md)
 
 ## 5. Ce qui est réellement moderne — et à ne pas perdre de vue
 
-→ [`docs/ui-audit/general/p3-05-ce-qui-est-reellement-moderne-et-a-ne-pas-perdre.md`](docs/ui-audit/general/p3-05-ce-qui-est-reellement-moderne-et-a-ne-pas-perdre.md)
+→ [`docs/ui-audit/general/p3-05-ce-qui-est-reellement-moderne-et-a-ne-pas-perdre.md`](general/p3-05-ce-qui-est-reellement-moderne-et-a-ne-pas-perdre.md)
 
 ## 6. Verdict par axe
 
@@ -211,12 +211,12 @@ qu'**ils n'ont pas été faits**.
 
 ## 7. Cinq gestes qui changeraient le ressenti
 
-→ [`docs/ui-audit/general/p3-07-cinq-gestes-qui-changeraient-le-ressenti.md`](docs/ui-audit/general/p3-07-cinq-gestes-qui-changeraient-le-ressenti.md)
+→ [`docs/ui-audit/general/p3-07-cinq-gestes-qui-changeraient-le-ressenti.md`](general/p3-07-cinq-gestes-qui-changeraient-le-ressenti.md)
 
 ## Ce que l'audit ne recommande pas
 
-→ [`docs/ui-audit/general/p3-07-ce-que-l-audit-ne-recommande-pas.md`](docs/ui-audit/general/p3-07-ce-que-l-audit-ne-recommande-pas.md)
+→ [`docs/ui-audit/general/p3-07-ce-que-l-audit-ne-recommande-pas.md`](general/p3-07-ce-que-l-audit-ne-recommande-pas.md)
 
 ## Par où commencer
 
-→ [`docs/ui-audit/general/p3-08-par-ou-commencer.md`](docs/ui-audit/general/p3-08-par-ou-commencer.md)
+→ [`docs/ui-audit/general/p3-08-par-ou-commencer.md`](general/p3-08-par-ou-commencer.md)

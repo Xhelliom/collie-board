@@ -40,7 +40,7 @@ describe("CardComments", () => {
   it("proposes the members after an @ and inserts a handle the bridge resolves", async () => {
     server.use(http.get("/api/cards/c1/comments", () => HttpResponse.json({ comments: [] })));
     const names = {
-      "me@corp.io": { name: "Stéphane W", initials: "SW", email: "me@corp.io" },
+      "me@corp.io": { name: "Hélène D", initials: "HD", email: "me@corp.io" },
       "bob@corp.io": { name: "Bob Martin", initials: "BM", email: "bob@corp.io" },
       "bobby@corp.io": { name: "Bob Lee", initials: "BL", email: "bobby@corp.io" },
       "eve@corp.io": { name: "Ève Durand", initials: "ED", email: "eve@corp.io" },
@@ -78,21 +78,21 @@ describe("CardComments", () => {
 
   it("a mention reads as the member's name, an old @email local part included", async () => {
     const names = {
-      "me@corp.io": { name: "Stéphane W", initials: "SW", email: "me@corp.io" },
-      "281423231+Pipo-fmry@users.noreply.github.com": { name: "Pipo Fm", initials: "PF", email: "281423231+Pipo-fmry@users.noreply.github.com" },
+      "me@corp.io": { name: "Hélène D", initials: "HD", email: "me@corp.io" },
+      "1000000+pipo-dev@users.noreply.github.com": { name: "Pipo Dev", initials: "PD", email: "1000000+pipo-dev@users.noreply.github.com" },
     };
     const ids = { me: "me@corp.io", people: Object.keys(names), names };
-    expect(mentionedEmail("281423231+Pipo-fmry", ids)).toBe("281423231+Pipo-fmry@users.noreply.github.com");
+    expect(mentionedEmail("1000000+pipo-dev", ids)).toBe("1000000+pipo-dev@users.noreply.github.com");
     expect(mentionedEmail("nobody", ids)).toBeNull();
     expect(messageParts("vu @Pipo, (@agent) a@b")).toEqual(["vu ", { mention: "Pipo" }, ", (", { mention: "agent" }, ") a@b"]);
     publishIdentities({ "/r": ids });
     server.use(
       http.get("/api/cards/c1/comments", () =>
-        HttpResponse.json({ comments: [{ id: 1, ts: 1, by: "me@corp.io", as: "person", text: "salut @281423231+Pipo-fmry", mentions: [] }] }),
+        HttpResponse.json({ comments: [{ id: 1, ts: 1, by: "me@corp.io", as: "person", text: "salut @1000000+pipo-dev", mentions: [] }] }),
       ),
     );
     render(<CardComments thread="/api/cards/c1/comments" repoPath="/r" />);
-    expect(await screen.findByText("@Pipo Fm")).toBeTruthy();
+    expect(await screen.findByText("@Pipo Dev")).toBeTruthy();
     expect(screen.queryByText(/281423231/)).toBeNull();
     publishIdentities({});
   });

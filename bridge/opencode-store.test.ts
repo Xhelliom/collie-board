@@ -40,7 +40,7 @@ function v1Fixture(): string {
   db.prepare(
     `INSERT INTO session (id, project_id, slug, directory, title, version, time_created, time_updated, model)
      VALUES ('ses_1', 'p', 's', '/repo', 't', '1.15.10', ?, ?, ?)`,
-  ).run(NOW - 60_000, NOW - 1000, JSON.stringify({ id: "qwen", providerID: "l40s" }));
+  ).run(NOW - 60_000, NOW - 1000, JSON.stringify({ id: "qwen", providerID: "local" }));
   const msg = db.prepare(`INSERT INTO message VALUES (?, 'ses_1', ?, ?, ?)`);
   const part = db.prepare(`INSERT INTO part VALUES (?, ?, 'ses_1', ?, ?, ?)`);
   msg.run("msg_01", NOW - 50_000, NOW - 50_000, JSON.stringify({ role: "user", time: { created: NOW - 50_000 } }));
@@ -54,7 +54,7 @@ function v1Fixture(): string {
       parentID: "msg_01",
       tokens: { total: 21688, input: 7010, output: 146, reasoning: 0, cache: { write: 0, read: 14532 } },
       modelID: "qwen",
-      providerID: "l40s",
+      providerID: "local",
     }),
   );
   part.run("prt_02", "msg_02", NOW, NOW, JSON.stringify({ type: "step-start" }));
@@ -128,7 +128,7 @@ async function resolve(path: string, opts: Partial<ResolveOpts>): Promise<string
   }
 }
 
-const WELCOME = `opencode\n  Ask anything... "Fix a TODO in the codebase"\n  Build · qwen l40s\n  ~/repo:main   shift+tab agents   ctrl+p commands`;
+const WELCOME = `opencode\n  Ask anything... "Fix a TODO in the codebase"\n  Build · qwen local\n  ~/repo:main   shift+tab agents   ctrl+p commands`;
 
 describe("findOpenCodeDb", () => {
   it("picks the most recently written opencode*.db of the data dir", () => {
@@ -164,7 +164,7 @@ describe("opencode 1.x schema (session / message / part)", () => {
     expect(await readOpenCodeUsage(v1Fixture(), { cwd: "/repo", now, startedAt: 0 })).toEqual({
       tokens: 7010 + 14532,
       modelId: "qwen",
-      providerId: "l40s",
+      providerId: "local",
       sessionId: "ses_1",
     });
   });

@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit de l'interface, phase « Revue de l'UI » validée
 
-Partie de [`UI_AUDIT.md`](../../../UI_AUDIT.md), qui en est le sommaire.
+Partie de [`UI_AUDIT.md`](../UI_AUDIT.md), qui en est le sommaire.
 
 Un audit qui ne liste que des défauts donne une fausse image. Ce qui suit est au-dessus de la
 moyenne du métier et contraint les propositions de la Partie 2 :

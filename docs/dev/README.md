@@ -10,7 +10,7 @@
 | Installer le poste de dev, la boucle de dev du plugin | [`README.md` — Developing this plugin](../../README.md#developing-this-plugin) |
 | Versionner une branche : le fragment `changes/` | [`changes/README.md`](../../changes/README.md) · [ADR 0016](../../.adr/0016-the-version-is-cut-on-main-by-ci.md) |
 | Les hooks git (pre-commit, pre-push) | [`scripts/git-hooks/`](../../scripts/git-hooks/) · [`CLAUDE.md` — Versioning](../../CLAUDE.md#versioning--mandatory) |
-| Ajouter un agent (adaptateur de harness) | [`HARNESS_CONTRIBUTING.md`](../../HARNESS_CONTRIBUTING.md) · [`AGENT_COMPAT.md`](../../AGENT_COMPAT.md) |
+| Ajouter un agent (adaptateur de harness) | [`HARNESS_CONTRIBUTING.md`](../../HARNESS_CONTRIBUTING.md) · [`AGENT_COMPAT.md`](../reference/AGENT_COMPAT.md) |
 | Le rapport à l'amont : aucun, le fork est indépendant | [`UPSTREAM.md`](../../UPSTREAM.md) · [ADR 0059](../../.adr/0059-le-fork-est-independant-ni-briques-proposees-ni-rebase.md) |
 | Organiser la doc d'un dépôt | [`conventions/DOC_CONVENTION.md`](../conventions/DOC_CONVENTION.md) |
 | Où part le quota des agents, poste par poste, et les freins possibles | [`couts-2026-11.md`](./couts-2026-11.md) |

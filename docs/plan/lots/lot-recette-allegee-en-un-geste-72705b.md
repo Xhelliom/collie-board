@@ -22,7 +22,7 @@ done · codé · https://github.com/Xhelliom/collie-board/pull/523
 > - Vérifié de bout en bout sur une copie de la base (bridge de la branche sur un port à part, herdr et partage git coupés) : 194 → 73 à tester ; défaire rend une empreinte de verdicts identique au board réel. Captures publiées sur la carte.
 > 
 > À faire après merge + redémarrage du bridge (la proposition n'existe pas encore sur le board réel, la route n'y étant pas) :
->   curl -s -X PUT "http://127.0.0.1:8788/api/recette/triage?repo=/home/swetterwald/git/perso/collie-board" \
+>   curl -s -X PUT "http://127.0.0.1:8788/api/recette/triage?repo=/home/you/collie-board" \
 >     -H 'content-type: application/json' --data @<tri-recette.json téléchargé depuis la carte>
 > 
 > Non fait / limites :
