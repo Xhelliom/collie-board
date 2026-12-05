@@ -81,7 +81,7 @@ Avant d en parler publiquement : une revue sans complaisance du code (qualité, 
 
 ### Lot — Revue · audit avant publication (launched)
 
-- **Audit avant publication : ce qui sera critiqué** — working
+- **Audit avant publication : ce qui sera critiqué** — done
 
   But : l'opérateur veut parler publiquement de Collie Board. Avant, une revue de code sans complaisance, du point de vue d'un développeur expérimenté qui découvre le dépôt sur GitHub et cherche ce qui sera critiqué (HN, Reddit, issues).
   
@@ -96,8 +96,8 @@ Avant d en parler publiquement : une revue sans complaisance du code (qualité, 
   
   Livrable : docs/dev/revue-publication-2026-12.md (PR docs), en français, court en tête : les 10 critiques qu'on lirait en premier, puis chaque constat avec fichier(s), gravité (bloquant avant publication / gênant / cosmétique), coût estimé (S/M/L) et correction proposée. Termine par une proposition de lots de correction (titres, contenu, fichiers disjoints autant que possible, ordre). Publie aussi le rapport en livrable de la carte.
 
-  - [ ] docs/dev/revue-publication-2026-12.md mergé, les 10 critiques en tête
-  - [ ] Chaque constat a fichiers, gravité, coût et correction proposée
-  - [ ] Section données perso / secrets couvrant aussi l'historique git, sans recopier les valeurs
-  - [ ] Proposition de lots de correction ordonnée
-  - [ ] Aucun fichier de code modifié
+  - [x] docs/dev/revue-publication-2026-12.md mergé, les 10 critiques en tête
+  - [x] Chaque constat a fichiers, gravité, coût et correction proposée
+  - [x] Section données perso / secrets couvrant aussi l'historique git, sans recopier les valeurs
+  - [x] Proposition de lots de correction ordonnée
+  - [x] Aucun fichier de code modifié
