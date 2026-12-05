@@ -23,6 +23,7 @@ export function TriageMenu({ repo, onChange }: { repo: string; onChange: () => P
     const ctl = new AbortController();
     void load(ctl.signal);
     return () => ctl.abort();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `load` is a new function each render (it reads `repo` only): listing it would refetch in a loop
   }, [repo]); // `load` reads `repo` only
   if (!triage) return null;
   const applied = !!triage.applied;

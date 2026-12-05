@@ -31,6 +31,7 @@ export function CollapsibleText({
   const [limit, setLimit] = useState<number | null>(null);
 
   // Re-measure on every render, open or not (overflow is still known when unfolded). Short text is never clamped, so it renders as before.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- no deps on purpose: re-measures every render, and only sets state when the value moved
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;

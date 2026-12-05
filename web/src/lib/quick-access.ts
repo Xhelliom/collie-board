@@ -34,6 +34,7 @@ export function useQuickAccess(tick: unknown, enabled: boolean): QuickAccess | n
       (next) => JSON.stringify(next) !== JSON.stringify(q) && setQ(next),
       () => {}, // a failed read keeps the last list: the next tick asks again
     );
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `q` is only compared against: listing it would re-run the throttled fetch on its own answer
   }, [tick, enabled]);
   return q;
 }

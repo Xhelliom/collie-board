@@ -194,7 +194,7 @@ export function ReadingView({
     } finally {
       busy.current = false;
     }
-  }, [paneId, session, onUnavailable]);
+  }, [paneId, session, onUnavailable, t]);
   const pull = useCallback(async () => (await load())?.(), [load]);
 
   // One pull per poll tick, fetched before the tick revalidates and shown in its commit. A revalidation

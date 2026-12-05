@@ -36,7 +36,8 @@ export function RepoOffer({ repo }: { repo: string }) {
   useEffect(() => {
     setName(env?.name ?? repoName(repo));
     if (env) setAgent(env.agent);
-  }, [env?.name, env?.agent, repo]); // eslint-disable-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the stored fields: `env` is a new object on every read
+  }, [env?.name, env?.agent, repo]);
 
   async function run(fn: () => Promise<unknown>) {
     setError(null);

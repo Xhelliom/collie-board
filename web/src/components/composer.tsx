@@ -260,6 +260,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       clearTimeout(lastSentTimerRef.current);
       lastSentTimerRef.current = null;
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on `text`: listing `lastSent` would clear the preview as soon as it is set
   }, [text]);
 
   // Block a self-update reload while there's unsent work here: real typed text OR an upload in flight.
