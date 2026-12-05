@@ -1,22 +1,11 @@
-// ESLint flat config — currently a single, targeted rule: the harness network-API fence.
-//
-// STATUS: this repo does not yet wire an ESLint runner. `eslint` (and a TypeScript parser such as
-// `typescript-eslint`) are NOT in web/package.json devDependencies, and there is no `lint` script, so
-// this config does not execute in CI today — it is ASPIRATIONAL. The REAL, live enforcement of this
-// fence is `src/lib/harness/fence.test.ts`, which re-implements the same rule as a Vitest test and
-// runs under `bun run test` (the pre-push hook). This config is declared here so the architectural
-// fence lands WITH the harness refactor and takes over the moment a runner is added:
-//   bun add -d eslint typescript-eslint
-//   # web/package.json: "lint": "eslint src"
-// To actually parse the .ts/.tsx files below, the runner must supply a TypeScript parser (e.g. wrap
-// this export in typescript-eslint's `tseslint.config(...)`, or set `languageOptions.parser`). The
-// fence rule itself is parser-agnostic — it only inspects `import ... from "…"` specifiers.
-//
+import reactHooks from "eslint-plugin-react-hooks";
+import tseslint from "typescript-eslint";
+
 // THE FENCE: nothing under src/lib/harness/** may import the network API (@/lib/api, or a relative
 // ../api / ../../api / ./api path). A socket call types into a REAL terminal; the harness layer is
 // DETECTION only and must stay pure of I/O. The SOLE exception is src/lib/harness/guard.ts — the
 // model-generic race-guard engine, which legitimately re-fetches the pane (fetchPane) before a
-// guarded keystroke. The block below re-allows the network API for guard.ts and nothing else.
+// guarded keystroke. `src/lib/harness/fence.test.ts` holds the same line under `bun run test`.
 
 const NETWORK_API_FENCE_MESSAGE =
   "harness/ is detection-only — the network API (@/lib/api) is off-limits here. Only harness/guard.ts (the race-guard engine) may re-fetch the pane.";
@@ -31,9 +20,27 @@ const noNetworkApi = {
   ],
 };
 
-export default [
+export default tseslint.config(
+  { ignores: ["dist/**", "dist-staging/**", "coverage/**"] },
+  { linterOptions: { reportUnusedDisableDirectives: "error" } },
+  tseslint.configs.recommended,
+  {
+    files: ["**/*.{ts,tsx}"],
+    // The two classic rules only: the plugin's `recommended` preset also carries the React Compiler rules.
+    plugins: { "react-hooks": reactHooks },
+    rules: {
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "error",
+      // Same convention as tsc's noUnusedLocals/Parameters: a leading underscore is deliberate.
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true },
+      ],
+    },
+  },
   {
     files: ["src/lib/harness/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
     rules: { "no-restricted-imports": ["error", noNetworkApi] },
   },
   {
@@ -43,4 +50,4 @@ export default [
     files: ["src/lib/harness/guard.ts"],
     rules: { "no-restricted-imports": "off" },
   },
-];
+);

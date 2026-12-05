@@ -51,6 +51,7 @@ export function CardEnvironment({
     return () => {
       live = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `onError` is a new function each render: listing it would refetch the remote in a loop
   }, [card.id, envKey, card.status]);
 
   const session = remote?.session ?? null;
