@@ -121,9 +121,9 @@ Avant d en parler publiquement : une revue sans complaisance du code (qualité, 
   - [ ] Identité Tailscale absente refusée quand TRUSTED_USER est réglé ; S9 corrigé
   - [ ] react-router ≥ 7.18.2, build et tests verts
 
-### Lot — Revue · nettoyer le dépôt (planned)
+### Lot — Revue · nettoyer le dépôt (launched)
 
-- **Nettoyer le dépôt public : fixtures, traces de machine, fichier généré, .mailmap** — backlog
+- **Nettoyer le dépôt public : fixtures, traces de machine, fichier généré, .mailmap** — working
 
   Source : docs/dev/revue-publication-2026-12.md (lire les sections citées en entier avant de coder).
   Lot 2 de la revue avant publication. Sections D2, D3, D4, D6, Q8 (gpui-kit.d.ts, tsbuildinfo), I4.
