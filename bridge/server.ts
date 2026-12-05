@@ -103,7 +103,7 @@ const CONTENT_TYPES: Record<string, string> = {
 // Strict CSP. Scripts are external, hashed bundles (script-src 'self'); pane text is rendered by
 // React as text nodes, never markup, so terminal output can't inject. 'unsafe-inline' is allowed
 // for styles only (the toast library injects a <style> tag) — it can't execute code.
-const CSP =
+export const CSP =
   "default-src 'self'; connect-src 'self'; img-src 'self' data:; " +
   "style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; " +
   "manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'";
@@ -176,6 +176,8 @@ export function startServer(opts: {
   transcripts: TranscriptStore | null;
   /** The paired peers — built in index.ts, which a lot's run coordinator shares. */
   peers: PeerStore;
+  /** Where the built PWA is read from — a test points it at its own. */
+  webDir?: string;
 }) {
   const { cfg, registry, push, snooze, notifyPrefs, notifyLog, updateMonitor, audit, board, copilot, context, adapters, transcripts } =
     opts;
@@ -718,7 +720,7 @@ export function startServer(opts: {
       }
 
       // ── Static PWA (with SPA fallback) ───────────────────────────────────
-      return serveStatic(pathname, req.headers.get("accept-encoding"));
+      return serveStatic(pathname, req.headers.get("accept-encoding"), opts.webDir);
     }),
   });
 
@@ -1703,8 +1705,8 @@ export function resolveStaticPath(
   return { rel, full };
 }
 
-async function serveStatic(pathname: string, acceptEncoding: string | null): Promise<Response> {
-  const resolved = resolveStaticPath(pathname);
+async function serveStatic(pathname: string, acceptEncoding: string | null, webDir: string = WEB_DIR): Promise<Response> {
+  const resolved = resolveStaticPath(pathname, webDir);
   if (!resolved) return text("forbidden", 403);
   let { rel, full } = resolved;
 
@@ -1713,7 +1715,7 @@ async function serveStatic(pathname: string, acceptEncoding: string | null): Pro
     // SPA fallback: extension-less paths fall back to index.html; missing assets 404.
     if (extname(rel) === "") {
       rel = "index.html";
-      full = join(WEB_DIR, "index.html");
+      full = join(webDir, "index.html");
       file = Bun.file(full);
       if (!(await file.exists())) {
         return text("frontend not built — run `bun run build` in web/", 503);

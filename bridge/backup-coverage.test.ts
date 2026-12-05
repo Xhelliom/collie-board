@@ -24,6 +24,7 @@ const PERSISTENCE: Record<string, string> = {
   "deliverables.ts": "deliverables/<cardId>/ under the state dir — walked by collectFiles",
   "git.ts": "a repo's .git/info/exclude — the operator's repo, not Collie state",
   "speech.ts": "stateless relay to OpenAI TTS / summary — nothing stored (the key is transcribe-openai.ts's)",
+  "test-server.ts": "test harness only — a throwaway web dir under tmp, nothing the bridge persists",
   "transcribe-openai.ts": "the OpenAI dictation key and switch live in the state dir (openai-dictation.json) by design: a secret, not backed up or synced — re-enter it on a restore",
   "transcribe.ts": "a temp dir holding the audio for one whisper run, removed right after — nothing to restore",
   "lean-launch.ts": "lean-launch/*.json under the state dir — derived from repo_pref (in board.db) and Claude's own files, rewritten at each launch",
