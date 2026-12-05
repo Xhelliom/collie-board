@@ -37,8 +37,9 @@ question, and exactly one rule carries the design: **`card` is durable, `session
   [ADR 0046](../../.adr/0046-multi-machine-un-collie-central-et-des-noeuds.md).
 - **Security is not re-implemented.** `bridge/board-routes.ts` receives the same `guard()` every
   other route uses, so a board write is gated exactly like typing into a pane — which is what
-  starting a card eventually is. `bridge/git.ts` is the only place the bridge shells out: argv
-  elements, never a shell; the one client-supplied path is validated and always follows `--`.
+  starting a card eventually is. Processes are spawned as argv,
+  never a shell, from a closed list of files
+  ([ADR 0072](../../.adr/0072-six-fichiers-du-bridge-lancent-des-processus.md)).
 
 ## Splitting one dump into several cards
 

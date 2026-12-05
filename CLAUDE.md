@@ -129,7 +129,7 @@ the unit name; the Herdr action runs from anywhere.
 Loopback bind only · exactly one hardened front door — `tailscale serve` (never `funnel`) or a
 conforming reverse proxy per README Variant C (`COLLIE_BOARD_SKIP_SERVE=1`) · same-origin gate · optional
 identity/device gates · strict CSP. A socket call can type into a real terminal — treat the bridge as
-remote shell access.
+remote shell access. Threat model: [`SECURITY.md`](./SECURITY.md).
 
 **Collie manages exactly one front door: `tailscale serve`** — `collie-board-ctl.sh` publishes it, records
 the mapping in `tailscale-managed-handler`, and only ever tears down a mapping matching that record.
@@ -162,10 +162,12 @@ door** — [ADR 0001](./.adr/0001-one-managed-front-door.md).
 - **Never call `agent.start` or `agent.prompt` directly.** Use `launchAgent()` and
   `promptAndConfirm()` — they carry three live-verified herdr races (see `ARCHITECTURE.md` §9). A
   direct call is how you get a pane with a shell prompt and no agent in it.
-- **`bridge/git.ts` is the only place we shell out — plus `bridge/transcribe.ts` for `whisper-cli` ([ADR 0065](./.adr/0065-la-dictee-lance-whisper-cli-en-argv-depuis-transcribe-ts.md)) and `bridge/gate.ts` for the one command the
-  operator set per repo** ([ADR 0020](./.adr/0020-the-gate-is-the-operators-command-run-before-the-lead.md)).
-  argv elements, never a shell; the one client-supplied path is validated and always follows `--`; a
-  gate is never read from the repo.
+- **Only these bridge files spawn a process:** `git.ts` (`git`, `gh`), `gate.ts` (the operator's
+  per-repo gate), `deps.ts` (`bun install`, through `gate.ts`), `transcribe.ts` (`whisper-cli`),
+  `usage.ts` (`claude`), `proc.ts` (`ps`), `rollback.ts` (`herdr`). argv elements, never a shell; a
+  client-supplied file path is validated and always follows `--`; a gate is never read from the repo.
+  Another spawn needs an ADR —
+  [ADR 0072](./.adr/0072-six-fichiers-du-bridge-lancent-des-processus.md).
 - **The skill that documents the API lives here: `skills/collie-board/SKILL.md`**, linked into
   `~/.claude/skills` by `scripts/install-skill.sh`. Edit it in the repo, never the copy under `~/.claude`.
   `bridge/skill.test.ts` fails when a route is added without being documented in it or listed there as

@@ -10,12 +10,14 @@
 // covers committed and uncommitted work in one view, which is what "what has the agent written" means
 // on a phone. Untracked files are listed separately, since `git diff` cannot see them at all.
 //
-// SECURITY. This is the only place the bridge shells out — `git`, and `gh` for the one PR call.
+// SECURITY. `git` and `gh` run here; the other files that spawn a process are listed in ADR 0072.
 // Two rules hold it shut:
 //   - every argument is passed as an argv element, never through a shell — no `sh -c`, ever;
 //   - the client-supplied `path` is validated (no leading `-`, no traversal) and always follows a
 //     `--` separator, so it can never be read as a git option.
-// The repo path itself is server-side (it comes from the card), never from the request.
+// The repo path (the cwd) is NOT trusted input: it is read from the card, but the card took it as a
+// free string from the request that created or edited it, with no allowlist. Whoever can write a card
+// chooses where git runs, and so which repo config and hooks apply (SECURITY.md).
 //
 // WRITES. Everything above the `── integration ──` marker only reads. Below it, three calls change
 // the world: a merge, a push, and a branch delete. Each one refuses before it acts rather than
