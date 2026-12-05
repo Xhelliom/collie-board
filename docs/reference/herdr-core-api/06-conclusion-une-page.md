@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — vérifié contre herdr-core (hc)
 
-Partie de [`HERDR_CORE_API.md`](../../../HERDR_CORE_API.md), qui en est le sommaire.
+Partie de [`HERDR_CORE_API.md`](../HERDR_CORE_API.md), qui en est le sommaire.
 
 ## Ce qui se simplifie
 

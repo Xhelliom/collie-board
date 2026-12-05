@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit de l'interface, phase « Revue de l'UI » validée
 
-Partie de [`UI_AUDIT.md`](../../../UI_AUDIT.md), qui en est le sommaire.
+Partie de [`UI_AUDIT.md`](../UI_AUDIT.md), qui en est le sommaire.
 
 Classés par (impact perçu ÷ effort). Aucun ne touche au comportement, donc aucun ne peut casser une
 des mécaniques du §9.

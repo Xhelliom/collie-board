@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit de l'interface, phase « Revue de l'UI » validée
 
-Partie de [`UI_AUDIT.md`](../../../UI_AUDIT.md), qui en est le sommaire.
+Partie de [`UI_AUDIT.md`](../UI_AUDIT.md), qui en est le sommaire.
 
 **Deux occurrences de breakpoint dans toute l'application.** Les deux dans le même fichier :
 

@@ -88,7 +88,7 @@ partagé entre écrivains, lui, conflicterait à chaque ajout concurrent en fin 
 **Une ligne = un événement :**
 
 ```json
-{"v":1,"hlc":"1729677600123.0004.a1b2c3","type":"card.set","by":"stephane@…","fields":{"status":"todo","title":"…"}}
+{"v":1,"hlc":"1729677600123.0004.a1b2c3","type":"card.set","by":"alice@…","fields":{"status":"todo","title":"…"}}
 ```
 
 Types : `<entité>.set` (champs modifiés), `<entité>.deleted` (pierre tombale), `card.event` (une

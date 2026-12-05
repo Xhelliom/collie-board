@@ -5500,11 +5500,11 @@ describe("identities — .collie/people.toml (ADR 0064)", () => {
     const store = db();
     store.setRepoShare("/r/shared", "origin");
     store.setPeerIdentity("/r/shared", "me@pair");
-    store.createCard({ title: "a", repoPath: "/r/shared", assignee: "Steph@Home" });
-    store.setRepoPeople("/r/shared", [{ email: "me@pair", name: "Stéphane Wetterwald", aliases: ["steph@home"] }]);
+    store.createCard({ title: "a", repoPath: "/r/shared", assignee: "Helene@Home" });
+    store.setRepoPeople("/r/shared", [{ email: "me@pair", name: "Hélène Durand", aliases: ["helene@home"] }]);
     const ids = store.identities()["/r/shared"]!;
     expect(ids.people).toEqual(["me@pair"]);
-    expect(ids.names["me@pair"]).toEqual({ name: "Stéphane Wetterwald", initials: "SW", email: "me@pair" });
-    expect(ids.names["Steph@Home"]).toEqual({ name: "Stéphane Wetterwald", initials: "SW", email: "me@pair" });
+    expect(ids.names["me@pair"]).toEqual({ name: "Hélène Durand", initials: "HD", email: "me@pair" });
+    expect(ids.names["Helene@Home"]).toEqual({ name: "Hélène Durand", initials: "HD", email: "me@pair" });
   });
 });

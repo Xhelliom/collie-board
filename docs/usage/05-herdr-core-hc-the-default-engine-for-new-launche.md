@@ -5,7 +5,7 @@
 Partie de [`README.md`](../../README.md), qui en est le sommaire.
 
 Collie Board reads **two engines at once**: herdr 0.9 (the plugin host above) and
-[herdr-core](../../HERDR_CORE_API.md) (`hc`, the engine behind **herdr-app**). Every pane stays on the
+[herdr-core](../reference/HERDR_CORE_API.md) (`hc`, the engine behind **herdr-app**). Every pane stays on the
 engine it was born on; only a **new** launch picks one. By default (`COLLIE_BOARD_MUX=auto`) that is
 **hc whenever its core answers**, and herdr 0.9 otherwise — the card's Start button then says
 *"herdr-core (hc) is not answering: this launch will run under herdr 0.9."*. Pin one engine with

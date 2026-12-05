@@ -51,3 +51,7 @@ docs/bugs/
 
 # Per-card scratch the board writes into each worktree (bilan, notes) — never committed
 .board/
+
+# Generated: gpui-shell rewrites the declarations on every run, tsc its build cache
+herdr-app-mod/gpui-kit.d.ts
+*.tsbuildinfo

@@ -46,8 +46,8 @@ describe("identities — whose a card is", () => {
 
 describe("personName", () => {
   it("is the member's name, this pair included, else the local part — GitHub's masked number dropped", () => {
-    const names = { "me@corp.io": { name: "Stéphane Wetterwald", initials: "SW", email: "me@corp.io" } };
-    expect(personName("me@corp.io", { names })).toBe("Stéphane Wetterwald");
+    const names = { "me@corp.io": { name: "Hélène Durand", initials: "HD", email: "me@corp.io" } };
+    expect(personName("me@corp.io", { names })).toBe("Hélène Durand");
     expect(personName("12345+alice@users.noreply.github.com")).toBe("alice");
     expect(personName("12+bob@corp.io")).toBe("12+bob");
   });

@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit de l'interface, phase « Revue de l'UI » validée
 
-Partie de [`UI_AUDIT.md`](../../../UI_AUDIT.md), qui en est le sommaire.
+Partie de [`UI_AUDIT.md`](../UI_AUDIT.md), qui en est le sommaire.
 
 Un agent apparaît sous deux formes — `AgentCard` (accueil, vue espace) et `CardTile` (board) — et
 elles n'affichent ni les mêmes champs, ni les mêmes champs disponibles.

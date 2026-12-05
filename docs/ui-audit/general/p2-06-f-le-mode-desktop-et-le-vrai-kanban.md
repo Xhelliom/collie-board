@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit de l'interface, phase « Revue de l'UI » validée
 
-Partie de [`UI_AUDIT.md`](../../../UI_AUDIT.md), qui en est le sommaire.
+Partie de [`UI_AUDIT.md`](../UI_AUDIT.md), qui en est le sommaire.
 
 Le verrou est mécanique : `max-w-screen-sm` (640 px) sur le conteneur racine de **chaque** route —
 `home.tsx:46`, `board.tsx:57`, `card.tsx:140`, `space.tsx:70`, `settings.tsx:56` — plus les overlays

@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit de l'interface, phase « Revue de l'UI » validée
 
-Partie de [`UI_AUDIT.md`](../../../UI_AUDIT.md), qui en est le sommaire.
+Partie de [`UI_AUDIT.md`](../UI_AUDIT.md), qui en est le sommaire.
 
 `components/ui/sheet.tsx` implémente `BottomSheet` et `SideSheet` à la main, sans Radix ni Vaul —
 choix explicite (`sheet.tsx:22` : *« no Radix, no portals, no extra deps »*). Le geste

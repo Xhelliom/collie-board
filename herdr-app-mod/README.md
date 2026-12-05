@@ -9,6 +9,9 @@ herdr-app check ~/.config/herdr-app/mods/collie
 herdr-app do pane.split '{"direction":"right","mod":"collie"}'   # l'afficher
 ```
 
+`gpui-kit.d.ts` (les types de l'éditeur) n'est pas versionné : gpui-shell le réécrit ici à chaque
+exécution du mod.
+
 - Lecture : des `GET` sur `http://127.0.0.1:8788` (`/api/repos`, `/api/phases`, `/api/runs`,
   `/api/recette`, `/api/orchestrator`, `/api/pane/<id>/history`, `/api/notifications/log`, `/api/snapshot`),
   toutes les 10 s, sautées quand le pane du mod n'est pas dans l'onglet affiché.

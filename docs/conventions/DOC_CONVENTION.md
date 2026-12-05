@@ -253,7 +253,7 @@ bilan la compte présente. Un dépôt qui a fait une correspondance (§3.2) peut
 
 ## 5. Exemples : ce qu'on reprend, ce qu'on évite
 
-### Overgate (`~/git/perso/overgate`) — le modèle du socle
+### Un projet de jeu — le modèle du socle
 
 On reprend :
 - `docs/dev/README.md` : un tableau « Je cherche… → Fichier », rien d'autre.

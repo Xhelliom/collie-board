@@ -337,7 +337,7 @@ motifs usuels ; les seules correspondances sont les jeux d'essai de `bridge/reda
 <a id="d1"></a>
 ### D1 — Adresse e-mail personnelle dans l'historique public — **décision de l'opérateur**, S ou L
 
-- **Où :** auteur d'environ 590 commits de `main` (`st…@gmail.com`) ; les autres commits du même
+- **Où :** auteur d'environ 590 commits de `main` (une adresse personnelle) ; les autres commits du même
   auteur sont en `…@users.noreply.github.com`.
 - **Constat :** déjà public et déjà moissonnable. Les deux identités pour une même personne se voient.
 - **Proposition :** ne **pas** réécrire l'historique (715 étiquettes, des PR, des clones existants ;
@@ -359,8 +359,8 @@ motifs usuels ; les seules correspondances sont les jeux d'essai de `bridge/reda
 ### D3 — Données de tiers dans des fixtures — **bloquant**, S
 
 - **Où :** `web/src/fixtures/panes/claude--select-multiselect-checked.txt:10` et
-  `…-single.txt:10` (adresse `…@sportsight.de`, nom d'organisation d'un tiers) ;
-  `web/src/fixtures/panes/claude--plan-approval--numbered-body.txt:14,20` (`/var/home/al…`).
+  `…-single.txt:10` (adresse et nom d'organisation d'un tiers) ;
+  `web/src/fixtures/panes/claude--plan-approval--numbered-body.txt:14,20` (dossier personnel d'un tiers).
 - **Constat :** captures d'écran de terminal héritées du projet d'origine, avec l'adresse et le
   dossier personnel de quelqu'un d'autre.
 - **Proposition :** remplacer par des valeurs d'exemple. Ce sont les seules données personnelles d'un
@@ -370,11 +370,11 @@ motifs usuels ; les seules correspondances sont les jeux d'essai de `bridge/reda
 ### D4 — Traces de la machine de l'opérateur — **gênant**, S
 
 - **Où :** `docs/reference/herdr-core-api/00-ce-qu-est-herdr-core-en-trois-lignes.md:18` (nom de
-  machine `stephane-…`, identifiant et pid) ; `docs/plan/lots/lot-recette-allegee-en-un-geste-72705b.md:25`
-  (`/home/sw…/git/perso/…`) ; `docs/conventions/DOC_CONVENTION.md:256` (nom d'un autre projet
+  machine de l'opérateur, identifiant et pid) ; `docs/plan/lots/lot-recette-allegee-en-un-geste-72705b.md:25`
+  (dossier personnel de l'opérateur) ; `docs/conventions/DOC_CONVENTION.md:256` (nom d'un autre projet
   personnel) ; `adapters/agents.toml:89` et `bridge/model-default.test.ts:20-53` (nom d'un serveur
-  personnel de modèles, `l40s`).
-- **Historique :** le chemin `/home/sw…` apparaît aussi dans d'anciennes versions de
+  personnel de modèles).
+- **Historique :** ce chemin apparaît aussi dans d'anciennes versions de
   `docs/plan/etapes.md` (commits `42c6d186e`, `72acb4276`, `cdae992fd`, `e3dfa08c8`…).
 - **Proposition :** remplacer par des valeurs d'exemple dans l'arbre ; laisser l'historique.
 
