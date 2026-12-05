@@ -262,6 +262,8 @@ EOF
 
 cmd_start() {
   ensure_build || true
+  require_bun
+  migrate_herdwise
   if have_systemd; then
     write_unit
     systemctl --user enable --now "$UNIT"
@@ -338,6 +340,11 @@ update_checkout() {
     rm -f "$target_file"
     if ! [[ "$target" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
       echo "error: ignoring a malformed rollback target '${target}'" >&2
+      return 1
+    fi
+    # A Collie Board release (v0.x) has no herdwise-ctl.sh to run after the checkout: go back by hand.
+    if [[ "$target" =~ ^v0\. ]]; then
+      echo "error: ${target} predates the rename to Herdwise — go back by hand: ${CONFIG_DIR}/MIGRATED-FROM-COLLIE-BOARD.md" >&2
       return 1
     fi
     echo "rolling Herdwise back to ${target}…"
@@ -426,6 +433,11 @@ refresh_registry() {
     echo "note: Herdr-managed install — registry left alone (re-linking would block \`herdr plugin install\`)"
     return 0
   fi
+  # Herdr still stores the entry under herdr.collie-board: a link now would list the plugin twice (ADR 0076).
+  if [ -f "${CONFIG_DIR}/herdr-unlink-pending" ]; then
+    echo "note: the old herdr.collie-board registration is still there — the next start re-links once it is gone"
+    return 0
+  fi
   if herdr plugin link "$PLUGIN_ROOT" >/dev/null 2>&1; then
     echo "herdr registry refreshed (re-linked) — new actions are invokable now"
   else
@@ -434,13 +446,16 @@ refresh_registry() {
   fi
 }
 
-# Collie Board → Herdwise (ADR 0076), once, before the restart installs the new unit: stops the old
-# one, moves the config and the data (a link stays at each old path), unlinks the old registration.
+# Collie Board → Herdwise (ADR 0076), at every start, before the new unit is installed: a restart before
+# the update must never run both services. Stops the old one, moves the config and the data (a link stays
+# at each old path), swaps the registration; once done it does nothing. It never stops the start: a
+# migration that needs a person says so, and the bridge still comes up.
 # The config dir this run resolved may be the old path, now a link: follow it to the real one.
 migrate_herdwise() {
   local args=()
   is_managed_checkout && args+=(--managed)
-  "$BUN" "${PLUGIN_ROOT}/scripts/migrate-herdwise.ts" ${args[@]+"${args[@]}"}
+  "$BUN" "${PLUGIN_ROOT}/scripts/migrate-herdwise.ts" ${args[@]+"${args[@]}"} ||
+    echo "warn: the Herdwise migration needs a hand (see above); starting anyway" >&2
   if [ -d "$CONFIG_DIR" ]; then CONFIG_DIR="$(cd "$CONFIG_DIR" && pwd -P)"; fi
   export HERDR_PLUGIN_CONFIG_DIR="$CONFIG_DIR"
   TAILSCALE_HANDLER_FILE="${CONFIG_DIR}/tailscale-managed-handler"
@@ -458,8 +473,6 @@ cmd_apply_update() {
   trap update_step_exit EXIT
   update_step build
   cmd_build
-  update_step migrate
-  migrate_herdwise
   update_step restart
   cmd_restart
   refresh_registry

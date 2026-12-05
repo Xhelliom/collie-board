@@ -2,8 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { join } from "node:path";
 
-import { defaultStateDir } from "./config.ts";
-import { adoptLegacyEnv, adoptLegacyPaneHeader } from "./legacy-names.ts";
+import { adoptLegacyEnv, adoptLegacyPaneHeader, stateDirIn } from "./legacy-names.ts";
 
 describe("adoptLegacyEnv", () => {
   test("an old COLLIE_BOARD_ name fills its missing HERDWISE_ name, with one warning naming them all", () => {
@@ -42,10 +41,11 @@ describe("adoptLegacyPaneHeader", () => {
   });
 });
 
-describe("defaultStateDir", () => {
-  test("the new dir, unless only the old one exists yet: the cards are never left behind", () => {
-    expect(defaultStateDir("/h", () => false)).toBe(join("/h", ".local", "state", "herdwise"));
-    expect(defaultStateDir("/h", (p) => p.endsWith("collie-board"))).toBe(join("/h", ".local", "state", "collie-board"));
-    expect(defaultStateDir("/h", () => true)).toBe(join("/h", ".local", "state", "herdwise"));
+describe("stateDirIn", () => {
+  const has = (...files: string[]) => (p: string) => files.some((f) => p === join("/s", f));
+  test("decided on board.db: an empty herdwise dir never hides the old board", () => {
+    expect(stateDirIn("/s", has())).toBe(join("/s", "herdwise"));
+    expect(stateDirIn("/s", has("collie-board/board.db", "herdwise"))).toBe(join("/s", "collie-board"));
+    expect(stateDirIn("/s", has("collie-board/board.db", "herdwise/board.db"))).toBe(join("/s", "herdwise"));
   });
 });

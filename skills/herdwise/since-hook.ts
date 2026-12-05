@@ -4,14 +4,18 @@
 // bridge answers 204 to any pane that is not an orchestrator — and when nothing moved. Never blocks:
 // every failure exits 0 with nothing printed. The cursor (a ts) lives in a file per pane.
 // Bun, not bash + curl + jq: the same file runs on Windows, where Git Bash has no jq.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+
+import { adoptLegacyEnv, stateDirIn } from "../../bridge/legacy-names.ts";
 
 type Env = Record<string, string | undefined>;
 
 /** The summary to print, or "" — never throws. `fetchImpl` is the test's seam. */
-export async function sinceHook(env: Env, fetchImpl: typeof fetch = fetch): Promise<string> {
+export async function sinceHook(given: Env, fetchImpl: typeof fetch = fetch): Promise<string> {
+  const env = { ...given };
+  adoptLegacyEnv(env, () => {}); // silent: what a hook prints lands in the prompt
   const pane = env.HERDR_PANE_ID || env.HC_TERMINAL_ID; // hc exports only the latter (ADR 0052)
   if (!pane) return "";
   const base = env.HERDWISE_URL || `http://127.0.0.1:${env.HERDWISE_PORT || "8788"}`;
@@ -21,7 +25,7 @@ export async function sinceHook(env: Env, fetchImpl: typeof fetch = fetch): Prom
   }
   // A pane id is `w1:p2`, and `:` is not a file-name character on Windows.
   const name = `since-${pane.replace(/[:\\/]/g, "_")}`;
-  const file = join(env.XDG_STATE_HOME || join(homedir(), ".local", "state"), "herdwise", name);
+  const file = join(stateDirIn(env.XDG_STATE_HOME || join(homedir(), ".local", "state"), existsSync), name);
   try {
     let since = "";
     try {

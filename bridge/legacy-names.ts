@@ -2,6 +2,8 @@
 // install upgraded in place keeps working: its .env, the agents already running, the skills already
 // installed. Each is read only where it is translated here, never elsewhere.
 
+import { join } from "node:path";
+
 const OLD_ENV = "COLLIE_BOARD_";
 const NEW_ENV = "HERDWISE_";
 const OLD_PANE = "x-collie-pane";
@@ -25,4 +27,16 @@ export function adoptLegacyEnv(env: Record<string, string | undefined>, warn: (l
 export function adoptLegacyPaneHeader(headers: Headers): void {
   const old = headers.get(OLD_PANE);
   if (old !== null && headers.get(NEW_PANE) === null) headers.set(NEW_PANE, old);
+}
+
+/**
+ * The board's state dir under `stateHome` (`~/.local/state`): `herdwise`, or `collie-board` while that one
+ * alone holds a board.db — an install the update has not migrated yet. Decided on the database, not on the
+ * directory: anything (the orchestrator's hook) may create an empty `herdwise` first, and a bridge must
+ * never open an empty board beside the real one.
+ */
+export function stateDirIn(stateHome: string, exists: (p: string) => boolean): string {
+  const dir = join(stateHome, "herdwise");
+  const old = join(stateHome, "collie-board");
+  return !exists(join(dir, "board.db")) && exists(join(old, "board.db")) ? old : dir;
 }

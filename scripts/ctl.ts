@@ -437,8 +437,21 @@ async function ensureBuild(c: Ctx) {
   if ((await build(c)) !== 0) console.error("warn: web build failed; API will run but the UI will 503 until built");
 }
 
-async function startWindows(c: Ctx): Promise<number> {
-  await ensureBuild(c);
+/**
+ * Collie Board → Herdwise (ADR 0076), at every start: the old task and supervisor stop, the dirs move,
+ * then the config is re-read — the dir Herdr injected may be the old path, now a link to the new one.
+ * Never stops the start.
+ */
+function migrated(c: Ctx): Ctx {
+  if (!migrate({ home: homedir(), platform: process.platform, env: process.env, root: c.root, managed: isManagedCheckout(c), run: (argv) => run(argv).code, log: (l) => console.log(l) }))
+    console.error("warn: the Herdwise migration needs a hand (see above); starting anyway");
+  if (process.env.HERDR_PLUGIN_CONFIG_DIR) process.env.HERDR_PLUGIN_CONFIG_DIR = realOr(process.env.HERDR_PLUGIN_CONFIG_DIR);
+  return loadCtx();
+}
+
+async function startWindows(given: Ctx): Promise<number> {
+  await ensureBuild(given);
+  const c = migrated(given);
   mkdirSync(c.configDir, { recursive: true });
   // Re-registered on every start, like the unit file is rewritten: it records the bun and the
   // checkout of THIS start, so a moved install or a new bun is picked up.
@@ -529,6 +542,10 @@ async function updateCheckout(c: Ctx): Promise<number> {
       console.error(`error: ignoring a malformed rollback target '${target}'`);
       return 1;
     }
+    if (target.startsWith("v0.")) {
+      console.error(`error: ${target} predates the rename to Herdwise — go back by hand: ${join(c.configDir, "MIGRATED-FROM-COLLIE-BOARD.md")}`);
+      return 1;
+    }
     console.log(`rolling Herdwise back to ${target}…`);
     return fetchDetach(`refs/tags/${target}`);
   }
@@ -584,12 +601,6 @@ async function applyUpdate(c: Ctx): Promise<number> {
     console.error("error: build failed — the running version is untouched");
     return 1;
   }
-  // Collie Board → Herdwise (ADR 0076): the old task and supervisor stop, the dirs move, then the
-  // config dir is re-read — the one Herdr injected may be the old path, now a link to the new one.
-  updateStep(c, "migrate");
-  migrate({ home: homedir(), platform: process.platform, env: process.env, root: c.root, managed: isManagedCheckout(c), run: (argv) => run(argv).code, log: (l) => console.log(l) });
-  if (process.env.HERDR_PLUGIN_CONFIG_DIR) process.env.HERDR_PLUGIN_CONFIG_DIR = realOr(process.env.HERDR_PLUGIN_CONFIG_DIR);
-  c = loadCtx();
   updateStep(c, "restart");
   stopWindows(c);
   if ((await startWindows(c)) !== 0) {

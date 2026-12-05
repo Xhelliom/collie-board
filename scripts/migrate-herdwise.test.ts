@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -36,11 +36,13 @@ describe.skipIf(!canSymlink)("migrate (Collie Board → Herdwise)", () => {
     expect(existsSync(join(home, ".local", "state", "herdwise", "deliverables"))).toBe(true);
     expect(lstatSync(join(home, ".local", "state", "collie-board")).isSymbolicLink()).toBe(true);
     expect(existsSync(join(home, ".config", "systemd", "user", "collie-board.service"))).toBe(false);
+    // The old unit goes last, once everything moved; the new id is linked only after the old one is gone.
     expect(calls).toEqual([
       "systemctl --user disable --now collie-board",
-      "systemctl --user daemon-reload",
       "herdr plugin unlink herdr.collie-board",
+      "herdr plugin link /checkout",
       "bash /checkout/scripts/install-skill.sh",
+      "systemctl --user daemon-reload",
     ]);
     expect(readFileSync(join(cfg, "herdr.herdwise", NOTE), "utf8")).toContain("## Going back");
   });
@@ -51,7 +53,7 @@ describe.skipIf(!canSymlink)("migrate (Collie Board → Herdwise)", () => {
     calls.length = 0;
     migrate(deps);
     expect(calls).toEqual([]);
-    expect(lines.at(-1)).toBe("herdwise: nothing to migrate");
+    expect(lines.filter((l) => l.startsWith("herdwise: migrating"))).toHaveLength(1);
   });
 
   it("never overwrites: a file both dirs hold stays at the old path, and no link hides it", () => {
@@ -62,6 +64,37 @@ describe.skipIf(!canSymlink)("migrate (Collie Board → Herdwise)", () => {
     expect(readFileSync(join(cfg, "herdr.collie-board", ".env"), "utf8")).toContain("9000");
     expect(lstatSync(join(cfg, "herdr.collie-board")).isSymbolicLink()).toBe(false);
     expect(lines.some((l) => l.includes("merge them by hand"))).toBe(true);
+  });
+
+  it("a move that needs a person keeps the old unit file, so the machine is never left without one", () => {
+    const { home, cfg, deps } = oldInstall();
+    writeFileSync(join(cfg, "herdr.herdwise", ".env"), "HERDWISE_PORT=1\n");
+    expect(migrate(deps)).toBe(false);
+    expect(existsSync(join(home, ".config", "systemd", "user", "collie-board.service"))).toBe(true);
+  });
+
+  it("two board databases: the bigger one stays in use, the other is set aside, nothing deleted", () => {
+    const { home, lines, deps } = oldInstall();
+    mkdirSync(join(home, ".local", "state", "herdwise"), { recursive: true });
+    writeFileSync(join(home, ".local", "state", "herdwise", "board.db"), "x"); // an empty board opened too early
+    expect(migrate(deps)).toBe(true);
+    const dir = join(home, ".local", "state", "herdwise");
+    expect(readFileSync(join(dir, "board.db"), "utf8")).toBe("cards");
+    const aside = readdirSync(dir).find((f) => f.startsWith("board.db.aside-"))!;
+    expect(readFileSync(join(dir, aside), "utf8")).toBe("x");
+    expect(lines.some((l) => l.includes("two board databases"))).toBe(true);
+  });
+
+  it("Herdr down: no link beside the old entry, and the next start retries", () => {
+    const { calls, deps } = oldInstall();
+    migrate({ ...deps, run: (a) => (calls.push(a.join(" ")), a[2] === "unlink" ? 1 : 0) });
+    expect(calls).not.toContain("herdr plugin link /checkout");
+    calls.length = 0;
+    migrate(deps); // Herdr is back
+    expect(calls).toEqual(["herdr plugin unlink herdr.collie-board", "herdr plugin link /checkout"]);
+    calls.length = 0;
+    migrate(deps);
+    expect(calls).toEqual([]);
   });
 
   it("leaves a Herdr-managed install's registration to Herdr, and says what to run", () => {

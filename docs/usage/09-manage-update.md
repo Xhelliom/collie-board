@@ -106,16 +106,21 @@ version with `--ref`, keep using `herdr plugin install --ref …` — `update` a
 
 ### From Collie Board to Herdwise
 
-The first update past the rename migrates the install once, between the build and the restart:
+The first start or update past the rename migrates the install once (every start checks, so a plain
+restart never runs the old and the new service side by side):
 
-- the old `collie-board` systemd unit is stopped and removed, `herdwise` replaces it;
+- the old `collie-board` systemd unit is stopped, then removed once everything moved; `herdwise`
+  replaces it;
 - the plugin config dir (with its `.env`) and `~/.local/state/collie-board` (the board's database and
   deliverables) move to their `herdwise` names — a link stays at each old path;
-- a linked plugin is unlinked as `herdr.collie-board` and re-linked as `herdr.herdwise`. A
-  `herdr plugin install` one is left to you: the update prints
+- a linked plugin is unlinked as `herdr.collie-board` and re-linked as `herdr.herdwise` (if Herdr is
+  down, the next start does it). For a `herdr plugin install` one, check `herdr plugin list`: if it
+  does not show `herdr.herdwise`, run
   `herdr plugin uninstall herdr.collie-board && herdr plugin install Xhelliom/collie-board --yes`;
 - the old `COLLIE_BOARD_*` names in `.env` keep working, with one warning at start — rename them
-  `HERDWISE_*` when convenient. Run `scripts/install-skill.sh` again if you installed the skill.
+  `HERDWISE_*` when convenient. The skill is linked again as `herdwise`; the old `collie-board` link
+  stays, so a hook calling `~/.claude/skills/collie-board/since-hook.ts` keeps working.
+- Settings → Updates does not roll back past the rename; going back is by hand.
 
 What moved and how to go back is written to `MIGRATED-FROM-COLLIE-BOARD.md` in the new config dir.
 

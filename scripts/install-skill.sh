@@ -21,21 +21,12 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="${ROOT}/skills/herdwise"
 DEST_DIR="${CLAUDE_SKILLS_DIR:-${HOME}/.claude/skills}"
 DEST="${DEST_DIR}/herdwise"
-# The name the skill had before Herdwise (ADR 0076): left there, it would load the old name beside the new.
-OLD="${DEST_DIR}/collie-board"
+# The old ~/.claude/skills/collie-board link is left alone: the operator's hook still calls the
+# since-hook.ts it leads to, and that dir holds no SKILL.md, so it loads no second skill (ADR 0076).
 BACKUP_DIR="${CLAUDE_SKILLS_BACKUP_DIR:-${DEST_DIR}/../skills-backup}"
 
 [ -f "${SRC}/SKILL.md" ] || { echo "error: ${SRC}/SKILL.md is missing" >&2; exit 1; }
 mkdir -p "$DEST_DIR"
-
-if [ -L "$OLD" ]; then
-  rm "$OLD"
-  echo "removed the old link: ${OLD}"
-elif [ -e "$OLD" ]; then
-  mkdir -p "$BACKUP_DIR"
-  mv "$OLD" "${BACKUP_DIR}/collie-board.$(date +%Y%m%d%H%M%S)"
-  echo "moved the old collie-board copy aside, into ${BACKUP_DIR}"
-fi
 
 if [ -L "$DEST" ] && [ "$(readlink -f "$DEST")" = "$(readlink -f "$SRC")" ]; then
   echo "already linked: ${DEST} -> ${SRC}"

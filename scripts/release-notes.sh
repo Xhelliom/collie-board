@@ -26,6 +26,12 @@ Update the plugin — pulls, rebuilds, restarts, and re-links (runs from any dir
 herdr plugin action invoke update --plugin herdr.herdwise
 ```
 
+Still on a Collie Board release (0.x)? Its plugin id is the old one, until this update renames it:
+
+```
+herdr plugin action invoke update --plugin herdr.collie-board
+```
+
 Or just restart the bridge to pick up an already-built change:
 
 ```

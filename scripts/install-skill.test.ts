@@ -47,11 +47,13 @@ describe.skipIf(!Bun.which("bash") || !canSymlink)("scripts/install-skill.sh", (
     expect(readdirSync(dir)).toEqual(["herdwise"]);
   });
 
-  it("takes the skill's old collie-board link away, so the old name stops loading", () => {
+  it("leaves the old collie-board link alone: the operator's hook still runs through it", () => {
     const dir = fresh();
-    symlinkSync("/old/checkout/skills/collie-board", join(dir, "collie-board"));
+    symlinkSync(join(ROOT, "skills/collie-board"), join(dir, "collie-board"));
     expect(run(dir).code).toBe(0);
-    expect(readdirSync(dir)).toEqual(["herdwise"]);
+    expect(readdirSync(dir).sort()).toEqual(["collie-board", "herdwise"]);
+    expect(existsSync(join(dir, "collie-board/since-hook.ts"))).toBe(true);
+    expect(existsSync(join(dir, "collie-board/SKILL.md"))).toBe(false); // no second skill under the old name
   });
 
   it("the skill it installs exists in the repo", () => {

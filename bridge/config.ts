@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 import "./legacy-env.ts"; // old COLLIE_BOARD_* names → HERDWISE_*, with one warning (ADR 0076)
+import { stateDirIn } from "./legacy-names.ts";
 import type { DialMode } from "./dial.ts";
 import { defaultOpenCodeDbPath } from "./opencode-usage.ts";
 
@@ -309,21 +310,11 @@ export const unreachableHerdrMessage = (hcSocket: string, herdr09Socket: string)
 /** `cfg.boardBranchPrefix`, readable where no `Config` is threaded through (`baseOf` in git.ts). */
 export const boardBranchPrefix = (): string => process.env.HERDWISE_BRANCH_PREFIX ?? "board/";
 
-/**
- * `~/.local/state/herdwise`; or, while an install has not been through its migration yet (ADR 0076),
- * the `collie-board` dir that still holds its cards — a bridge started early must not open an empty board.
- */
-export function defaultStateDir(home: string, exists: (p: string) => boolean): string {
-  const dir = join(home, ".local", "state", "herdwise");
-  const old = join(home, ".local", "state", "collie-board");
-  return !exists(dir) && exists(old) ? old : dir;
-}
-
 export function loadConfig(): Config {
   const stateDir =
     process.env.HERDR_PLUGIN_STATE_DIR ??
     process.env.HERDWISE_STATE_DIR ??
-    defaultStateDir(homedir(), existsSync);
+    stateDirIn(join(homedir(), ".local", "state"), existsSync);
 
   const submitKeys = envList("HERDWISE_SUBMIT_KEYS");
 
