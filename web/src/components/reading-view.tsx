@@ -47,7 +47,7 @@ import type {
 // of the archive.
 //
 // The heartbeat used to be the pane's `revision`, which is WRONG on the herdr this targets: 0.7.x
-// returns `revision: 0` for every pane, always (HERDR_API.md — it's a stub). A revision-driven view
+// returns `revision: 0` for every pane, always (docs/reference/HERDR_API.md — it's a stub). A revision-driven view
 // fetches once at mount and then silently stops, which reads as "the agent went quiet".
 //
 // Reading mode is one COMPLETED TURN behind the mirror by construction: Claude Code appends a turn to

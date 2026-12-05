@@ -26,7 +26,7 @@ when the language changes. English is the source and the fallback.
 sheets, the orchestrator panel — goes through the catalog. **Herd, Spaces, Settings, the panes and any
 upstream file stay hard-coded English and never import `i18n`**: translating Altan's screens would put a
 change in hundreds of upstream lines, and every update of his would conflict with it
-([`UPSTREAM.md`](../UPSTREAM.md)). The one upstream touch is one line in `settings.tsx` mounting the
+([`UPSTREAM.md`](../docs/archive/upstream/UPSTREAM.md)). The one upstream touch is one line in `settings.tsx` mounting the
 language control, like the gate control before it.
 
 **One file per area, so no two editors share one**: `common`, `board`, `card`, `project`, `prs`,

@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit des notifications, règle reprise par l'ADR 0011
 
-Partie de [`NOTIFY_AUDIT.md`](../../NOTIFY_AUDIT.md), qui en est le sommaire.
+Partie de [`NOTIFY_AUDIT.md`](../dev/NOTIFY_AUDIT.md), qui en est le sommaire.
 
 > **Livré (0.129.0, `aeec4a1`)** : `bridge/board-notify.ts`, exactement la forme décrite ci-dessous —
 > `db.eventsAfter(cursor)` (`WHERE id > ? ORDER BY id`) sur un curseur en mémoire initialisé à

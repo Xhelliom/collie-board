@@ -3,7 +3,7 @@
 // Until now a notification could only ever be about a PANE: an agent went blocked, an agent
 // finished. Everything the board itself does — the copilot rendering a review, a cleanup being
 // refused, a copilot request quietly failing — happened with nobody watching, and left a trace only
-// in a card's journal, which you have to already be on the card to read (NOTIFY_AUDIT.md §6).
+// in a card's journal, which you have to already be on the card to read (docs/dev/NOTIFY_AUDIT.md §6).
 //
 // The trigger is not a new loop and not a diff of snapshots: it is the JOURNAL. `event` (db.ts) is
 // append-only with an autoincrement primary key, every one of these facts is already written to it

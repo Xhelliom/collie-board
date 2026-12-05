@@ -13,7 +13,7 @@ import {
 
 // Polls Herdr on an interval, builds the snapshot (agents + shell panes + spaces/tabs), and emits
 // transition events. Polling (vs the per-pane event subscription) keeps this resync-free: a failed
-// poll just retries next tick, and reconnection needs no special handling. See HERDR_API.md.
+// poll just retries next tick, and reconnection needs no special handling. See docs/reference/HERDR_API.md.
 
 // How many recent lines to read per claude pane when sniffing its `/rename` session name. Claude's
 // input box (and the named rule above it) sits at the very tail, so a small window is plenty and

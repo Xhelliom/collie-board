@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — contrat du socket herdr 0.9 vérifié en direct
 
-Partie de [`HERDR_API.md`](../../../HERDR_API.md), qui en est le sommaire.
+Partie de [`HERDR_API.md`](../HERDR_API.md), qui en est le sommaire.
 
 The server **validates** every key and rejects unknown names with
 `{error:{code:"invalid_key", message:"unsupported key <X>"}}` (pane lookup happens first, so probe

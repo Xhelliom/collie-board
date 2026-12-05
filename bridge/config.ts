@@ -132,7 +132,7 @@ export interface Config {
    * Claude home; it is never derived from a request.
    */
   transcriptRoot: string;
-  /** Key sequence sent to submit a reply after the text (agent-dependent; see HERDR_API.md). */
+  /** Key sequence sent to submit a reply after the text (agent-dependent; see docs/reference/HERDR_API.md). */
   submitKeys: string[];
   /**
    * Tailscale identity gate. If set, any request carrying a `Tailscale-User-Login` header

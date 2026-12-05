@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — contrat du socket herdr 0.9 vérifié en direct
 
-Partie de [`HERDR_API.md`](../../../HERDR_API.md), qui en est le sommaire.
+Partie de [`HERDR_API.md`](../HERDR_API.md), qui en est le sommaire.
 
 `session.snapshot` `{}` → `{"type":"session_snapshot","snapshot":{...}}`. One-shot like every RPC —
 no special connection handling, no streaming. The `snapshot` bundles everything a client needs to

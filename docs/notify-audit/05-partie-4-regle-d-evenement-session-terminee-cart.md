@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit des notifications, règle reprise par l'ADR 0011
 
-Partie de [`NOTIFY_AUDIT.md`](../../NOTIFY_AUDIT.md), qui en est le sommaire.
+Partie de [`NOTIFY_AUDIT.md`](../dev/NOTIFY_AUDIT.md), qui en est le sommaire.
 
 ## 4.1 La règle proposée
 
@@ -62,7 +62,7 @@ review du copilot rendue, dépendance débloquée — n'ont toujours aucun canal
 naturelle une fois cette règle en place, mais c'est un autre chantier (carte N6), et il demandera de
 décider si le board a le droit d'émettre des notifications de son propre chef.
 
-> **Tranché le 2026-08-26 en [§6](../../NOTIFY_AUDIT.md#partie-6--le-board-comme-source-dévénements-notifiables-carte-n6)** :
+> **Tranché le 2026-08-26 en [§6](../dev/NOTIFY_AUDIT.md#partie-6--le-board-comme-source-dévénements-notifiables-carte-n6)** :
 > le board a ce droit, sous trois tests et une condition de rétraction, sans second canal. Le cas
 > laissé ouvert dans le tableau ci-dessus — une carte qui entre en `review` sans transition de pane —
 > y est recensé sous **B12**.

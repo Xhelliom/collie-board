@@ -1016,7 +1016,7 @@ async function resolvePanePage(
       //
       // "ansi", NOT "text", and that is not a style choice: measured against herdr 0.7.5 on an
       // IDLE pane, `format:"text"` took 6541 ms where `format:"ansi"` took 1 ms — same pane, same
-      // source, same line count (HERDR_API.md). The plain-text conversion appears to degrade
+      // source, same line count (docs/reference/HERDR_API.md). The plain-text conversion appears to degrade
       // badly once a pane stops producing output. At 6.5 s every history poll blew the client's
       // 5 s budget, so reading mode sat at "reconnecting" on any agent that had finished. The
       // escape codes cost nothing here: mirrorFragments strips them before matching anyway.
@@ -1275,7 +1275,7 @@ async function renameTab(
 }
 
 // Close a tab, killing every pane inside it (live-verified 2026-07-19: the tab's panes disappear with
-// it — see HERDR_API.md). Structural op — no more powerful than closing those panes one-by-one, which
+// it — see docs/reference/HERDR_API.md). Structural op — no more powerful than closing those panes one-by-one, which
 // the bridge already allows via pane.close — so it stays within the existing remote-shell threat
 // model. No body: the tab id is in the path.
 async function closeTab(

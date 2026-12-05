@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — contrat du socket herdr 0.9 vérifié en direct
 
-Partie de [`HERDR_API.md`](../../../HERDR_API.md), qui en est le sommaire.
+Partie de [`HERDR_API.md`](../HERDR_API.md), qui en est le sommaire.
 
 Two sibling structural ops reorder objects. Both live-verified 2026-07-20 on the sandbox session.
 

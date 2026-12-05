@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit des notifications, règle reprise par l'ADR 0011
 
-Partie de [`NOTIFY_AUDIT.md`](../../NOTIFY_AUDIT.md), qui en est le sommaire.
+Partie de [`NOTIFY_AUDIT.md`](../dev/NOTIFY_AUDIT.md), qui en est le sommaire.
 
 Colonnes : ce qui se passe · où c'est déjà écrit · ce que ça ouvre comme action · comment ça se
 rétracte · ce que ça coûte en plus du socle (§6.4) · verdict.

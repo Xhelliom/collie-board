@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit des notifications, règle reprise par l'ADR 0011
 
-Partie de [`NOTIFY_AUDIT.md`](../../NOTIFY_AUDIT.md), qui en est le sommaire.
+Partie de [`NOTIFY_AUDIT.md`](../dev/NOTIFY_AUDIT.md), qui en est le sommaire.
 
 Le tailer est trivial ; le prix est ailleurs, et il faut le dire honnêtement. **Le pipeline de
 notification est indexé par `paneId` de bout en bout.**
@@ -55,7 +55,7 @@ propre préférence, comme §6.3 le dit déjà. Le test est celui-là et pas la 
 Deux remarques de posture :
 
 - `notifications.ts` est un **fichier upstream**. N10 y a déjà dépensé une modification profonde,
-  assumée et inscrite dans [`UPSTREAM.md`](../../UPSTREAM.md). Élargir la clé et le type d'alerte est une
+  assumée et inscrite dans [`UPSTREAM.md`](../archive/upstream/UPSTREAM.md). Élargir la clé et le type d'alerte est une
   dépense du même ordre — à décider consciemment, avec le ledger [`UPSTREAM_PRS.md`](../archive/upstream/UPSTREAM_PRS.md)
   en regard : « un coordinateur de notifications qui ne présume pas que ses alertes sont des panes »
   est une brique **générique**, donc elle y a sa place.

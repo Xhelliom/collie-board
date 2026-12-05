@@ -1,4 +1,4 @@
-// A long reply typed into Claude Code goes as ONE bracketed paste (HERDR_API.md, "send_text").
+// A long reply typed into Claude Code goes as ONE bracketed paste (docs/reference/HERDR_API.md, "send_text").
 //
 // `pane.send_text` writes raw bytes. On a macOS host the PTY hands them to Claude in ~1 KB reads,
 // Claude makes each read over 800 characters its own paste token, and a short last read wipes the

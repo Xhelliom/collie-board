@@ -17,7 +17,7 @@ import type { AgentStatus, AgentView } from "@/lib/types";
 // that were already blocked — matching the server's transition semantics.
 //
 // WHAT A TOAST CARRIES: whatever `notifyContent` (lib/notify-content.ts) composes, because the toast,
-// the bell and the push are ONE sentence written once (NOTIFY_AUDIT.md §1.3, card N9) — the subject is
+// the bell and the push are ONE sentence written once (docs/dev/NOTIFY_AUDIT.md §1.3, card N9) — the subject is
 // the work (the card it backs, else its repo), never the agent, which is the word "claude" on every
 // pane and so discriminates nothing.
 //   • detail — the composition's body: the herd session when it isn't the primary one, the repo when

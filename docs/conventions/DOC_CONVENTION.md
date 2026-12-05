@@ -150,7 +150,7 @@ Un dépôt prend **un** module. Ses fichiers vivent sous `docs/` et sont tous jo
 | `docs/reference/` | Référence d'API ou de CLI : chaque route / commande / option, vérifiée |
 | `ARCHITECTURE.md` | Comment c'est construit, les pièges vérifiés |
 
-Collie Board garde ses `.adr/`, `HERDR_API.md` et `ARCHITECTURE.md` à la racine : c'est une
+Collie Board garde ses `.adr/` et `ARCHITECTURE.md` à la racine : c'est une
 **correspondance** (voir §3.2), pas un écart à corriger d'office.
 
 ### 2.4 Infra / ops

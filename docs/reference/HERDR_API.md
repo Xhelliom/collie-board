@@ -4,7 +4,7 @@ Probed live against a running Herdr server, most recently re-probed 2026-09-08 a
 against the bundled machine-readable schema — `herdr api schema [--json | --output PATH]`
 (`schema_version 1`, covering requests, responses, errors, and events) is now the fastest way to
 re-derive this contract without probing. These are the facts the bridge is built on; they confirm
-the socket assumptions behind the design in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+the socket assumptions behind the design in [`ARCHITECTURE.md`](../../ARCHITECTURE.md).
 
 **0.7.5 (protocol 17) → 0.8.0 (protocol 19) is purely additive**, diffed by dumping both binaries'
 schemas: `workspace.move_block` and the `workspace.reordered` event were added, `IntegrationTarget`
@@ -50,36 +50,36 @@ move:
 
 ## Transport
 
-→ [`docs/reference/herdr-api/01-transport.md`](docs/reference/herdr-api/01-transport.md)
+→ [`docs/reference/herdr-api/01-transport.md`](herdr-api/01-transport.md)
 
 ## Methods the bridge uses (verified params)
 
-→ [`docs/reference/herdr-api/02-methods-the-bridge-uses-verified-params.md`](docs/reference/herdr-api/02-methods-the-bridge-uses-verified-params.md)
+→ [`docs/reference/herdr-api/02-methods-the-bridge-uses-verified-params.md`](herdr-api/02-methods-the-bridge-uses-verified-params.md)
 
 ## `session.snapshot` — one RPC, the whole herd (new in 0.7.2)
 
-→ [`docs/reference/herdr-api/03-session-snapshot-one-rpc-the-whole-herd-new-in-0.md`](docs/reference/herdr-api/03-session-snapshot-one-rpc-the-whole-herd-new-in-0.md)
+→ [`docs/reference/herdr-api/03-session-snapshot-one-rpc-the-whole-herd-new-in-0.md`](herdr-api/03-session-snapshot-one-rpc-the-whole-herd-new-in-0.md)
 
 ## `pane.send_keys` key grammar (verified)
 
-→ [`docs/reference/herdr-api/04-pane-send-keys-key-grammar-verified.md`](docs/reference/herdr-api/04-pane-send-keys-key-grammar-verified.md)
+→ [`docs/reference/herdr-api/04-pane-send-keys-key-grammar-verified.md`](herdr-api/04-pane-send-keys-key-grammar-verified.md)
 
 ## Rename methods — set an object's label (verified)
 
-→ [`docs/reference/herdr-api/05-rename-methods-set-an-object-s-label-verified.md`](docs/reference/herdr-api/05-rename-methods-set-an-object-s-label-verified.md)
+→ [`docs/reference/herdr-api/05-rename-methods-set-an-object-s-label-verified.md`](herdr-api/05-rename-methods-set-an-object-s-label-verified.md)
 
 ## Close methods — kill a pane or a whole tab (verified)
 
-→ [`docs/reference/herdr-api/06-close-methods-kill-a-pane-or-a-whole-tab-verifie.md`](docs/reference/herdr-api/06-close-methods-kill-a-pane-or-a-whole-tab-verifie.md)
+→ [`docs/reference/herdr-api/06-close-methods-kill-a-pane-or-a-whole-tab-verifie.md`](herdr-api/06-close-methods-kill-a-pane-or-a-whole-tab-verifie.md)
 
 ## Move methods — reorder tabs and workspaces (verified)
 
-→ [`docs/reference/herdr-api/07-move-methods-reorder-tabs-and-workspaces-verifie.md`](docs/reference/herdr-api/07-move-methods-reorder-tabs-and-workspaces-verifie.md)
+→ [`docs/reference/herdr-api/07-move-methods-reorder-tabs-and-workspaces-verifie.md`](herdr-api/07-move-methods-reorder-tabs-and-workspaces-verifie.md)
 
 ## Object shapes (observed)
 
-→ [`docs/reference/herdr-api/08-object-shapes-observed.md`](docs/reference/herdr-api/08-object-shapes-observed.md)
+→ [`docs/reference/herdr-api/08-object-shapes-observed.md`](herdr-api/08-object-shapes-observed.md)
 
 ## Event stream (now wired: event-poked polling)
 
-→ [`docs/reference/herdr-api/09-event-stream-now-wired-event-poked-polling.md`](docs/reference/herdr-api/09-event-stream-now-wired-event-poked-polling.md)
+→ [`docs/reference/herdr-api/09-event-stream-now-wired-event-poked-polling.md`](herdr-api/09-event-stream-now-wired-event-poked-polling.md)

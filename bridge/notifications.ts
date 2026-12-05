@@ -109,7 +109,7 @@ export interface Alert {
    * The card title is the SUBJECT of every surface's sentence (notify-content.ts). The pane's own
    * names — its herdr label and Claude's `/rename` — are deliberately NOT carried: since N9 no
    * notification names the pane, and a field nothing reads is one the next audit pays to rediscover
-   * (NOTIFY_AUDIT.md §2.6). They still name the pane in-app, off the snapshot (`paneDisplayName`).
+   * (docs/dev/NOTIFY_AUDIT.md §2.6). They still name the pane in-app, off the snapshot (`paneDisplayName`).
    */
   cardTitle?: string;
   /** The card this pane backs, and the agent's own session id — carried through for notify-subtitle.ts,
@@ -137,7 +137,7 @@ export type FiredAlert = Alert;
 export class NotificationCoordinator<H = unknown> {
   // THE KEY IS OPAQUE. It is a pane id for a pane alert because that is the id a transition has;
   // the board keys its own facts `card:<id>` (board-notify.ts). Nothing below reads it as anything
-  // but a string — the deep-link comes from the ALERT, not from the key (NOTIFY_AUDIT.md §6.4).
+  // but a string — the deep-link comes from the ALERT, not from the key (docs/dev/NOTIFY_AUDIT.md §6.4).
   /** key → debouncing alert (timer + its kind) that hasn't entered the summary yet. */
   private readonly pending = new Map<string, { handle: H; status: NotifiableStatus }>();
   /** key → alert that has fired and is reflected in the current summary (insertion-ordered). */
@@ -168,7 +168,7 @@ export class NotificationCoordinator<H = unknown> {
     //   • `subtitle` — what actually happened, if it can be had cheaply (notify-subtitle.ts's free
     //     tiers). THE FIRST PUSH IS THE ONLY ONE THAT BUZZES — the collapse topic means a sleeping
     //     phone receives only the last message on the slot, so a body that lands in a later silent
-    //     update never reaches it (NOTIFY_AUDIT.md §N10).
+    //     update never reaches it (docs/dev/NOTIFY_AUDIT.md §N10).
     //   • `cardStatus` — the card's status now that the board has reconciled it, which is the whole
     //     reason this is read here rather than at the transition (§4.2).
     // The producer owns the deadline; a hook that hangs must cost the body, never the alert.
@@ -317,7 +317,7 @@ export class NotificationCoordinator<H = unknown> {
    * ponytail: ONE MESSAGE PER ALERT, even when a whole batch expires together. Timers that come due
    * in the same tick still run as separate callbacks with the microtask queue drained between them,
    * so each `fire()` renders before the next one is even invoked: a restarted herdr, which orphans
-   * every card in a single `reconcile()` (NOTIFY_AUDIT.md §6.3), sends a growing digest per card —
+   * every card in a single `reconcile()` (docs/dev/NOTIFY_AUDIT.md §6.3), sends a growing digest per card —
    * one notification on the device, since they share the slot, but N messages and N `renotify`s to
    * get there. Upstream has always done this for a herd that finishes together; the board only makes
    * it easier to hit. Collapsing it needs the render deferred past the whole timer batch (one

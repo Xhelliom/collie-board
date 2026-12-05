@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit des notifications, règle reprise par l'ADR 0011
 
-Partie de [`NOTIFY_AUDIT.md`](../../NOTIFY_AUDIT.md), qui en est le sommaire.
+Partie de [`NOTIFY_AUDIT.md`](../dev/NOTIFY_AUDIT.md), qui en est le sommaire.
 
 **B9 est le seul événement réellement extérieur de tout le board**, et le seul dont le déclencheur
 n'existe pas : l'état d'une PR ne se lit qu'en appelant `gh`, `prStatusFor` ne le fait qu'à l'ouverture

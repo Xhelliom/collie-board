@@ -17,7 +17,7 @@ Clone it and `herdr plugin link` it ([Install](04-install.md) above), then edit 
   That decision is why the manifest uses `[[actions]]` and `[[build]]` and nothing else.
 - **New behaviour goes in a new file** with an `engine.onUpdate` hook, never spread across
   `server.ts`/`index.ts` — those two are the files every card in flight fights over. Nothing is
-  synchronised with upstream any more ([`UPSTREAM.md`](../../UPSTREAM.md)).
+  synchronised with upstream any more ([`UPSTREAM.md`](../archive/upstream/UPSTREAM.md)).
 
 Herdr's plugin system itself is upstream's to document:
 [authoring](https://herdr.dev/docs/plugins/) ·

@@ -1,6 +1,6 @@
 // Pure decoders for Herdr's newline-delimited JSON wire protocol. Kept separate from the socket
 // adapter (mux/herdr09.ts) so the parsing/discrimination is importable and unit-testable without
-// touching Bun.connect. Protocol facts are documented in HERDR_API.md.
+// touching Bun.connect. Protocol facts are documented in docs/reference/HERDR_API.md.
 
 /**
  * Decode one reply line into its `result` payload, or throw a descriptive Error. Herdr replies are

@@ -4951,7 +4951,7 @@ See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 ## [0.46.1] - 2026-07-29
 
 ### Fixed
-- **Clean up / Discard answered `herdr worktree.remove: invalid_request`.** The socket field is `workspace_id`; the CLI flag is `--workspace`, and the flag name is what got copied. Live-probed against 0.7.5 and written down in [`HERDR_API.md`](./HERDR_API.md) — the CLI and the socket disagreeing is exactly the kind of trap that file exists for.
+- **Clean up / Discard answered `herdr worktree.remove: invalid_request`.** The socket field is `workspace_id`; the CLI flag is `--workspace`, and the flag name is what got copied. Live-probed against 0.7.5 and written down in [`HERDR_API.md`](docs/reference/HERDR_API.md) — the CLI and the socket disagreeing is exactly the kind of trap that file exists for.
 
 ## [0.46.0] - 2026-07-29
 
