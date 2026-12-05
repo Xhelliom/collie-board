@@ -96,7 +96,8 @@ construit » ici.
 
 - Une branche n'écrit jamais `CHANGELOG.md` ni la version : elle ajoute `changes/<slug-de-branche>.md`
   (première ligne `bump: patch|minor|major`, puis `### Added` / `### Changed` / `### Fixed`, une
-  ligne par changement). Un script sur `main` les replie en une entrée.
+  ligne par changement). Un script sur `main` les replie en une entrée ; une fusion ne publie pas forcément (Collie
+  Board : une version par jour).
 - Modèle : `changes/README.md` et l'ADR 0016 de Collie Board.
 - Un projet sans version publiée peut s'en passer ; il garde alors son historique dans `git log`,
   pas dans un fichier tenu à la main.
