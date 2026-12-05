@@ -206,7 +206,7 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
 
 ### Lot — Prêt · un historique lisible (launched)
 
-- **Un historique lisible : commits réorganisés et fusion qui les garde** — review
+- **Un historique lisible : commits réorganisés et fusion qui les garde** — done
 
   Demande de l'opérateur du 05/12 : que l'historique de main se lise comme celui d'un vrai logiciel. Aujourd'hui le board fusionne en squash (AUTO_MERGE_STRATEGY dans bridge/git.ts) : une PR de lot de cinq cartes devient un seul commit et le détail est perdu.
   1. Avant d'ouvrir la PR d'un lot de plusieurs cartes, le lead réorganise les commits de la branche : un commit par étape logique (en général un par carte), message conventionnel écrit pour un humain (titre clair + corps : le pourquoi et le quoi en quelques lignes), chaque fragment changes/ dans le commit de sa fonctionnalité. Réécriture uniquement sur la branche, avant l'ouverture de la PR, puis push --force-with-lease. Trouver où le lead reçoit ses consignes de fin de lot (bridge/run.ts et ce qu'il appelle) et l'ajouter là.
@@ -214,11 +214,11 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   3. Si le dépôt n'autorise pas la fusion en rebase (détection déjà dans bridge/git.ts), rester en squash et le signaler au lead, sans erreur : c'est un réglage du dépôt que seul l'opérateur change.
   4. ADR qui pose ce choix. Tests purs pour le choix du mode de fusion. Fragment changes/ bump minor.
 
-  - [ ] un lot à plusieurs cartes est fusionné en rebase avec un commit lisible par étape
-  - [ ] une carte seule est fusionnée en squash avec un message humain
-  - [ ] sans fusion rebase autorisée : squash et un message, pas d échec
-  - [ ] ADR écrit, tests du choix du mode de fusion
-  - [ ] bun run test passe
+  - [x] un lot à plusieurs cartes est fusionné en rebase avec un commit lisible par étape
+  - [x] une carte seule est fusionnée en squash avec un message humain
+  - [x] sans fusion rebase autorisée : squash et un message, pas d échec
+  - [x] ADR écrit, tests du choix du mode de fusion
+  - [x] bun run test passe
 
 ### Lot — Prêt · identité et vidéo (planned)
 
