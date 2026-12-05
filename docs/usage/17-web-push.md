@@ -1,8 +1,8 @@
 # Web Push (optional)
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 Off unless you opt in:
 

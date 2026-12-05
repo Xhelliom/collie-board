@@ -10,9 +10,11 @@ commit each fragment came in with, deletes the fragments and tags the release.
 bump: minor
 
 ### Added
-- Écran « Open PRs » : vérifie à la demande si chaque PR ouverte merge encore
+- “Open PRs” screen: checks on demand whether each open PR still merges
 ```
 
+- Write fragments in **English** — they become the release notes
+  ([ADR 0073](../.adr/0073-everything-meant-for-the-public-is-written-in-english.md)).
 - First line: `bump: patch|minor|major` — the SemVer rules in `CLAUDE.md` still decide which.
 - Then `### Added` / `### Changed` / `### Fixed` (Keep a Changelog), one `- ` line per change,
   super crisp. The commit hash is added for you; don't write one.

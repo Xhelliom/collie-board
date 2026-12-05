@@ -1,34 +1,34 @@
-# Guide d'utilisation de Collie Board
+# Collie Board user guide
 
-**Statut :** ✅ décidé — rédigé le 2026-12-02 d'après les libellés français de l'app (`web/src/i18n/messages/`).
+**Status:** ✅ decided — written 2026-12-02 from the app's labels (`web/src/i18n/messages/`).
 
-Une page courte par tâche : **où appuyer**, **ce qu'on doit voir**, **pièges fréquents**. Les noms
-d'écrans et de boutons sont ceux de l'app en français. L'installation et l'exploitation sont ailleurs
+One short page per task: **where to tap**, **what you should see**, **common traps**. Screen and
+button names are those of the app in English. Installing and running it are covered elsewhere
 ([`../04-install.md`](../04-install.md), [`../09-manage-update.md`](../09-manage-update.md)).
 
-> Un agent à qui l'on demande « comment je fais X dans Collie Board ? » lit la page du tableau
-> ci-dessous **avant** de répondre ([skill](../../../skills/collie-board/SKILL.md), section « Aider un utilisateur »).
+> An agent asked “how do I do X in Collie Board?” reads the page from the table below **before**
+> answering ([skill](../../../skills/collie-board/SKILL.md), section “Helping a user”).
 
-| Je veux… | Page |
+| I want to… | Page |
 |---|---|
-| Ajouter un projet, démarrer l'orchestrateur | [01-premiers-pas.md](./01-premiers-pas.md) |
-| Créer une carte | [02-creer-une-carte.md](./02-creer-une-carte.md) |
-| Démarrer une carte et suivre son avancement | [03-demarrer-et-suivre.md](./03-demarrer-et-suivre.md) |
-| Répondre à un agent qui m'attend | [04-repondre-a-un-agent.md](./04-repondre-a-un-agent.md) |
-| Prendre la main sur une carte | [05-prendre-la-main.md](./05-prendre-la-main.md) |
-| Phases, lots, feuille de route, objectif | [06-phases-lots-roadmap.md](./06-phases-lots-roadmap.md) |
-| Tester une livraison (recette), signaler un KO | [07-recette.md](./07-recette.md) |
-| Discuter, mentionner quelqu'un ou un agent | [08-discussion-mentions.md](./08-discussion-mentions.md) |
-| Régler les notifications | [09-notifications.md](./09-notifications.md) |
-| Dicter, faire lire une réponse à voix haute | [10-dictee-lecture.md](./10-dictee-lecture.md) |
-| Savoir ce que contient chaque onglet de Réglages | [11-reglages.md](./11-reglages.md) |
-| Piloter plusieurs machines, travailler à plusieurs | [12-machines-et-personnes.md](./12-machines-et-personnes.md) |
+| Add a project, start the orchestrator | [01-getting-started.md](./01-getting-started.md) |
+| Create a card | [02-create-a-card.md](./02-create-a-card.md) |
+| Start a card and follow its progress | [03-start-and-follow.md](./03-start-and-follow.md) |
+| Answer an agent that is waiting for me | [04-answer-an-agent.md](./04-answer-an-agent.md) |
+| Take a card in hand | [05-take-a-card-in-hand.md](./05-take-a-card-in-hand.md) |
+| Phases, lots, roadmap, objective | [06-phases-lots-roadmap.md](./06-phases-lots-roadmap.md) |
+| Test a delivery by hand, report a failure | [07-manual-testing.md](./07-manual-testing.md) |
+| Discuss, mention someone or an agent | [08-discussion-mentions.md](./08-discussion-mentions.md) |
+| Set up notifications | [09-notifications.md](./09-notifications.md) |
+| Dictate, have a reply read aloud | [10-dictation-read-aloud.md](./10-dictation-read-aloud.md) |
+| Know what each Settings tab holds | [11-settings.md](./11-settings.md) |
+| Drive several machines, work with others | [12-machines-and-people.md](./12-machines-and-people.md) |
 
-**Repères de l'interface.** Barre de navigation : **Accueil** · **Projets** · **Agents** (+ **Réglages**).
-Dans un projet, onglets : **Cartes** · **Projet** · **Discussion** · **PR ouvertes** · **Roadmap** ·
-**Recette** · **Documents** · **Réglages** (certains sous **Plus**). Colonnes du plateau : **À faire** ·
-**En cours** · **À relire** · **Fini**.
+**Finding your way.** Navigation bar: **Home** · **Projects** · **Agents** (+ **Settings**).
+Inside a project, tabs: **Cards** · **Project** · **Discussion** · **Open PRs** · **Roadmap** ·
+**Testing** · **Documents** · **Settings** (some under **More**). Board columns: **To do** ·
+**In progress** · **To review** · **Done**.
 
-**Gestes réservés à l'opérateur.** Télécharger un modèle de dictée, enregistrer une clé OpenAI, valider
-une phase ou un objectif, lancer un lot, appairer une machine : ce sont des gestes de la personne, pas
-d'un agent (l'API répond `403` à un pane). L'agent explique où appuyer ; il ne le fait pas à sa place.
+**Gestures reserved to the operator.** Downloading a dictation model, saving an OpenAI key, validating
+a phase or an objective, launching a lot, pairing a machine: these are the person's gestures, not an
+agent's (the API answers `403` to a pane). The agent explains where to tap; it does not do it for them.

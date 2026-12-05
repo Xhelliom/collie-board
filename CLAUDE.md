@@ -23,6 +23,12 @@ Rules elsewhere in this file stay short and normative and link to the ADR for th
 restate an ADR's reasoning here, and don't edit a superseded ADR into agreement with the present —
 mark it superseded and write the next one.
 
+## Language
+
+Everything meant for the public is in **English**: `README.md`, `docs/usage/`, `changes/` fragments,
+`skills/collie-board/SKILL.md`. Internal docs (`docs/dev/`, `docs/plan/`, audits) may stay in French —
+[ADR 0073](./.adr/0073-everything-meant-for-the-public-is-written-in-english.md).
+
 ## Versioning — MANDATORY
 
 This plugin is **SemVer**ed, and the version is **enforced**, so it never silently drifts. It is

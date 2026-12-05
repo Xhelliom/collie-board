@@ -92,3 +92,4 @@ A superseded ADR is never deleted or edited into agreement with the present. Mar
 | [0070](./0070-une-notification-dit-le-projet-le-fait-et-le-geste.md) | Une notification dit le projet, le fait et le geste, dans la langue de l'app | Accepted — amends 0038 |
 | [0071](./0071-la-fin-d-un-lot-est-poussee-par-le-board.md) | La fin d'un lot est poussée par le board, l'orchestrateur ne pousse que ses questions | Accepted — supersedes 0040, amends 0019 and 0069 |
 | [0072](./0072-six-fichiers-du-bridge-lancent-des-processus.md) | Six fichiers du bridge lancent des processus, en argv, et la liste est fermée | Accepted — corrects the list in 0009, 0020 and 0065 |
+| [0073](./0073-everything-meant-for-the-public-is-written-in-english.md) | Everything meant for the public is written in English | Accepted |

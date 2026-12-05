@@ -1,8 +1,8 @@
 # Overview
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 **A phone Kanban for your [Herdr](https://herdr.dev) agent herd, served over Tailscale.** Dictate a
 task into a card. Tap it: the board opens its own git worktree, its own herdr workspace and its own

@@ -1,8 +1,8 @@
 # Configure
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 Out of the box Collie runs **open single-user**: anyone on your tailnet who can reach the URL has
 full control — that's exactly what the two startup WARNINGs are about. Close both in one sitting:

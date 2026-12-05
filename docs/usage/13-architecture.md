@@ -1,8 +1,8 @@
 # Architecture
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 A small Bun process sits between your phone and Herdr — the browser never touches the socket.
 

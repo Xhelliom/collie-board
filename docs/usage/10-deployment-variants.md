@@ -1,8 +1,8 @@
 # Deployment variants
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 The bridge always binds **loopback only**; what changes between deployments is *what sits in front
 of it* and *how a request proves who it is*. Five supported shapes — Tailscale by **person** (A),

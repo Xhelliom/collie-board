@@ -1,8 +1,8 @@
 # Variant E — any other mesh or tunnel (NetBird, ZeroTier, Cloudflare Tunnel)
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 Tailscale is the **default**, not a requirement. Collie's own Tailscale coupling is one header read
 and a convenience in `collie-board-ctl.sh`; the bridge itself is a loopback HTTP server that gates on
