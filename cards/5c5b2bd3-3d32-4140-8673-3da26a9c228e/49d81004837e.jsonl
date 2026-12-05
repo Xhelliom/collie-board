@@ -3,3 +3,4 @@
 {"v":1,"hlc":"1796508471785.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"template_id":"4dd8307e-1607-49de-993e-5cda5698931c"}}
 {"v":1,"hlc":"1796508471785.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Renommer Collie Board en Herdwise, noms internes compris","status":"backlog"},"ts":1796508466492}}
 {"v":1,"hlc":"1796508471787.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"f8872c21-fcfc-44c8-a267-49d3e673b34c"}}
+{"v":1,"hlc":"1796511971989.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
