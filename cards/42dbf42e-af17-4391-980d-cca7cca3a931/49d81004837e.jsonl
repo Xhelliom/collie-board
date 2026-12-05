@@ -11,3 +11,4 @@
 {"v":1,"hlc":"1796494771943.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
 {"v":1,"hlc":"1796494771943.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796494764154}}
 {"v":1,"hlc":"1796494771943.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":4625},"ts":1796494764329}}
+{"v":1,"hlc":"1796495221063.0004.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"deliverable.published","payload":{"cardId":"42dbf42e-af17-4391-980d-cca7cca3a931","name":"revue-publication-2026-12.md","size":33530,"by":"agent","pane":"t1x2"},"ts":1796495218112}}
