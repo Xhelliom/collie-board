@@ -57,7 +57,7 @@ A superseded ADR is never deleted or edited into agreement with the present. Mar
 | [0013](./0013-the-bridge-does-not-know-its-consumers.md) | The bridge does not know its consumers | Amended by [0046](./0046-multi-machine-un-collie-central-et-des-noeuds.md) |
 | [0014](./0014-a-conflicting-pr-does-not-file-the-card.md) | A PR that conflicts does not file its card; a filed card reopens on demand | Accepted |
 | [0015](./0015-a-card-forks-from-the-more-complete-base.md) | A card forks from the more complete of the local base and origin's | Partially superseded by [0034](./0034-a-card-after-a-merged-predecessor-forks-from-the-base.md) |
-| [0016](./0016-the-version-is-cut-on-main-by-ci.md) | The version is cut on main by CI; a branch only drops a fragment | Accepted |
+| [0016](./0016-the-version-is-cut-on-main-by-ci.md) | The version is cut on main by CI; a branch only drops a fragment | Partially superseded by [0074](./0074-une-version-par-jour-et-non-par-fusion.md) |
 | [0017](./0017-a-run-is-consent-given-once-over-a-chosen-set-of-cards.md) | A run is consent given once, over a chosen set of cards | Accepted |
 | [0018](./0018-no-parasite-cards-from-a-review.md) | A review files no parasite cards | Accepted |
 | [0019](./0019-an-agents-note-retracts-with-its-pane-or-in-ten-minutes.md) | An agent's note retracts with its pane, or in ten minutes | Amended by [0069](./0069-une-alerte-doit-demander-un-geste.md), [0071](./0071-la-fin-d-un-lot-est-poussee-par-le-board.md) |
@@ -93,4 +93,5 @@ A superseded ADR is never deleted or edited into agreement with the present. Mar
 | [0071](./0071-la-fin-d-un-lot-est-poussee-par-le-board.md) | La fin d'un lot est poussée par le board, l'orchestrateur ne pousse que ses questions | Accepted — supersedes 0040, amends 0019 and 0069 |
 | [0072](./0072-six-fichiers-du-bridge-lancent-des-processus.md) | Six fichiers du bridge lancent des processus, en argv, et la liste est fermée | Accepted — corrects the list in 0009, 0020 and 0065 |
 | [0073](./0073-everything-meant-for-the-public-is-written-in-english.md) | Everything meant for the public is written in English | Accepted |
-| [0074](./0074-un-commit-lisible-par-carte-pose-par-le-board-et-fusion-en-rebase.md) | Un commit lisible par carte, posé par le board dans `foldIntoLot` ; la PR d'un lot de plusieurs cartes fusionnée en rebase | Accepted — amends 0041 |
+| [0074](./0074-une-version-par-jour-et-non-par-fusion.md) | Une version par jour, et non par fusion | Accepted — partially supersedes 0016 |
+| [0075](./0075-un-commit-lisible-par-carte-pose-par-le-board-et-fusion-en-rebase.md) | Un commit lisible par carte, posé par le board dans `foldIntoLot` ; la PR d'un lot de plusieurs cartes fusionnée en rebase | Accepted — amends 0041 |

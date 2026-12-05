@@ -6,7 +6,7 @@ import { humanMessage, mergePlanFor, REBASE_OFF_NOTE } from "./merge-plan.ts";
 const a = { title: "Historique lisible", spec: "Pourquoi : le détail se perd.\n\n1. Quoi : un commit par carte.\n- Ensuite.\n- Pas celle-ci.", category: "feature" as const };
 const b = { title: "fix(lot): base de fusion", spec: null, category: "bug" as const };
 
-describe("humanMessage (ADR 0074)", () => {
+describe("humanMessage (ADR 0075)", () => {
   it("a conventional title from the category, and 3 lines of the spec without list marks", () => {
     expect(humanMessage(a)).toEqual({ subject: "feat: Historique lisible", body: "Pourquoi : le détail se perd.\nQuoi : un commit par carte.\nEnsuite." });
   });
@@ -16,7 +16,7 @@ describe("humanMessage (ADR 0074)", () => {
   });
 });
 
-describe("mergePlanFor — the merge mode (ADR 0074)", () => {
+describe("mergePlanFor — the merge mode (ADR 0075)", () => {
   it("a lot of several cards merges in rebase when the repo allows it", () => {
     expect(mergePlanFor([a, b], ["squash", "rebase"])).toEqual({ mode: "rebase" });
   });

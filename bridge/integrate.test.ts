@@ -732,7 +732,7 @@ describe("a landed card keeps the diff its review reads", () => {
     const store = new BoardDb(":memory:");
     const card = store.createCard({ title: "x", repoPath: repo, baseRef: "board/lot-x" });
     store.patchCard(card.id, { branch: "board/x" });
-    // ADR 0074: one commit per card, the branch is no ancestor of the lot — the journal says it landed, as run.ts writes it.
+    // ADR 0075: one commit per card, the branch is no ancestor of the lot — the journal says it landed, as run.ts writes it.
     store.recordEvent(card.id, "card.lot_merged", {});
     expect((await cleanupCard(store, {} as Mux, store.getCard(card.id)!)).ok).toBe(true);
     expect(await worktreePathFor(repo, "board/x")).toBeNull();
