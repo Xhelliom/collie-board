@@ -4,3 +4,7 @@
 {"v":1,"hlc":"1796507479445.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"CI : construire l'app, mesurer la couverture, auditer les dépendances","status":"backlog"},"ts":1796507469418}}
 {"v":1,"hlc":"1796507503404.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"0663f088-40f9-4198-8e0f-46a17b40f653"}}
 {"v":1,"hlc":"1796507505594.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796507510133.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/ci-construire-l-app-mesurer-la-couverture-audite"}}
+{"v":1,"hlc":"1796507510134.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796507510134.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796507508724}}
+{"v":1,"hlc":"1796507510134.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.template","payload":{"templateId":"0971bbc3-7bd3-4786-9c53-ba347970f9d4","name":"Implementer","key":"implementer","kind":"claude","args":["--model","sonnet"],"model":"sonnet"},"ts":1796507508925}}
