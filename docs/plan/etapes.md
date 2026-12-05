@@ -135,7 +135,7 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
 
 ### Lot — Prêt · une CI qui prouve (launched)
 
-- **Une version par jour au lieu d'une par fusion** — review
+- **Une version par jour au lieu d'une par fusion** — done
   - after: Brancher ESLint avec la règle des hooks React
 
   Décision de l'opérateur du 05/12 (revue avant publication, constat I2) : 398 versions en cinq mois se lisent comme du code généré à la chaîne. Désormais une fusion sur main ne publie plus de version : son fragment attend dans changes/. Une fois par jour la release regroupe tous les fragments en attente en UNE version.
@@ -145,11 +145,11 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   4. Mettre à jour la section Versioning du fichier d'instructions des agents à la racine et écrire un ADR qui remplace en partie l'ADR 0016 (marquer 0016 « partly superseded », ne pas réécrire son texte).
   5. La mise à jour de l'app suit main (git pull) : vérifier qu'elle n'attend pas de tag.
 
-  - [ ] release.yml tourne une fois par jour et à la demande, plus à chaque fusion
-  - [ ] un jour sans fragment ne crée ni commit ni tag
-  - [ ] CHANGELOG.md commence à 0.390.0, le reste est dans docs/archive/ avec un lien
-  - [ ] ADR écrit, 0016 marqué partly superseded
-  - [ ] bun run test passe
+  - [x] release.yml tourne une fois par jour et à la demande, plus à chaque fusion
+  - [x] un jour sans fragment ne crée ni commit ni tag
+  - [x] CHANGELOG.md commence à 0.390.0, le reste est dans docs/archive/ avec un lien
+  - [x] ADR écrit, 0016 marqué partly superseded
+  - [x] bun run test passe
 - **Brancher ESLint avec la règle des hooks React** — done
   - after: CI : construire l'app, mesurer la couverture, auditer les dépendances
 
