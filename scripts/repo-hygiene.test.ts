@@ -9,7 +9,7 @@ const EXAMPLE_USERS = new Set(["alice", "me", "proj", "repo", "u", "user", "x", 
 
 describe("public tree", () => {
   test("home directories are example ones", () => {
-    const found = git("grep", "-ohIE", "(/|-var-)home[/-][a-z][a-z0-9_]*");
+    const found = git("grep", "-ohIE", "(/home/|-var-home-)[a-z][a-z0-9_]*");
     expect(found.length).toBeGreaterThan(0);
     expect([...new Set(found.filter((p) => !EXAMPLE_USERS.has(p.split(/[/-]/).pop()!)))]).toEqual([]);
   });

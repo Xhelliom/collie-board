@@ -134,14 +134,14 @@ describe("card comments", () => {
   test("mentions: accents, and a handle resolves to the one member it names", () => {
     expect(mentionsOf("merci @Hélène")).toEqual(["Hélène"]);
     const names = {
-      "helene@home": { name: "Hélène Durand", initials: "HD", email: "s@corp.io" },
+      "lenou@home": { name: "Hélène Durand", initials: "HD", email: "s@corp.io" },
       "s@corp.io": { name: "Hélène Durand", initials: "HD", email: "s@corp.io" },
-      "sam@corp.io": { name: "Sam Weil", initials: "HD", email: "sam@corp.io" },
+      "sam@corp.io": { name: "Hana Diaz", initials: "HD", email: "sam@corp.io" },
     };
     expect(resolveMention("helene", names)).toBe("s@corp.io");
-    expect(resolveMention("steph", names)).toBe("s@corp.io");
+    expect(resolveMention("lenou", names)).toBe("s@corp.io");
     expect(resolveMention("HélèneDurand", names)).toBe("s@corp.io");
-    expect(resolveMention("sw", names)).toBe("sw"); // two people: no guess
+    expect(resolveMention("hd", names)).toBe("hd"); // two people: no guess
     expect(resolveMention("nobody", names)).toBe("nobody");
     // `@agent` is the card's agent, even beside a colleague whose handle is « agent ».
     expect(resolveMention("Agent", { "agent@corp.io": { name: "Agent Smith", initials: "AS", email: "agent@corp.io" } })).toBe("Agent");
