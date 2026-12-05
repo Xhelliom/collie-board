@@ -23,7 +23,8 @@ import { promptAndConfirm, runningCards, startCard } from "./cards.ts";
 import { boardBranchPrefix, type Config } from "./config.ts";
 import { isAutoHandoffPending, type AgentTemplate, type BoardDb, type BoardEvent, type Card, type CardSession, type Run } from "./db.ts";
 import { GATE_TIMEOUT_MS, gateHolder, gatePrompt, gatesWaiting, parseGate, runGate, type GateResult } from "./gate.ts";
-import { baseOf, cardDiffSummary, integrationOf, resolveBase, revOf, worktreePathFor } from "./git.ts";
+import { baseOf, cardDiffSummary, integrationOf, mergeModesOf, resolveBase, revOf, worktreePathFor } from "./git.ts";
+import { runMergePlan } from "./merge-plan.ts";
 import type { Mux } from "./mux/mux.ts";
 import { askEvery, mergeCard, mergeWhenReady, notePrOutcome, prForCard, prStatusFor, resolveConflict, type MergeGate } from "./integrate.ts";
 import { exclusive, integrating } from "./integration-lock.ts";
@@ -938,10 +939,15 @@ export function runHook(
         run = db.getRun(run.id) ?? run;
       }
       if (card.baseRef !== run.lotBranch) db.patchCard(card.id, { baseRef: run.lotBranch }, "folded into the lot");
-      const r = await foldIntoLot(card.repoPath!, run.lotBranch!, card.branch!);
+      const r = await foldIntoLot(card.repoPath!, run.lotBranch!, card.branch!, card);
       return r.ok ? { ok: true } : { ok: false, error: { kind: r.kind, message: r.error } };
     },
-    openPr: (card, gate) => prForCard(db, prView(card), { autoMerge: true, gate }),
+    openPr: async (card, gate) => {
+      const merge = await runMergePlan(db, card, mergeModesOf);
+      // ADR 0075: rebase off on the repo — squashed, said once on the card for the lead and the operator.
+      if (merge.note) db.recordEvent(card.id, "card.merge_mode", { mode: merge.mode, note: merge.note });
+      return prForCard(db, prView(card), { autoMerge: true, gate: { ...gate, merge } });
+    },
     direct: (repoPath) => db.repoIntegration(repoPath) === "direct",
     weekGauge: endGauge,
     lotTokens: (run) => (cost ? lotTokens(cost.forCards(db.runMembers(run.id).map((c) => c.id))) : null),
@@ -957,7 +963,8 @@ export function runHook(
     },
     land: async (card, gate) => {
       const view = prView(card);
-      return (await exclusive(integrating, card.id, () => mergeWhenReady(db, card.id, view.repoPath!, view.branch!, gate))).busy ? "busy" : undefined;
+      const merge = await runMergePlan(db, card, mergeModesOf);
+      return (await exclusive(integrating, card.id, () => mergeWhenReady(db, card.id, view.repoPath!, view.branch!, { ...gate, merge }))).busy ? "busy" : undefined;
     },
     refreshPr: async (card) => notePrOutcome(db, card.id, await prStatusFor(prView(card), Date.now, true)),
     resolveConflict: (card, withLot) => {

@@ -1292,10 +1292,13 @@ export async function enableAutoMerge(
   flags: string[] = ["--auto"],
   /** The operator's pick on a PR's sheet; every other caller keeps the squash. */
   mode: MergeMode = "squash",
+  /** A squash's commit message (ADR 0075); without it GitHub lists the PR's commits. */
+  message?: { subject?: string; body?: string },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!branch || branch.startsWith("-")) return { ok: false, error: `refusing branch name ${JSON.stringify(branch)}` };
+  const text = mode !== "squash" ? [] : [...(message?.subject ? ["--subject", message.subject] : []), ...(message?.body !== undefined ? ["--body", message.body] : [])];
   try {
-    const r = await gh(["pr", "merge", branch, ...flags, mode === "squash" ? AUTO_MERGE_STRATEGY : `--${mode}`], repoPath);
+    const r = await gh(["pr", "merge", branch, ...flags, mode === "squash" ? AUTO_MERGE_STRATEGY : `--${mode}`, ...text], repoPath);
     return r.ok ? { ok: true } : { ok: false, error: (r.stderr || r.stdout).trim().split("\n").slice(0, 4).join("\n") };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };

@@ -94,3 +94,4 @@ A superseded ADR is never deleted or edited into agreement with the present. Mar
 | [0072](./0072-six-fichiers-du-bridge-lancent-des-processus.md) | Six fichiers du bridge lancent des processus, en argv, et la liste est fermée | Accepted — corrects the list in 0009, 0020 and 0065 |
 | [0073](./0073-everything-meant-for-the-public-is-written-in-english.md) | Everything meant for the public is written in English | Accepted |
 | [0074](./0074-une-version-par-jour-et-non-par-fusion.md) | Une version par jour, et non par fusion | Accepted — partially supersedes 0016 |
+| [0075](./0075-un-commit-lisible-par-carte-pose-par-le-board-et-fusion-en-rebase.md) | Un commit lisible par carte, posé par le board dans `foldIntoLot` ; la PR d'un lot de plusieurs cartes fusionnée en rebase | Accepted — amends 0041 |

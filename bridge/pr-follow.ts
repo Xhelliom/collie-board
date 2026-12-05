@@ -5,6 +5,7 @@
 import type { BoardDb, Card } from "./db.ts";
 import { parseGate, runGate, type GateResult } from "./gate.ts";
 import { worktreePathFor, type PrStatus } from "./git.ts";
+import { humanMessage } from "./merge-plan.ts";
 import type { Mux } from "./mux/mux.ts";
 import { askEvery, mergeWhenReady, notePrOutcome, prStatusFor, type MergeGate } from "./integrate.ts";
 import { exclusive, integrating } from "./integration-lock.ts";
@@ -127,7 +128,7 @@ export function prFollowHook(db: BoardDb, herdr: Mux): (snap: EngineSnapshot) =>
       }
       return { runId, ok, why: ok ? "gate green" : "the gate is red — not merging" };
     },
-    land: async (card, gate) => ((await exclusive(integrating, card.id, () => mergeWhenReady(db, card.id, card.repoPath!, card.branch!, gate))).busy ? "busy" : undefined),
+    land: async (card, gate) => ((await exclusive(integrating, card.id, () => mergeWhenReady(db, card.id, card.repoPath!, card.branch!, { ...gate, merge: { mode: "squash", ...humanMessage(card) } }))).busy ? "busy" : undefined),
     fileAsDone: (card) => fileAsDone(db, herdr, card),
     held: (card) => integrating.has(card.id),
   });

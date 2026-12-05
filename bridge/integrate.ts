@@ -63,6 +63,7 @@ import {
   type Checks,
 } from "./git.ts";
 import type { Mux } from "./mux/mux.ts";
+import type { MergePlan } from "./merge-plan.ts";
 
 export type IntegrateError =
   | { kind: "refused"; message: string }
@@ -421,6 +422,8 @@ export interface MergeGate {
   runId: string;
   ok: boolean;
   why: string;
+  /** How the PR merges (ADR 0075); absent, a plain squash. */
+  merge?: MergePlan;
 }
 
 /**
@@ -436,7 +439,7 @@ export async function landPr(
   gate: MergeGate | undefined,
   gh: GitRunner = runGh,
 ): Promise<void> {
-  if (await armAutoMerge(db, cardId, repoPath, branch, gh, gate?.ok === true)) return;
+  if (await armAutoMerge(db, cardId, repoPath, branch, gh, gate?.ok === true, gate?.merge)) return;
   await mergeWhenReady(db, cardId, repoPath, branch, gate, gh);
 }
 
@@ -504,10 +507,10 @@ export async function mergeWhenReady(
   if (!noCi && checks.state === "none" && now() - lastPushOf(db, cardId, pr) < CHECKS_GRACE_MS) {
     return wait("GitHub has registered no check on this PR yet — waiting");
   }
-  let r = await enableAutoMerge(repoPath, branch, gh, []);
+  let r = await enableAutoMerge(repoPath, branch, gh, [], gate.merge?.mode, gate.merge);
   if (!r.ok && classifyMergeRefusal(r.error) === "race") {
     await new Promise((done) => setTimeout(done, RACE_RETRY_MS));
-    r = await enableAutoMerge(repoPath, branch, gh, []);
+    r = await enableAutoMerge(repoPath, branch, gh, [], gate.merge?.mode, gate.merge);
   }
   const refusal = r.ok ? null : classifyMergeRefusal(r.error);
   if (refusal === "conflict") return skip(`merge refused: ${(r as { error: string }).error}`, { conflict: true });
@@ -591,8 +594,9 @@ export async function armAutoMerge(
   branch: string,
   gh: GitRunner = runGh,
   boardMerges = false,
+  plan?: MergePlan,
 ): Promise<boolean> {
-  const r = await enableAutoMerge(repoPath, branch, gh);
+  const r = await enableAutoMerge(repoPath, branch, gh, ["--auto"], plan?.mode, plan);
   db.recordEvent(cardId, r.ok ? "card.automerge_armed" : "card.automerge_refused", {
     branch,
     ...(r.ok ? {} : { error: r.error, ...(boardMerges ? { boardMerges } : {}) }),

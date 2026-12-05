@@ -55,7 +55,9 @@ describe("a lot's branch (ADR 0041)", () => {
     expect(await foldIntoLot(dir, lot, "board/c3")).toEqual({ ok: true, merged: true });
 
     expect(sh(dir, "ls-tree", "--name-only", lot).split("\n")).toEqual(["base.txt", "one.txt", "three.txt", "two.txt"]);
-    expect(sh(dir, "log", "--merges", "--format=%s", `main..${lot}`).split("\n")).toHaveLength(3);
+    // ADR 0075: one single-parent commit per card, no merge commit.
+    expect(sh(dir, "log", "--merges", "--format=%s", `main..${lot}`)).toBe("");
+    expect(sh(dir, "log", "--format=%s", `main..${lot}`).split("\n")).toEqual(["feat: board/c3", "feat: board/c2", "feat: board/c1"]);
     // main and the main checkout are untouched.
     expect(sh(dir, "rev-parse", "main")).not.toBe(sh(dir, "rev-parse", lot));
     expect(sh(dir, "status", "--porcelain")).toBe("");
@@ -67,6 +69,41 @@ describe("a lot's branch (ADR 0041)", () => {
     card(dir, "board/c1", "board/lot-x", "one.txt");
     await foldIntoLot(dir, "board/lot-x", "board/c1");
     expect(await foldIntoLot(dir, "board/lot-x", "board/c1")).toEqual({ ok: true, merged: false });
+  });
+
+  it("lays a card as ONE human commit: conventional title, spec lines, its fragment inside, the card's sha as trailer", async () => {
+    const dir = repo();
+    const lot = "board/lot-x";
+    await ensureLotBranch(dir, lot, "main");
+    const wt = card(dir, "board/c1", lot, "one.txt");
+    writeFileSync(join(wt, "frag.md"), "bump: minor\n");
+    sh(wt, "add", "."), sh(wt, "commit", "-qm", "wip 2");
+    const spec = "Pourquoi : l'historique se perd.\n\n- Quoi : un commit par carte.\n- Et un autre.\n- Pas celle-ci.";
+    expect(await foldIntoLot(dir, lot, "board/c1", { title: "Historique lisible", spec, category: "feature" })).toEqual({ ok: true, merged: true });
+    expect(sh(dir, "rev-list", "--count", `main..${lot}`)).toBe("1");
+    expect(sh(dir, "log", "-1", "--format=%B", lot)).toBe(
+      `feat: Historique lisible\n\nPourquoi : l'historique se perd.\nQuoi : un commit par carte.\nEt un autre.\n\nLot-Card: ${sh(dir, "rev-parse", "board/c1")}`,
+    );
+    expect(sh(dir, "show", "--name-only", "--format=", lot).split("\n").sort()).toEqual(["frag.md", "one.txt"]);
+  });
+
+  it("a card forked from a sibling's branch and editing its lines folds cleanly after it", async () => {
+    const dir = repo();
+    const lot = "board/lot-x";
+    await ensureLotBranch(dir, lot, "main");
+    card(dir, "board/c1", lot, "same.txt", "from 1");
+    const wt2 = card(dir, "board/c2", "board/c1", "same.txt", "from 2");
+    expect(await foldIntoLot(dir, lot, "board/c1")).toEqual({ ok: true, merged: true });
+    expect(await foldIntoLot(dir, lot, "board/c2")).toEqual({ ok: true, merged: true });
+    expect(sh(dir, "show", `${lot}:same.txt`)).toBe("from 2");
+    // c2's diff only, not c1's again.
+    expect(sh(dir, "show", "--format=", "--stat", lot)).toContain("1 insertion(+), 1 deletion(-)");
+    // More work on c2 after its fold: only the new commit goes in, the lot's earlier fold stays the base.
+    writeFileSync(join(wt2, "late.txt"), "late\n");
+    sh(wt2, "add", "."), sh(wt2, "commit", "-qm", "late");
+    expect(await foldIntoLot(dir, lot, "board/c2")).toEqual({ ok: true, merged: true });
+    expect(sh(dir, "show", "--name-only", "--format=", lot)).toBe("late.txt");
+    expect(await foldIntoLot(dir, lot, "board/c2")).toEqual({ ok: true, merged: false });
   });
 
   it("a card forked before a sibling landed and touching the same file: conflict, lot untouched", async () => {
