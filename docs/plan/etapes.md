@@ -101,3 +101,58 @@ Avant d en parler publiquement : une revue sans complaisance du code (qualité, 
   - [x] Section données perso / secrets couvrant aussi l'historique git, sans recopier les valeurs
   - [x] Proposition de lots de correction ordonnée
   - [x] Aucun fichier de code modifié
+
+### Lot — Revue · sécurité par défaut (launched)
+
+- **Sécurité par défaut : hôte inconnu refusé, gate fermée aux agents, react-router à jour** — review
+
+  Source : docs/dev/revue-publication-2026-12.md (lire les sections citées en entier avant de coder).
+  Lot 1 de la revue avant publication. Sections S1, S2 (partie S seulement), S4, S6 (react-router seulement), S9.
+  1. S1 — DNS rebinding : le bridge refuse par défaut tout `Host` qui n'est ni loopback ni un hôte connu (bridge/server.ts ~l. 1468-1490, bridge/config.ts ~l. 339). À l'installation, scripts/collie-board-ctl.sh écrit le nom MagicDNS détecté dans `.env` (comme il le fait pour TRUSTED_USER) ; .env.example documente. Une variable permet de DÉSACTIVER le refus, pas de l'activer. Une install existante sans `COLLIE_BOARD_PUBLIC_HOSTS` ne doit pas se retrouver coupée du téléphone : à la mise à jour, renseigner le nom détecté, ou accepter le nom MagicDNS de la machine lu au démarrage — choisir et l'écrire dans la PR.
+  2. S2 partie S — la route qui fixe la commande de gate (bridge/board-routes.ts ~l. 644-662) refuse une requête portant x-collie-pane (403), comme les autres gestes de l'opérateur.
+  3. S4 — l'identité Tailscale : bloquer aussi l'absence d'en-tête d'identité quand TRUSTED_USER est réglé (voir la section pour le cas exact).
+  4. S9 — texte court tapé dans un terminal sans filtrage (bridge/paste.ts) : appliquer la correction de la section.
+  5. S6 — monter react-router à ≥ 7.18.2 (web/package.json + lockfile), vérifier le build.
+  Tests bridge pour 1-4 (hôte inconnu refusé, loopback accepté, hôte configuré accepté ; route gate 403 à un pane ; identité absente refusée). Fragment changes/<branche>.md, bump: minor (comportement par défaut changé, à dire dans ### Changed).
+
+  - [ ] Un Host inconnu est refusé par défaut, loopback et nom configuré acceptés
+  - [ ] Une installation existante reste joignable depuis le téléphone après mise à jour
+  - [ ] La route qui fixe la gate répond 403 à un pane d'agent
+  - [ ] Identité Tailscale absente refusée quand TRUSTED_USER est réglé ; S9 corrigé
+  - [ ] react-router ≥ 7.18.2, build et tests verts
+
+### Lot — Revue · nettoyer le dépôt (planned)
+
+- **Nettoyer le dépôt public : fixtures, traces de machine, fichier généré, .mailmap** — backlog
+
+  Source : docs/dev/revue-publication-2026-12.md (lire les sections citées en entier avant de coder).
+  Lot 2 de la revue avant publication. Sections D2, D3, D4, D6, Q8 (gpui-kit.d.ts, tsbuildinfo), I4.
+  1. D3 — remplacer les données de tiers dans les fixtures (web/src/fixtures/panes/…) par des valeurs neutres (example.com), tests inchangés dans leur intention.
+  2. D4 — traces de la machine de l'opérateur dans docs/reference/herdr-core-api/ et ailleurs (noms d'hôte, tailnet, chemins /home/<user>) : remplacer par des exemples génériques. D6 — nom complet dans les tests (bridge/board.test.ts, bridge/comments.test.ts) : prénoms fictifs.
+  3. Q8 — herdr-app-mod/gpui-kit.d.ts (fichier généré de ~22 000 lignes) et les *.tsbuildinfo : sortir du suivi git (`git rm --cached`) et .gitignore, en gardant ce qui en a besoin fonctionnel (vérifier qui l'importe, régénération documentée).
+  4. D2 — ajouter un `.mailmap` qui rattache les commits `t <t@t>` et les autres alias à l'identité de l'auteur, SANS écrire d'adresse e-mail personnelle nouvelle dans le dépôt : utiliser l'adresse noreply GitHub du compte (lire `gh api user` → `<id>+<login>@users.noreply.github.com`).
+  5. I4 — onze fichiers Markdown à la racine : proposer et faire le rangement (docs/), en mettant à jour tous les liens (grep), sauf README, LICENSE, CHANGELOG, CLAUDE.md, AGENTS.md, SECURITY.md (un autre lot le crée) et ce que des outils lisent à la racine.
+  NE PAS supprimer de branche distante, NE PAS réécrire l'historique, NE PAS toucher README.md ni CLAUDE.md (autre lot). Lister dans la PR les branches `board/*` distantes déjà fusionnées (nombre + commande qui les supprimerait) : l'orchestrateur la fera valider à l'opérateur. Fragment changes/<branche>.md si du code bouge (bump: patch).
+
+  - [ ] Plus aucune donnée de tiers ni trace de machine dans l'arbre
+  - [ ] gpui-kit.d.ts et tsbuildinfo hors de git, build et tests verts
+  - [ ] .mailmap sans adresse personnelle nouvelle
+  - [ ] Racine rangée, liens à jour
+  - [ ] Liste des branches board/* fusionnées dans la PR, aucune supprimée
+
+### Lot — Revue · dire ce qu'on protège (planned)
+
+- **SECURITY.md et modèle de menace : ce que Collie protège** — backlog
+
+  Source : docs/dev/revue-publication-2026-12.md (lire les sections citées en entier avant de coder).
+  Lot 3 de la revue avant publication. Sections S7, S8, D5, S5 (commentaire seulement).
+  1. S7 — écrire SECURITY.md (anglais) : comment signaler une faille (GitHub Security Advisories du dépôt, pas d'adresse e-mail), versions supportées, et le modèle de menace : ce que chaque barrière vaut (loopback, une seule porte d'entrée tailscale serve, gate d'origine et d'hôte, identité Tailscale, CSP, argv sans shell) et ce qui n'est qu'une convention (x-collie-pane : un agent local peut l'omettre ; tout processus local de l'utilisateur est administrateur). Honnête, court. Lien depuis README.md (section sécurité).
+  2. S8 — la règle « seuls git.ts, transcribe.ts, gate.ts lancent des commandes » est fausse : recenser les vrais appels (grep Bun.spawn / spawn / $`), corriger la règle dans CLAUDE.md et l'ADR concerné (nouvel ADR si la règle change, ne pas réécrire un ADR accepté).
+  3. D5 — le journal du board (refs/collie-board/*) n'est pas publié mais l'est à une commande près : le dire dans SECURITY.md (ce qu'il contient, comment éviter de le pousser).
+  4. S5 — le commentaire de bridge/git.ts sur le chemin client : le rendre exact (voir la section).
+  Pas de changement de comportement. NE PAS toucher bridge/server.ts, bridge/config.ts, bridge/board-routes.ts (autre lot). Doc seule sauf le commentaire de git.ts (alors fragment bump: patch).
+
+  - [ ] SECURITY.md (anglais) avec signalement, modèle de menace honnête et journal du board
+  - [ ] README renvoie à SECURITY.md
+  - [ ] Règle des fichiers qui lancent des commandes corrigée (CLAUDE.md + ADR)
+  - [ ] Aucun changement de comportement
