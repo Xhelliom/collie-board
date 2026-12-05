@@ -4,3 +4,10 @@
 {"v":1,"hlc":"1796501275491.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Sécurité par défaut : hôte inconnu refusé, gate fermée aux agents, react-router à jour","status":"backlog"},"ts":1796501264323}}
 {"v":1,"hlc":"1796501275492.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"9b91d6d4-11d4-4deb-a16d-9e58b9e0467f"}}
 {"v":1,"hlc":"1796501275432.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796501285638.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/securite-par-defaut-hote-inconnu-refuse-gate-fer"}}
+{"v":1,"hlc":"1796501285638.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796501285638.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796501278710}}
+{"v":1,"hlc":"1796501285638.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.template","payload":{"templateId":"ff4ba253-bd19-4c81-89c2-6a2b82ea940c","name":"Implementer (Opus)","key":null,"kind":"claude","args":["--model","opus"],"model":"opus"},"ts":1796501279325}}
+{"v":1,"hlc":"1796501285638.0004.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796501285638.0005.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796501283969}}
+{"v":1,"hlc":"1796501285638.0006.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":4706},"ts":1796501284471}}
