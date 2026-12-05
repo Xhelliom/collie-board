@@ -256,9 +256,9 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   - [ ] README mis à jour avec la démo et les sept captures
   - [ ] le source du montage est hors du build et des workspaces
 
-### Lot — Prêt · s appeler Herdwise (planned)
+### Lot — Prêt · s appeler Herdwise (launched)
 
-- **Renommer Collie Board en Herdwise, noms internes compris** — backlog
+- **Renommer Collie Board en Herdwise, noms internes compris** — done
 
   Décision de l opérateur du 05/12 : le projet s appelle désormais Herdwise. « Collie » est le nom du projet d origine (AltanS/collie) et « Board » réduit l outil à un kanban. Tant que l opérateur est le seul utilisateur, on renomme tout ce qu un utilisateur voit ou tape.
   
@@ -270,9 +270,9 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   6. Le dépôt GitHub sera renommé par l opérateur (Xhelliom/collie-board → herdwise) : utiliser des liens qui marchent avant et après (GitHub redirige), et lister dans la PR ce que l opérateur doit faire.
   Fragment changes/ bump major (identifiants et variables changent, avec compatibilité).
 
-  - [ ] plus aucune mention « Collie Board » visible dans l app ni dans la doc publique, hors historique et mention du fork
-  - [ ] HERDWISE_* lu partout, COLLIE_BOARD_* encore accepté avec un avertissement, test de la compatibilité
-  - [ ] l ancien en-tête x-collie-pane encore accepté
-  - [ ] la mise à jour migre une install existante sans perdre cartes ni réglages, testée à blanc
-  - [ ] bun run test, cd web && bun run test et le build passent
-  - [ ] la PR liste les gestes de l opérateur (renommer le dépôt GitHub)
+  - [x] plus aucune mention « Collie Board » visible dans l app ni dans la doc publique, hors historique et mention du fork
+  - [x] HERDWISE_* lu partout, COLLIE_BOARD_* encore accepté avec un avertissement, test de la compatibilité
+  - [x] l ancien en-tête x-collie-pane encore accepté
+  - [x] la mise à jour migre une install existante sans perdre cartes ni réglages, testée à blanc
+  - [x] bun run test, cd web && bun run test et le build passent
+  - [x] la PR liste les gestes de l opérateur (renommer le dépôt GitHub)
