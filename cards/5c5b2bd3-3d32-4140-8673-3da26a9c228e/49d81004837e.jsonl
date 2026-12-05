@@ -4,3 +4,10 @@
 {"v":1,"hlc":"1796508471785.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Renommer Collie Board en Herdwise, noms internes compris","status":"backlog"},"ts":1796508466492}}
 {"v":1,"hlc":"1796508471787.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"f8872c21-fcfc-44c8-a267-49d3e673b34c"}}
 {"v":1,"hlc":"1796511971989.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796511980111.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/renommer-collie-board-en-herdwise-noms-internes"}}
+{"v":1,"hlc":"1796511980111.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796511980111.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796511974826}}
+{"v":1,"hlc":"1796511980119.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.template","payload":{"templateId":"4dd8307e-1607-49de-993e-5cda5698931c","name":"Implementer (Opus)","key":null,"kind":"claude","args":["--model","opus"],"model":"opus"},"ts":1796511975457}}
+{"v":1,"hlc":"1796511980119.0003.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796511980119.0004.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796511979932}}
+{"v":1,"hlc":"1796511982189.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":5656},"ts":1796511980216}}
