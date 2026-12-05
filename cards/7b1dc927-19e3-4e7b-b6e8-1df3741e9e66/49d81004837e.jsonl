@@ -3,3 +3,4 @@
 {"v":1,"hlc":"1796507479442.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"template_id":"292eba1a-54c1-4f75-9840-4c31bd97bda3"}}
 {"v":1,"hlc":"1796507479442.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Ranger la racine du dépôt, CONTRIBUTING et glossaire","status":"backlog"},"ts":1796507469353}}
 {"v":1,"hlc":"1796507503402.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"a54958f3-f115-491c-8d39-e3e230f88682"}}
+{"v":1,"hlc":"1796508048781.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
