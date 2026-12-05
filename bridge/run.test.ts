@@ -1251,6 +1251,83 @@ describe("the repo's gate (ADR 0020)", () => {
     expect((events(db, a, "run.halted")[0]!.payload as { reason: string }).reason).toBe("gate stuck for 35 min");
   });
 
+  describe("a gate added after the lead's verdict (boarding-pass, 05/12)", () => {
+    /** Lead said finished and the PR is open, waiting on GitHub — then the operator sets a gate. */
+    async function gatedLate() {
+      const db = new BoardDb(":memory:");
+      const a = db.createCard({ title: "a", repoPath: "/r", status: "ready" });
+      const run = db.createRun({ repoPath: "/r", cardIds: [a.id], foldInCap: 0 });
+      const w = world(db, { merge: { wait: true } });
+      const tick = async (panes: Record<string, string> = { "p-a": "idle" }) => (w.coord.update(snap(panes)), await flush());
+      await tick({});
+      land(db, a);
+      await tick();
+      await tick();
+      expect(w.calls.at(-1)).toBe("pr a");
+      w.setGate("gate");
+      w.clock.now += 60 * 60_000;
+      return { db, a, run, w, tick };
+    }
+
+    it("runs it before merging; green merges without asking the lead again", async () => {
+      const { w, tick } = await gatedLate();
+      await tick();
+      expect(w.calls.at(-1)).toBe("gate gate");
+      await tick();
+      expect(w.calls.at(-1)).toBe("land a");
+      expect(w.seen).toHaveLength(1);
+    });
+
+    it("a lot halted on « the gate never ran » is freed by a resume", async () => {
+      const { db, a, run, w, tick } = await gatedLate();
+      db.recordRunEvent(a.id, "run.halted", { runId: run.id, reason: "PR not merged: the gate never ran — not merging" });
+      await tick();
+      expect(w.calls.at(-1)).toBe("pr a");
+      resumeRun(db, run);
+      await tick();
+      expect(w.calls.at(-1)).toBe("gate gate");
+    });
+
+    it("red: back to the worker with the report", async () => {
+      const { w, tick } = await gatedLate();
+      w.gates.push({ kind: "fail", exit: 1, summary: "error: late" });
+      await tick();
+      await tick();
+      expect(w.calls.at(-1)).toStartWith("prompt p-a");
+      expect(w.calls.at(-1)).toContain("error: late");
+      expect(w.calls.filter((c) => c.startsWith("gate"))).toHaveLength(1);
+    });
+
+    for (const kind of ["pass", "fail"] as const) {
+      it(`the worker's pane gone: the gate still runs (${kind})`, async () => {
+        const { db, a, w, tick } = await gatedLate();
+        db.closeSession(db.openSessionFor(a.id)!.id, "lost");
+        db.setStatus(a.id, "orphaned", "pane gone");
+        w.gates.push(kind === "pass" ? { kind } : { kind, exit: 1, summary: "red" });
+        await tick({});
+        await tick({});
+        expect(w.calls).toContain("gate gate");
+        if (kind === "pass") expect(w.calls.at(-1)).toBe("land a");
+        else expect((events(db, a, "run.halted")[0]!.payload as { reason: string }).reason).toContain("relaunch the card");
+        expect(w.calls.some((c) => c.startsWith("prompt"))).toBe(false);
+      });
+    }
+
+    it("under an infra halt: green merges, red is said to the worker once", async () => {
+      for (const kind of ["pass", "fail"] as const) {
+        const { db, a, run, w, tick } = await gatedLate();
+        db.recordRunEvent(a.id, "run.halted", { runId: run.id, reason: "ci infra", infra: true });
+        w.clock.now = Date.now() + 24 * 60 * 60_000;
+        w.gates.push(kind === "pass" ? { kind } : { kind, exit: 1, summary: "red" });
+        await tick();
+        await tick();
+        expect(w.calls.filter((c) => c.startsWith("gate"))).toHaveLength(1);
+        expect(w.calls.filter((c) => c.startsWith("prompt"))).toHaveLength(kind === "pass" ? 0 : 1);
+        expect(w.calls.includes("land a")).toBe(kind === "pass");
+      }
+    });
+  });
+
   it("no gate configured: the lead is asked straight away, as before", async () => {
     const { a, db, w } = await landed(null);
     w.coord.update(snap({ "p-a": "idle" }));

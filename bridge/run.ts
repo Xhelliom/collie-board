@@ -176,6 +176,8 @@ export function stepFor(
     predecessorArmed?: boolean;
     /** The repo has a gate: a landing is run through it before the lead sees it. */
     gated: boolean;
+    /** Gated, and the run's latest `run.gate` is not green ({@link MergeGate}): nothing is integrated before one is. */
+    unproven?: boolean;
     /** How many times the lead may send the worker back before the operator — the repo's setting, read each tick. */
     maxRounds: number;
     reviewing: boolean;
@@ -243,8 +245,14 @@ export function stepFor(
   if (after(held, landed)) {
     if (!infraHeld(events, run.id)) return null;
     const pr = newest(events, (e) => e.type === "card.pr_opened" || e.type === "card.pr_updated");
-    return after(landing(events), pr) ? { kind: "file" } : { kind: "land" };
+    if (after(landing(events), pr)) return { kind: "file" };
+    if (!ctx.unproven) return { kind: "land" };
+    // Once per halt: red, the worker has its report and the halt still holds.
+    return after(newest(events, (e) => e.type === "run.gate" && isRun(e, run.id)), held) ? null : { kind: "gate" };
   }
+
+  // The gate may be younger than the verdict (set while the lot ran): it runs where the merge would refuse.
+  const proven = (step: Step): Step => (ctx.unproven ? { kind: "gate" } : step);
 
   const decision = newest(events, (e) => e.type === "run.decision" && isRun(e, run.id) && isVerdict(e));
   const resolve = newest(events, (e) => e.type === "card.resolve_requested");
@@ -270,7 +278,7 @@ export function stepFor(
   // The conflict went to the worker; its next landing is a recheck, not this.
   if (after(resolve, decision)) return null;
   // ADR 0031: the lead found this step finished; the next role takes the branch before it is reviewed and integrated.
-  if (ctx.next) return { kind: "advance", role: ctx.next };
+  if (ctx.next) return proven({ kind: "advance", role: ctx.next });
 
   if (ctx.reviewing && !events.some((e) => e.type === "run.triaged" && isRun(e, run.id))) {
     if (ctx.review === "pending") return null;
@@ -279,14 +287,14 @@ export function stepFor(
   const pr = newest(events, (e) => e.type === "card.pr_opened" || e.type === "card.pr_updated");
   // ADR 0041: a card of a one-PR lot lands in the lot branch first. Only the last one to land has a PR to open.
   if (run.integration === "lot") {
-    if (!after(newest(events, (e) => e.type === "card.lot_merged"), decision)) return { kind: "fold" };
-    if (!ctx.closer && !after(pr, decision)) return { kind: "file" };
+    if (!after(newest(events, (e) => e.type === "card.lot_merged"), decision)) return proven({ kind: "fold" });
+    if (!ctx.closer && !after(pr, decision)) return proven({ kind: "file" });
   }
   // INTEGRATE FIRST, FILE SECOND — as the route does: filing ends the session that could settle a conflict.
-  if (!after(pr, decision)) return { kind: "pr" };
+  if (!after(pr, decision)) return proven({ kind: "pr" });
   // Filed once landed, nothing less (ADR 0036): merged, or GitHub's auto-merge armed. Until then the
   // land step asks GitHub again — a wait is answered later, a refusal halts or goes back (`landed`).
-  return after(landing(events), pr) ? { kind: "file" } : { kind: "land" };
+  return after(landing(events), pr) ? { kind: "file" } : proven({ kind: "land" });
 }
 
 /** How {@link orphanedHalt}'s reasons open: infrastructure, which resume.ts reads as mechanical. */
@@ -492,6 +500,7 @@ export class RunCoordinator {
           depsDone: !pred || FILED.has(pred.status),
           predecessorArmed: pred !== null && FILED.has(pred.status) && awaitsMerge(this.db.listEvents(pred.id, 200)),
           gated: this.ports.gateCommand(card) !== null,
+          unproven: !this.mergeGate(run, card).ok,
           maxRounds: this.db.autonomyOf(run.repoPath).maxRounds,
           reviewing,
           review: reviews.length ? "done" : failed ? "failed" : "pending",
@@ -550,7 +559,7 @@ export class RunCoordinator {
         return;
       }
       case "gate":
-        return this.gate(run, card, session!);
+        return this.gate(run, card, session);
       case "check":
       case "recheck": {
         if (step.kind === "check" && (await this.infra(run, card))) return;
@@ -745,7 +754,7 @@ export class RunCoordinator {
    * asked, no quota spent — and counts as a round, so the repo's round limit is the escalation to the operator.
    * A gate that cannot give a verdict is not the worker's fault: it halts.
    */
-  private async gate(run: Run, card: Card, session: CardSession): Promise<void> {
+  private async gate(run: Run, card: Card, session: CardSession | null): Promise<void> {
     const command = this.ports.gateCommand(card);
     const brief = await this.ports.brief(card);
     if (!command || !brief) return this.halt(run, card.id, command ? "the worker's checkout is gone" : "the gate was removed");
@@ -756,6 +765,8 @@ export class RunCoordinator {
     const ok = r.kind === "pass";
     this.db.recordRunEvent(card.id, "run.gate", { runId: run.id, command, ok, ...(r.kind === "pass" ? (r.note ? { note: r.note } : {}) : { summary: r.summary }) });
     if (ok) return;
+    // Past the verdict the gate runs without a worker too; only a red one needs it.
+    if (!session || card.status === "orphaned") return this.halt(run, card.id, `the gate failed (exit ${r.exit}) and the card's agent is gone — relaunch the card to fix it: ${r.summary}`);
     const prompt = gatePrompt(command, r.summary);
     await this.sendFailure(card, session, prompt);
     this.db.recordRunEvent(card.id, "run.decision", { runId: run.id, decision: "prompt", prompt, reason: `the gate failed (exit ${r.exit})` });
