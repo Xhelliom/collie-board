@@ -9,6 +9,22 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.398.0] - 2026-12-05
+
+### Changed
+
+- Un `Host` inconnu est refusé par défaut (DNS rebinding) ; le nom tailnet de la machine, lu au démarrage, reste accepté ; `COLLIE_BOARD_ANY_HOST=1` désactive le refus (3f463c8)
+- `COLLIE_BOARD_TRUSTED_USER` réglé : une requête non loopback sans `Tailscale-User-Login` est refusée (3f463c8)
+- Le texte tapé dans un terminal perd ses caractères de contrôle, quelle que soit sa longueur ou le programme (3f463c8)
+
+### Fixed
+
+- Appel en direct : l'écran du téléphone reste allumé, la veille ne raccroche plus l'appel (d594742)
+- Appel en direct : le « Rien, je gère » final d'un agent n'est plus dit à la voix ni lu comme une demande de raccrocher (203478a)
+- Après un refus de « Je raccroche ? », la question ne revient pas avant 2 min, sauf demande explicite (203478a)
+- La route qui fixe la gate d'un dépôt répond 403 à un pane d'agent (3f463c8)
+- `react-router` monté à 7.18.7 (vulnérabilités corrigées en 7.18.2) (3f463c8)
+
 ## [0.397.1] - 2026-12-05
 
 ### Fixed
