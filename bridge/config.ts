@@ -159,14 +159,14 @@ export interface Config {
   /** Extra allowed request origins beyond localhost (e.g. your MagicDNS https origin). */
   allowedOrigins: string[];
   /**
-   * Host-header allowlist (`host` or `host:port` values). When non-empty, the operator has opted
-   * in to strict Host validation: any request whose `Host` header isn't a loopback form, one of
-   * these, or a host parsed from {@link allowedOrigins} is rejected before the Origin check. This
-   * closes the DNS-rebinding hole (Host==Origin==evil.com would otherwise pass), which matters most
-   * under `COLLIE_BOARD_SERVE_MODE=http` (no TLS). Empty = validation off (legacy behaviour) — set this
-   * to your MagicDNS name (`collie.<tailnet>.ts.net`), especially in http serve mode.
+   * Host-header allowlist (`host` or `host:port` values). Any request whose `Host` header isn't a
+   * loopback form, one of these, or a host parsed from {@link allowedOrigins} is rejected before the
+   * Origin check — this closes DNS rebinding (Host==Origin==evil.com). index.ts adds the machine's
+   * tailnet name read at startup; {@link anyHost} turns the check off.
    */
   publicHosts: string[];
+  /** COLLIE_BOARD_ANY_HOST: turn the Host allowlist off (DNS rebinding no longer blocked). */
+  anyHost: boolean;
   /** Web Push (VAPID). All three required to enable push; otherwise push is disabled. */
   vapidPublic: string;
   vapidPrivate: string;
@@ -337,6 +337,7 @@ export function loadConfig(): Config {
     deviceAllowlist: envList("COLLIE_BOARD_DEVICE_ALLOWLIST"),
     allowedOrigins: envList("COLLIE_BOARD_ALLOWED_ORIGINS"),
     publicHosts: envList("COLLIE_BOARD_PUBLIC_HOSTS"),
+    anyHost: envBool("COLLIE_BOARD_ANY_HOST", false),
     vapidPublic: process.env.COLLIE_BOARD_VAPID_PUBLIC ?? "",
     vapidPrivate: process.env.COLLIE_BOARD_VAPID_PRIVATE ?? "",
     vapidSubject: process.env.COLLIE_BOARD_VAPID_SUBJECT ?? "mailto:admin@example.com",

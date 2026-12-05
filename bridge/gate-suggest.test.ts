@@ -116,4 +116,15 @@ describe("repo gate routes", () => {
     expect((await post("/api/repos/gate", { path: "/r", gate: "   " }, c))!.status).toBe(400);
     expect((await post("/api/repos/gate", { path: "/r", gate: 3 }, c))!.status).toBe(400);
   });
+
+  it("gate refuses an agent pane (403): the command it sets is run by the bridge", async () => {
+    const db = new BoardDb(":memory:");
+    const req = new Request("http://x/api/repos/gate", {
+      method: "POST",
+      headers: { "x-collie-pane": "w1:p1" },
+      body: JSON.stringify({ path: "/r", gate: "make check" }),
+    });
+    expect((await handleBoardRoute("/api/repos/gate", req, ctx(db)))!.status).toBe(403);
+    expect(db.repoGate("/r")).toBeNull();
+  });
 });

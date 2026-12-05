@@ -52,7 +52,9 @@ function cfg(overrides: Partial<Config> = {}): Config {
     deviceHeader: "",
     deviceAllowlist: [],
     allowedOrigins: [],
-    publicHosts: [],
+    // The hosts these tests address: an unknown Host is refused by default (S1).
+    publicHosts: ["collie.example.ts.net", "h", "anything"],
+    anyHost: false,
     vapidPublic: "",
     vapidPrivate: "",
     vapidSubject: "mailto:admin@example.com",
@@ -167,8 +169,19 @@ describe("checkAccess — Tailscale identity gate", () => {
     ).toEqual({ ok: false, reason: "identity not trusted" });
   });
 
-  test("with a trusted user set, a missing header still passes (documented loopback tolerance)", () => {
+  test("with a trusted user set, a missing header is refused on a non-loopback Host", () => {
+    // A tagged or shared node may reach `tailscale serve` without the identity header (S4).
     const c = cfg({ trustedUser: "me@example.com" });
+    expect(checkAccess(req({ host: "h" }), c)).toEqual({ ok: false, reason: "identity not trusted" });
+  });
+
+  test("with a trusted user set, a missing header still passes on loopback (local agents)", () => {
+    const c = cfg({ trustedUser: "me@example.com" });
+    expect(checkAccess(req({ host: "127.0.0.1:8787" }), c, "write")).toEqual({ ok: true });
+  });
+
+  test("under skipServe the trusted user stays inert (no tailscale to inject the header)", () => {
+    const c = cfg({ trustedUser: "me@example.com", skipServe: true });
     expect(checkAccess(req({ host: "h" }), c)).toEqual({ ok: true });
   });
 });
@@ -210,11 +223,20 @@ describe("checkAccess — Host-header validation (COLLIE_BOARD_PUBLIC_HOSTS)", (
     ).toEqual({ ok: true });
   });
 
-  test("empty publicHosts keeps legacy behaviour (Host==Origin==evil still passes reads)", () => {
-    // Without opting in, an evil host that also sets a matching Origin passes the bare same-origin
-    // check — the documented legacy hole COLLIE_BOARD_PUBLIC_HOSTS closes. Proves the default is unchanged.
+  test("empty publicHosts: an unknown Host is refused by default, loopback still passes", () => {
+    const c0 = cfg({ publicHosts: [] });
     expect(
-      checkAccess(req({ origin: "https://evil.example.com", host: "evil.example.com" }), cfg()),
+      checkAccess(req({ origin: "https://evil.example.com", host: "evil.example.com" }), c0),
+    ).toEqual({ ok: false, reason: "host not allowed" });
+    expect(checkAccess(req({ host: "127.0.0.1:8787" }), c0, "write")).toEqual({ ok: true });
+  });
+
+  test("anyHost turns the refusal off (the opt-out, not an opt-in)", () => {
+    expect(
+      checkAccess(
+        req({ origin: "https://evil.example.com", host: "evil.example.com" }),
+        cfg({ publicHosts: [], anyHost: true }),
+      ),
     ).toEqual({ ok: true });
   });
 });
@@ -597,9 +619,9 @@ describe("guard applies the device gate to writes only", () => {
   const HDR = "x-device-id";
   const c = cfg({ deviceHeader: HDR, deviceAllowlist: ["phone"] });
   const write = (headers: Record<string, string>) =>
-    guard(req({ host: "collie.ts.net", origin: "https://collie.ts.net", ...headers }), c, "write");
+    guard(req({ host: "collie.example.ts.net", origin: "https://collie.example.ts.net", ...headers }), c, "write");
   const read = (headers: Record<string, string>) =>
-    guard(req({ host: "collie.ts.net", ...headers }), c, "read");
+    guard(req({ host: "collie.example.ts.net", ...headers }), c, "read");
 
   test("write with no device header is refused with 403", () => {
     const denied = write({});
@@ -694,16 +716,14 @@ describe("startupWarnings — security-posture nags", () => {
     expect(has(ws, "COLLIE_BOARD_TRUSTED_USER")).toBe(false);
   });
 
-  test("empty publicHosts: the Host-validation warning fires and no longer names COLLIE_BOARD_SERVE_MODE", () => {
-    const ws = startupWarnings(cfg({ publicHosts: [] }));
-    expect(has(ws, "COLLIE_BOARD_PUBLIC_HOSTS is empty")).toBe(true);
-    // The reworded clause must not reference the script-only COLLIE_BOARD_SERVE_MODE var.
-    expect(has(ws, "COLLIE_BOARD_SERVE_MODE")).toBe(false);
+  test("anyHost: the Host-validation warning fires", () => {
+    const ws = startupWarnings(cfg({ anyHost: true }));
+    expect(has(ws, "COLLIE_BOARD_ANY_HOST")).toBe(true);
   });
 
-  test("populated publicHosts: no Host-validation warning", () => {
-    const ws = startupWarnings(cfg({ publicHosts: ["collie.example.ts.net"] }));
-    expect(has(ws, "COLLIE_BOARD_PUBLIC_HOSTS")).toBe(false);
+  test("empty publicHosts outside loopback-only: a warning says remote hosts are refused", () => {
+    expect(has(startupWarnings(cfg({ publicHosts: [] })), "COLLIE_BOARD_PUBLIC_HOSTS is empty")).toBe(true);
+    expect(has(startupWarnings(cfg()), "COLLIE_BOARD_PUBLIC_HOSTS")).toBe(false);
   });
 });
 

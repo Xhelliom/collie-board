@@ -208,20 +208,21 @@ It's built single-user and tailnet-only. The defenses:
   TLS, injects the identity header) or a conforming reverse proxy
   ([Variant C](docs/usage/10-deployment-variants-03-variant-c-reverse-proxy-as-the-only-front-door-n.md)). Never
   `tailscale funnel`, never a bare port.
-- **Optional identity gate** — set `COLLIE_BOARD_TRUSTED_USER` to reject any tailnet login but yours. It
-  rejects a *mismatching* `Tailscale-User-Login` and passes an absent one, so it narrows who is
-  trusted under `tailscale serve` (which always injects it) rather than mandating the header.
+- **Optional identity gate** — set `COLLIE_BOARD_TRUSTED_USER` to reject any tailnet login but yours. A
+  non-loopback request must carry a matching `Tailscale-User-Login`: a mismatching one and an absent
+  one (a tagged or shared node) are both refused. Loopback (local agents) is exempt, and so is
+  `COLLIE_BOARD_SKIP_SERVE=1`, where no tailscale injects it.
 - **Optional per-device gate** — behind a proxy that injects a device-identity header, set
   `COLLIE_BOARD_DEVICE_HEADER` + `COLLIE_BOARD_DEVICE_ALLOWLIST` so only allowlisted devices can drive agents;
   any other device is read-only, and so is a request that arrives without the header at all. Off by
   default; revoke a device by dropping it from the list.
   See [Deployment variants](#deployment-variants) for the proxy this requires.
 - **Same-origin gate + strict CSP**; pane output renders as React text nodes, never `innerHTML`.
-- **Optional Host allowlist** — set `COLLIE_BOARD_PUBLIC_HOSTS` to the exact host(s) you serve on (e.g.
-  your MagicDNS name) and the bridge rejects any request addressed to another Host before the
-  origin logic runs. **Strongly recommended, and effectively mandatory with
-  `COLLIE_BOARD_SERVE_MODE=http`** — without TLS, DNS rebinding can otherwise make a hostile page
-  same-origin with the bridge.
+- **Host allowlist, on by default** — the bridge answers only a loopback Host, the machine's tailnet
+  name (read from `tailscale status` at startup), the hosts in `COLLIE_BOARD_PUBLIC_HOSTS` and the
+  `COLLIE_BOARD_ALLOWED_ORIGINS` hosts; any other Host is refused before the origin logic runs, which
+  defeats DNS rebinding. Behind a reverse proxy, list its hostname. `COLLIE_BOARD_ANY_HOST=1` turns
+  the check off.
 
 > 🚫 **Never `tailscale funnel` this** — funnel exposes it to the public internet; `serve` keeps it
 > tailnet-only. There is no scenario where funneling Collie is correct.

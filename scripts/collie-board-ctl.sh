@@ -735,8 +735,8 @@ cmd_unserve() { stop_tailscale_serve; }
 #
 #   COLLIE_BOARD_TRUSTED_USER   rejects a different tailnet user. Without it, any device that
 #                               reaches the bridge has write access — i.e. a shell on this host.
-#   COLLIE_BOARD_PUBLIC_HOSTS   closes DNS rebinding (Host == Origin == evil.com otherwise passes
-#                               the bare same-origin check).
+#   COLLIE_BOARD_PUBLIC_HOSTS   the hosts the bridge answers besides loopback and the tailnet name it
+#                               reads at startup — any other Host is refused (DNS rebinding).
 #
 # Both are derivable from `tailscale status --json`, so the safe configuration can be the DEFAULT
 # one instead of a paragraph in the README that gets skimmed. That is the whole justification.
@@ -817,7 +817,7 @@ cmd_setup() {
       missing=1
     fi
     if [ -z "${COLLIE_BOARD_PUBLIC_HOSTS:-}" ]; then
-      echo "  ! COLLIE_BOARD_PUBLIC_HOSTS is unset — DNS rebinding is not blocked."
+      echo "  ! COLLIE_BOARD_PUBLIC_HOSTS is unset — the bridge answers loopback and the tailnet name it reads at startup only."
       [ -n "$dnsname" ] && echo "      add:  COLLIE_BOARD_PUBLIC_HOSTS=${dnsname}"
       missing=1
     fi

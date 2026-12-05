@@ -47,6 +47,7 @@ import { claimForLaunch } from "./claim.ts";
 import { gateHolder, gatesRunning, gatesWaiting } from "./gate.ts";
 import { owedStep, resolvePipeline } from "./flows.ts";
 import { composePrompt, modelArgs } from "./templates.ts";
+import { stripControls } from "./paste.ts";
 import type { AgentStatus, AgentView } from "./types.ts";
 
 /**
@@ -770,6 +771,7 @@ export async function promptAndConfirm(
   /** `local`: an agent's own command (`/clear`, `/model`) — it starts no turn, so nothing could confirm it. */
   opts: { firstAfterLaunch?: boolean; local?: boolean } = {},
 ): Promise<boolean> {
+  text = stripControls(text); // a spec, a comment, an agent's text: no escape sequence reaches the pane (S9)
   if (opts.local) {
     // shortcut: sent, never confirmed — no Enter into an empty box, no false « did not take ».
     await retryWhileNotReady(() => herdr.promptAgent({ target: paneId, text }), wait);
