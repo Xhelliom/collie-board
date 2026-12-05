@@ -33,6 +33,8 @@ export default defineConfig({
     // Cap the workers and give headroom; not a retry, a real hang still fails.
     maxWorkers: 4,
     testTimeout: 30_000,
+    // Measured, never gated. `include` so a file no test imports shows up at 0 %.
+    coverage: { include: ["src/**/*.{ts,tsx}"], exclude: ["src/test/**", "src/**/*.test.{ts,tsx}"] },
     hookTimeout: 30_000,
   },
 });

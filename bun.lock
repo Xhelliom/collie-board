@@ -5,7 +5,7 @@
     "": {
       "name": "herdr-bridge",
       "devDependencies": {
-        "@types/bun": "latest",
+        "@types/bun": "1.3.14",
         "@types/web-push": "^3.6.4",
         "typescript": "^5",
       },
