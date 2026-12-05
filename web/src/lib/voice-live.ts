@@ -5,6 +5,7 @@
 
 import { apiRequest } from "@/lib/api";
 import { addTickPull } from "@/lib/tick";
+import { holdScreen } from "@/lib/wake-lock";
 
 /** A repo's orchestrator, or one agent's pane (`name`: what the call view calls it). */
 export type VoiceTarget = { repo: string } | { pane: string; name: string };
@@ -67,6 +68,7 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
   let speaker: Speaker | null = null;
   let delegation: string | null = null;
   let stopPull = () => {};
+  let releaseScreen = () => {};
   // The bridge asked « Je raccroche ? »: the operator's words once the voice has spoken, in case it never delegates the yes.
   let confirm: { spoken: boolean; words: string } | null = null;
   let turn = ""; // what the operator said since the last silence or delegation
@@ -119,6 +121,7 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
     clearTimeout(turnTimer);
     think(false);
     stopPull();
+    releaseScreen();
     try {
       if (dc.readyState === "open") dc.send(JSON.stringify({ type: "session.close" }));
     } catch {}
@@ -237,6 +240,7 @@ export async function startLiveCall(target: VoiceTarget, h: Handlers): Promise<L
     if (pc.connectionState === "failed") hangUp("connection");
   };
 
+  releaseScreen = holdScreen(); // a sleeping screen hangs the call up
   try {
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
