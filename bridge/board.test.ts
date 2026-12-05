@@ -2401,6 +2401,13 @@ describe("promptAndConfirm — a prompt swallowed by a first-run modal", () => {
     expect(calls).toEqual(["promptAgent", "sendPaneKeys"]);
   });
 
+  it("strips control bytes from the prompt before it reaches the pane (S9)", async () => {
+    const texts: string[] = [];
+    const client = { promptAgent: async (p: { text: string }) => void texts.push(p.text), getAgent: async () => ({ agent_status: "working", turn: 1 }) };
+    await promptAndConfirm(client as never, "w1:p1", "spec\u001b[2J\nfin", async () => {}, { local: true });
+    expect(texts).toEqual(["spec[2J\nfin"]);
+  });
+
   it("stops at the first attempt when the prompt plainly landed", async () => {
     const { client, calls } = swallowingHerdr(0);
     await promptAndConfirm(client as never, "w1:p1", "x", async () => {}, { firstAfterLaunch: true });

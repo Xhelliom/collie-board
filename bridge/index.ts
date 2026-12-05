@@ -69,6 +69,7 @@ import { sweepWorktrees } from "./worktree-sweep.ts";
 import { Hlc, loadPairId } from "./journal.ts";
 import { JournalSync } from "./journal-sync.ts";
 import { voiceFollow } from "./voice-live.ts";
+import { readTailnetHosts } from "./tailnet.ts";
 
 // How often the registry rescans the filesystem for sessions that appeared/disappeared after boot.
 const SESSION_REFRESH_MS = 15_000;
@@ -79,6 +80,8 @@ const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 // Entry point: resolve config, wire the pieces, start polling and serving.
 const cfg = loadConfig();
+// An install whose .env predates the default Host allowlist stays reachable from the phone.
+cfg.publicHosts.push(...readTailnetHosts(cfg.port));
 
 // Ensure the state dir exists with private (0700) perms before push/snooze/uploads write into it —
 // it holds push subscription endpoints and uploaded images, so keep it owner-only.

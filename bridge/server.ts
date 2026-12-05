@@ -33,7 +33,7 @@ import type { StateEngine } from "./state-engine.ts";
 import { SEEN_HEADER } from "./seen.ts";
 import { redactAnsi, redactDeep } from "./redact.ts";
 import { revealPane } from "./reveal.ts";
-import { asPaste } from "./paste.ts";
+import { asPaste, stripControls } from "./paste.ts";
 import { shellSplit } from "./shell-mode.ts";
 import { processStartedAt } from "./proc.ts";
 import { metered, routeCostSnapshot } from "./route-cost.ts";
@@ -202,7 +202,7 @@ export function startServer(opts: {
     (h, paneId, txt, submit) => {
       const snap = registry.get()?.engine.current();
       const shell = submit ? shellSplit(snap, adapters, paneId, txt) : null;
-      const sent = shell?.rest ?? txt;
+      const sent = stripControls(shell?.rest ?? txt);
       return sendReplySteps(h, paneId, asPaste(snap, paneId, sent), submit, cfg.submitKeys, undefined, { text: sent, force: false }, shell?.prefix);
     },
     async (cwd) => {
@@ -767,9 +767,13 @@ export function startupWarnings(cfg: Config): string[] {
       `[bridge] WARNING: COLLIE_BOARD_TRUSTED_USER is empty — any tailnet device/user that reaches the bridge gets full write access. Set it to your tailnet login (see README → Variant A).`,
     );
   }
-  if (cfg.publicHosts.length === 0) {
+  if (cfg.anyHost) {
     warnings.push(
-      `[bridge] WARNING: COLLIE_BOARD_PUBLIC_HOSTS is empty — Host-header validation is OFF (DNS rebinding not blocked). Set it to your MagicDNS name, especially under plain-HTTP serve mode or behind a reverse proxy.`,
+      `[bridge] WARNING: COLLIE_BOARD_ANY_HOST is on — Host-header validation is OFF (DNS rebinding not blocked). Unset it and list your hosts in COLLIE_BOARD_PUBLIC_HOSTS.`,
+    );
+  } else if (cfg.publicHosts.length === 0 && cfg.allowedOrigins.length === 0) {
+    warnings.push(
+      `[bridge] WARNING: COLLIE_BOARD_PUBLIC_HOSTS is empty and no tailnet name was found — only loopback is answered. Set it to the host your phone opens.`,
     );
   }
   return warnings;
@@ -1123,7 +1127,7 @@ async function replyPane(
   const submit = body.submit ?? true;
   const ae = req.headers.get("accept-encoding");
   const shell = submit ? shellSplit(engine.current(), adapters, paneId, txt) : null;
-  const sent = shell?.rest ?? txt;
+  const sent = stripControls(shell?.rest ?? txt);
   const outcome = await sendReplySteps(herdr, paneId, asPaste(engine.current(), paneId, sent), submit, cfg.submitKeys, undefined, {
     text: sent,
     force: body.force === true,
@@ -1441,12 +1445,11 @@ async function uploadPane(
 
 /**
  * Access gate for the API:
- *  - Host allowlist (opt-in): when COLLIE_BOARD_PUBLIC_HOSTS is set, the request's Host header must be a
- *    loopback form, one of those hosts, or the host of an allowed origin — otherwise rejected,
- *    BEFORE any Origin logic (fail-closed). This defeats DNS rebinding, where a browser is tricked
- *    into sending Host==Origin==evil.example so a bare same-origin check trivially passes — acute
- *    under COLLIE_BOARD_SERVE_MODE=http (no TLS). Empty COLLIE_BOARD_PUBLIC_HOSTS keeps the legacy behaviour so
- *    existing deployments don't break (see the startup warning).
+ *  - Host allowlist (default on): the request's Host header must be a loopback form, a
+ *    COLLIE_BOARD_PUBLIC_HOSTS entry (plus the tailnet name read at startup), or the host of an allowed
+ *    origin — otherwise rejected, BEFORE any Origin logic (fail-closed). This defeats DNS rebinding,
+ *    where a browser is tricked into sending Host==Origin==evil.example so a bare same-origin check
+ *    trivially passes. COLLIE_BOARD_ANY_HOST=1 turns it off.
  *  - Same-origin only (Origin host must equal Host) — defeats cross-site requests/CSRF. Browsers
  *    omit Origin on same-origin GETs (so the snapshot poll passes); they send it on POSTs.
  *    localhost and explicitly-configured origins are also allowed.
@@ -1455,8 +1458,9 @@ async function uploadPane(
  *    fetch/SW POSTs, so a missing Origin on a remote write is a non-browser or Origin-stripped
  *    request — reject it. GET stays exempt even at `level === "write"` (e.g. the backup export,
  *    write-gated only for its device-auth check below): browsers omit Origin on a same-origin GET.
- *  - Optional Tailscale identity: if a trusted user is configured and `tailscale serve` injects a
- *    `Tailscale-User-Login`, it must match.
+ *  - Optional Tailscale identity: if a trusted user is configured, a non-loopback request must carry
+ *    a matching `Tailscale-User-Login` — an absent one is refused too (a tagged or shared node). Loopback
+ *    (local agents) and COLLIE_BOARD_SKIP_SERVE (no tailscale to inject it) stay exempt.
  */
 export function checkAccess(
   req: Request,
@@ -1465,9 +1469,9 @@ export function checkAccess(
 ): { ok: true } | { ok: false; reason: string } {
   const host = req.headers.get("host") ?? "";
 
-  // Host-header allowlist — only when the operator opted in (COLLIE_BOARD_PUBLIC_HOSTS non-empty). Fail
-  // closed, before the Origin logic, so a rebinding request (Host==Origin==evil) never reaches it.
-  if (cfg.publicHosts.length > 0 && !isHostAllowed(host, cfg)) {
+  // Host-header allowlist, on unless the operator turned it off. Fail closed, before the Origin logic,
+  // so a rebinding request (Host==Origin==evil) never reaches it.
+  if (!cfg.anyHost && !isHostAllowed(host, cfg)) {
     return { ok: false, reason: "host not allowed" };
   }
 
@@ -1497,9 +1501,8 @@ export function checkAccess(
     return { ok: false, reason: "origin required" };
   }
 
-  if (cfg.trustedUser) {
-    const login = req.headers.get("tailscale-user-login");
-    if (login && login !== cfg.trustedUser) {
+  if (cfg.trustedUser && !cfg.skipServe && !LOOPBACK_HOST.test(host)) {
+    if (req.headers.get("tailscale-user-login") !== cfg.trustedUser) {
       return { ok: false, reason: "identity not trusted" };
     }
   }

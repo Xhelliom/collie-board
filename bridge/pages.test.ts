@@ -101,7 +101,7 @@ describe("custom pages", () => {
       `"default-src 'self'; connect-src 'self'; img-src 'self' data:; " +\n  "style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; " +\n  "manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'"`,
     );
     // Only the fields checkAccess reads, pinned — loadConfig() would pick up the host's .env (public hosts…).
-    const cfg = { publicHosts: [], allowedOrigins: [], port: 8788, trustedUser: "" } as unknown as Config;
+    const cfg = { publicHosts: ["h"], allowedOrigins: [], port: 8788, trustedUser: "" } as unknown as Config;
     const req = (origin?: string) => new Request("http://h/api/cards", { headers: { host: "h", ...(origin ? { origin } : {}) } });
     expect(checkAccess(req("null"), cfg).ok).toBe(false);
     expect(checkAccess(req("http://h"), cfg).ok).toBe(true);

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { asPaste } from "./paste.ts";
+import { asPaste, stripControls } from "./paste.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 import { classifyUserText, unwrapPastes } from "./transcript.ts";
 
@@ -27,6 +27,14 @@ describe("asPaste", () => {
   test("an end marker inside the text cannot close the paste early; newlines and tabs stay", () => {
     const out = asPaste(snap("claude"), "p1", `a\n\tb\u001b[201~c${long}`);
     expect(out).toBe(`\u001b[200~a\n\tb[201~c${long}\u001b[201~`);
+  });
+});
+
+describe("stripControls (S9)", () => {
+  test("a short text, to any program, loses its escape sequences; newlines and tabs stay", () => {
+    expect(asPaste(snap("codex"), "p1", "a\u001b]0;x\u0007b\n\tc\u009b")).toBe("a]0;xb\n\tc");
+    expect(asPaste(undefined, "p1", "\u001b[201~ok")).toBe("[201~ok");
+    expect(stripControls("é\u007f✓")).toBe("é✓");
   });
 });
 

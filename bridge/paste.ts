@@ -19,13 +19,23 @@ function keeps(ch: string): boolean {
 }
 
 /**
+ * Text typed into a terminal, minus its control bytes (S9, revue 2026-12): a card spec, a comment or
+ * an agent's text must not carry an escape sequence into the program on the other side, whatever its
+ * length or the program. Keys are sent apart (`send_keys`), so nothing legitimate is lost.
+ */
+export function stripControls(text: string): string {
+  return [...text].filter(keeps).join("");
+}
+
+/**
  * The bytes to type for `text` into `paneId`: framed as a bracketed paste when the pane runs Claude
- * Code and the text is long, untouched otherwise. Only Claude: a program that never enabled
+ * Code and the text is long, bare otherwise — control bytes stripped in both cases. Only Claude: a program that never enabled
  * bracketed-paste mode would show the markers as text (herdr passes them through unchecked).
  */
-export function asPaste(snap: EngineSnapshot | undefined, paneId: string, text: string): string {
+export function asPaste(snap: EngineSnapshot | undefined, paneId: string, raw: string): string {
+  const text = stripControls(raw);
   if (text.length <= PASTE_MIN_CHARS) return text;
   if (!snap || snap.bridge === "disconnected") return text;
   if (snap.agents.find((a) => a.paneId === paneId)?.agent !== "claude") return text;
-  return `${PASTE_START}${[...text].filter(keeps).join("")}${PASTE_END}`;
+  return `${PASTE_START}${text}${PASTE_END}`;
 }

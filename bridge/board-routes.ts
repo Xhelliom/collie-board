@@ -643,6 +643,7 @@ async function route(
   // another name, so it is write-gated, audited, and the only place it can be set (ADR 0020).
   if (pathname === REPOS_GATE_ROUTE) {
     if (req.method !== "POST") return ctx.text("method not allowed", 405);
+    if (req.headers.get(PANE_HEADER)?.trim()) return ctx.text("the gate is the operator's setting — an agent pane may not change it", 403);
     const denied = ctx.guard("write");
     if (denied) return denied;
     let body: unknown;
