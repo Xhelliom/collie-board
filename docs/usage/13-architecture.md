@@ -29,7 +29,7 @@ replaces the `tailscale serve` box; everything below the front door is identical
 - **The board adds no second loop.** Card reconciliation, the context gauge, handoff and wrap-up completion and the copilot's review trigger are all `engine.onUpdate` hooks on that same poll. There is no second source of truth and nothing to resync.
 - **The database holds intent, never runtime.** A card's status, cwd and agent are read from the snapshot on every request; SQLite keeps the cards, their session chain, the reviews and an append-only journal. A `disconnected` snapshot is ignored everywhere, so a socket blip can't orphan the whole board.
 - **Actions are plain HTTP** — a reply or key `POST`s to `/api/pane/:id/{reply,keys}` → Herdr `pane.send_keys`, which types into a real terminal (hence the security posture). Board writes go through the same `guard()`, because starting a card ends up being exactly that.
-- **`bridge/git.ts` is the only place the bridge shells out** — argv elements, never a shell; the one client-supplied path is validated and always follows `--`.
+- **Processes are spawned as argv, never a shell**, from a closed list of files ([ADR 0072](../../.adr/0072-six-fichiers-du-bridge-lancent-des-processus.md)). Threat model: [`SECURITY.md`](../../SECURITY.md).
 - **The UI is a static PWA** — Vite builds `web/dist`, served from disk, so a rebuild is live with no restart.
 
 Full design rationale in [`ARCHITECTURE.md`](../../ARCHITECTURE.md) — the board is §9. Decisions that

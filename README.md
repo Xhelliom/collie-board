@@ -168,6 +168,8 @@ either way.
 
 ## ⚠️ Security — read before you run it
 
+Threat model and how to report a flaw: [`SECURITY.md`](SECURITY.md).
+
 **Collie is remote shell access to your machine, by design.** One bridge call types arbitrary
 keystrokes into a live terminal pane, so anyone who can reach the URL can read every pane (source,
 secrets, env, agent output) and run any command as your user. No sandbox, no command allow-list
@@ -196,8 +198,7 @@ Five sharp edges:
 - **The board touches your repositories, not just your terminals** — this fork's own widening of the
   surface. A card creates a git worktree and a branch; the integration taps run `git merge --no-ff`
   into your main checkout, `git push`, and `gh pr create` with whatever credentials `gh` already
-  holds. `bridge/git.ts` is the only place the bridge shells out (argv elements, never a shell; the
-  one client-supplied path validated and always after `--`), and every board write goes through the
+  holds. Commands are spawned as argv, never through a shell, and every board write goes through the
   same `guard()` and the same audit log as typing into a pane. None of that changes the conclusion:
   someone who reaches the URL can also move code into your default branch.
 
