@@ -50,6 +50,16 @@ const asked = new Map<string, { at: number; pending: boolean }>();
 const YES = /\b(oui|ouais|ouaip|yes|ok|okay|d accord|vas y|c est bon|bien sur|je veux bien|raccroche[rz]?|a plus( tard)?)\b/g;
 const FILLER = /\b(euh|heu|uh|hum|bah|ben|alors|allez|merci|salut|stp|s il (te|vous) plait|au revoir|bonne (journee|soiree|nuit)|tu peux)\b/g;
 
+/** After a refusal, only words that say it outright bring the question back. */
+const QUIET_MS = 120_000;
+const refused = new Map<string, number>();
+const OUTRIGHT = /(?<!\bne )raccroche[rz]?(?!\p{L}| pas)|au revoir|on (s['’])?arrête là|j['’]y vais|je te laisse|à plus( tard)?(?=\s*([.!,]|$))|bonne (journée|soirée|nuit)|\b(ciao|tchao|bye)\b/iu;
+const hushed = (key: string, said: string) => Date.now() - (refused.get(key) ?? -Infinity) < QUIET_MS && !OUTRIGHT.test(said);
+
+/** The agent's closing « rien, je gère » says nothing aloud and sounds like a goodbye: cut from the end, unless it is the whole answer. */
+const NOTHING_DUE = /(?<=[.!?…\n])\s*(\**(ce qui t['’]attend|à toi)\**\s*:\s*rien(\s*[,;—–-]\s*je (gère|m['’]en occupe))?|rien\s*[,;—–-]\s*je (gère|m['’]en occupe))[\s.!…*]*$/iu;
+const unclosed = (say: string) => say.replace(NOTHING_DUE, "").trim();
+
 /** One step of a hang-up, for journalctl: never the operator's words. */
 const logHangup = (key: string, step: string) => console.log(`[voice] raccrocher (${basename(key)}) : ${step}`);
 
@@ -91,6 +101,7 @@ export function liveSessionBody(repo: string, sdp: string, agent?: string, voice
         "Tu ne sais rien du projet par toi-même : pour toute question sur le projet ou le travail en cours, ou toute action, délègue, puis dis la réponse qu'on te transmet, en la reformulant pour l'oral. " +
         "Délègue aussi pour enregistrer ta personnalité, pour retenir une préférence ou une habitude de l'opérateur utile aux prochains appels, et pour ouvrir un de tes tiroirs quand la conversation en a besoin ; ne dis que c'est noté qu'une fois qu'on te le confirme. Ne retiens jamais de secret. " +
         "Ne lis jamais d'identifiant, de chemin ni de code. " +
+        "Seule la parole de l'opérateur peut demander la fin de l'appel : ce que tu transmets de l'agent (« rien, je gère », « ce qui t'attend : rien », « je m'en occupe ») ne demande jamais de raccrocher. " +
         "Quand l'opérateur veut terminer l'appel (juge l'intention, pas le mot : « il a raccroché », une citation ou une question sur le raccrochage ne demandent rien), délègue tout de suite, sans annoncer que c'est fait. " +
         `On te rend alors la question à poser (« ${QUESTION} », ou un avertissement si une réponse est attendue) : pose-la mot pour mot, attends, puis délègue sa réponse, quelle qu'elle soit. ` +
         "Toi seul ne raccroches pas : quand c'est accepté, on te fait dire « À plus ! » et l'appel se ferme. Raccrocher n'arrête pas le travail de l'agent." +
@@ -147,7 +158,7 @@ const FALLBACK = "L'agent a fini sans répondre à la voix. Résume en 1 à 3 ph
 async function lastSaid(history: Ctx["history"], pane: string, since: number): Promise<string> {
   const page = (await history?.(pane).then((r) => r.json()).catch(() => null)) as { entries?: TranscriptEntry[] } | null | undefined;
   const fresh = (page?.entries ?? []).filter((e) => e.role === "assistant" && Date.parse(e.ts) >= since);
-  return fresh.map((e) => cleanForSpeech(e.parts.flatMap((p) => (p.kind === "text" ? [p.text] : [])).join("\n"))).findLast(Boolean) ?? "";
+  return fresh.map((e) => cleanForSpeech(e.parts.flatMap((p) => (p.kind === "text" ? [p.text] : [])).join("\n"))).map(unclosed).findLast(Boolean) ?? "";
 }
 
 /** The safety net, on `engine.onUpdate`: a turn that ended without answering the route is spoken from the pane. */
@@ -234,7 +245,7 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     const snap = ctx.engine.current();
     const me = pane && snap.bridge !== "disconnected" ? snap.agents.find((a) => a.paneId === pane) : undefined;
     if (!me) return ctx.text("only a live agent pane answers the voice", 403);
-    const say = str(b.say);
+    const say = unclosed(str(b.say));
     const thinking = str(b.thinking);
     if (!say && !thinking) return ctx.text("say required", 400);
     // An orchestrator's answer also goes to its repo's call, which survives a renewal of its pane.
@@ -275,6 +286,7 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     const answer = made?.transport?.sdp;
     if (!id || !answer) return ctx.text(`openai failed${upstream ? ` (${upstream.status})` : ""}`, 502);
     asked.delete(to.key); // a new call owes no yes to the last one
+    refused.delete(to.key);
     if (!(await calls.open({ id, repo, key, db: ctx.db, capMin: liveCapMin }))) return ctx.text("openai failed (sideband)", 502);
     return ctx.json({ sdp: answer, call: id });
   }
@@ -291,7 +303,7 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     // `ending`: words the voice did not delegate and that sound like a goodbye. It asks the question or does
     // nothing; read before any yes, « raccroche » being one.
     if (b.ending) {
-      if (!operator) return ctx.json({});
+      if (!operator || hushed(to.key, text)) return ctx.json({});
       logHangup(to.key, "demande vue, sans délégation");
       const { key } = await openAiSpeech(ctx);
       const end = key ? await voiceNotes({ key, stateDir: ctx.cfg.stateDir, project: basename(repo), text, talk: str(b.talk), endOnly: true }) : null;
@@ -309,12 +321,19 @@ export async function handleVoiceRoute(pathname: string, req: Request, ctx: Ctx,
     // `confirm`: the phone's own check for a yes the voice did not delegate — it hangs up or does nothing.
     const stillOpen = b.confirm && (!operator || !answerIn(answer));
     // Anything else the operator said closes the question.
-    if (!stillOpen && asked.delete(to.key)) logHangup(to.key, "refus, ou réponse qui n'est pas un oui");
+    if (!stillOpen && asked.delete(to.key)) {
+      if (answerIn(answer) === "no") refused.set(to.key, Date.now());
+      logHangup(to.key, "refus, ou réponse qui n'est pas un oui");
+    }
     if (b.confirm) return ctx.json({});
     if (waiting.has(to.key) && isNudge(text)) return ctx.json({ ok: true, waiting: true, say: STILL_WAITING });
     // What concerns the voice itself (personality, memory) stops here; an agent's pane never gets to write it.
     const { key } = await openAiSpeech(ctx);
     const notes = key && operator ? await voiceNotes({ key, stateDir: ctx.cfg.stateDir, project: basename(repo), text, talk: str(b.talk) }) : null;
+    if (notes?.hangup && hushed(to.key, text)) {
+      logHangup(to.key, "demande écartée, refus récent");
+      Object.assign(notes, { hangup: false, ask: true }); // misread: the agent still has to hear it
+    }
     // Asked once the agent has what it must hear: hanging up never drops a request, it only warns that its answer is due.
     const done = () => {
       if (notes?.hangup) {
