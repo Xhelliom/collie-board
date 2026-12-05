@@ -4,3 +4,7 @@
 {"v":1,"hlc":"1796507479441.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Refaire le README autour des fonctions phares","status":"backlog"},"ts":1796507469327}}
 {"v":1,"hlc":"1796507503402.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"a54958f3-f115-491c-8d39-e3e230f88682"}}
 {"v":1,"hlc":"1796507503384.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796507507489.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/refaire-le-readme-autour-des-fonctions-phares"}}
+{"v":1,"hlc":"1796507507489.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796507507489.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796507506582}}
+{"v":1,"hlc":"1796507507489.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.template","payload":{"templateId":"292eba1a-54c1-4f75-9840-4c31bd97bda3","name":"Documentation","key":"doc","kind":"claude","args":["--model","sonnet"],"model":null},"ts":1796507507355}}
