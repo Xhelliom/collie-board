@@ -61,7 +61,7 @@ export function TabActionsSheet({
     if (!open) return;
     setLabel(tab?.label ?? "");
     reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the tab id: a poll must not clobber the label being typed
   }, [open, tab?.tabId]);
 
   // Autofocus the label input when rename mode opens, so the phone keyboard pops without a second tap.

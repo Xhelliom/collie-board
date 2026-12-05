@@ -1,8 +1,8 @@
 # Variant A — `tailscale serve` + person identity (default)
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 The happy path from [Install](04-install.md). `tailscale serve` terminates TLS on your MagicDNS name and
 injects `Tailscale-User-Login`; set `COLLIE_BOARD_TRUSTED_USER` to your tailnet login and the bridge

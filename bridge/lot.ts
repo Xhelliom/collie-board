@@ -59,7 +59,7 @@ export type FoldResult =
 export const LOT_CARD_TRAILER = "Lot-Card";
 
 /**
- * Pose la branche d'une carte sur la branche de lot en UN commit à parent unique (ADR 0073), sans
+ * Pose la branche d'une carte sur la branche de lot en UN commit à parent unique (ADR 0074), sans
  * checkout : un commit lisible par carte, son fragment `changes/` dedans, que la fusion en rebase garde
  * sur la base. Rien n'est écrit en cas d'échec.
  *
@@ -81,7 +81,7 @@ export async function foldIntoLot(
   };
   const [lotSha, cardSha] = [await sha(lot), await sha(branch)];
   if (!lotSha || !cardSha) return { ok: false, kind: "other", error: `no such branch: ${lotSha ? branch : lot}` };
-  // Un lot d'avant l'ADR 0073 (merge --no-ff) : la carte y est déjà si elle en est un ancêtre.
+  // Un lot d'avant l'ADR 0074 (merge --no-ff) : la carte y est déjà si elle en est un ancêtre.
   if (await isAncestor(repoPath, cardSha, lotSha, git)) return { ok: true, merged: false };
 
   const log = await git(["log", `--format=%(trailers:key=${LOT_CARD_TRAILER},valueonly,separator=%x20)`, lotSha, "--not", cardSha], repoPath);

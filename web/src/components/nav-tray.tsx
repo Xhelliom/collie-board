@@ -13,7 +13,7 @@ import { useT } from "@/i18n";
 // The inline navigation tray: the keys you need to drive an interactive agent prompt (selection
 // menus, multi-select forms, numbered choices) WITHOUT covering the terminal mirror — it docks
 // above the composer, so you watch the menu update as you press. Keys follow Herdr's verified
-// `pane.send_keys` grammar (see HERDR_API.md): special keys bare, modifier chords joined with "+".
+// `pane.send_keys` grammar (see docs/reference/HERDR_API.md): special keys bare, modifier chords joined with "+".
 //
 // Two modes, driven by useKeyQueue. When nothing is armed and the queue is empty, a key press fires
 // immediately (the classic path). Arm one or more modifiers (⇧ Shift / Ctrl / Alt) — or once any key

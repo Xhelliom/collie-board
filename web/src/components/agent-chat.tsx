@@ -284,7 +284,7 @@ export function AgentChat({
   const dialogPresent = dialogBlock !== null;
   // A screen the transcript can't show holds the agent: herdr says `blocked` (folder trust, one repo
   // MCP server), or it says `idle` while the input box is gone (the multi-server MCP checklist) —
-  // HERDR_API.md § first-run screens. Reading mode shows it in a banner unless a grammar lifted it.
+  // docs/reference/HERDR_API.md § first-run screens. Reading mode shows it in a banner unless a grammar lifted it.
   const terminalScreenHolds = useMemo(() => {
     if (dialogBlock || !display) return false;
     if (agent?.status === "blocked") return true;
@@ -481,7 +481,7 @@ export function AgentChat({
         setStatus(result.error || tr("pane.sendFailed"), "error");
       }
     },
-    [readOnly, paneId, session, requestedLines, shown.revision, revalidator],
+    [readOnly, paneId, session, requestedLines, shown.revision, revalidator, tr],
   );
 
   // Answer a dialog's "Type something." row: same guard, then digit → text → Enter.
@@ -503,7 +503,7 @@ export function AgentChat({
         setStatus(result.error || tr("pane.sendFailed"), "error");
       }
     },
-    [readOnly, paneId, session, requestedLines, shown.revision, revalidator],
+    [readOnly, paneId, session, requestedLines, shown.revision, revalidator, tr],
   );
 
   // Tap a wizard control (an option digit, step navigation, or the review step's submit/cancel).
@@ -536,7 +536,7 @@ export function AgentChat({
         setStatus(result.error || tr("pane.sendFailed"), "error");
       }
     },
-    [readOnly, paneId, session, requestedLines, shown.revision, revalidator],
+    [readOnly, paneId, session, requestedLines, shown.revision, revalidator, tr],
   );
 
   // Tap a preview-dialog control (an option, the note add/edit/remove, or the wizard step nav).
@@ -576,7 +576,7 @@ export function AgentChat({
         revalidator.revalidate();
       }
     },
-    [readOnly, paneId, session, requestedLines, shown.revision, revalidator],
+    [readOnly, paneId, session, requestedLines, shown.revision, revalidator, tr],
   );
 
   // Tap a multi-select control (toggle a checkbox, Submit, the "Chat about this" escape, or the
@@ -609,7 +609,7 @@ export function AgentChat({
         setStatus(result.error || tr("pane.sendFailed"), "error");
       }
     },
-    [readOnly, paneId, session, requestedLines, shown.revision, revalidator],
+    [readOnly, paneId, session, requestedLines, shown.revision, revalidator, tr],
   );
 
   // NOTE: the composer is deliberately NOT auto-focused on open/switch — that would pop the Android
@@ -855,7 +855,7 @@ export function AgentChat({
             session={session}
             agent={agent?.agent}
             // The poll's own heartbeat, NOT the pane's `revision` — herdr 0.7.x returns 0 for every
-            // pane, always (HERDR_API.md), so a revision tick fires once at mount and never again.
+            // pane, always (docs/reference/HERDR_API.md), so a revision tick fires once at mount and never again.
             poll={revalidator.state}
             onUnavailable={markNoReading}
             orchestrator={orchestrator}

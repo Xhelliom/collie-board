@@ -7,7 +7,7 @@ import { isHorizontalRule } from "@/lib/harness/claude/markers";
 
 // Reading mode shows the conversation, and a screen that is not part of it — the folder-trust
 // prompt, a repo's MCP approval, any first-run choice — never reaches the transcript. herdr reports
-// the agent `blocked` in front of those (HERDR_API.md § "First-run screens"); when no grammar lifted
+// the agent `blocked` in front of those (docs/reference/HERDR_API.md § "First-run screens"); when no grammar lifted
 // the screen into buttons, this banner shows its last rows and the keys that answer it, so the card
 // that "never starts" doesn't need a trip to terminal mode. It is derived from the poll each time,
 // so it goes away by itself once the agent is working again or the screen stops blocking.

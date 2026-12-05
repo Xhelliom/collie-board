@@ -1,8 +1,8 @@
 # Variant B — identity-aware proxy + per-device authorisation
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 Use this when some devices should **drive** agents and others should be **read-only** — e.g. your
 phone can reply, but a shared/less-trusted device can only watch. Collie reads an opaque device id

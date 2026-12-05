@@ -9,6 +9,25 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.398.2] - 2026-12-05
+
+### Added
+
+- Tests des frontières : miroir (XSS), nettoyage HTML, variantes du masquage des secrets (43c072c)
+
+### Changed
+
+- ESLint tourne sur `web/` (typescript-eslint et règles des hooks React), en local et en CI (c9d8fbf)
+- CI : build web, couverture des deux côtés (sans seuil), audit des dépendances de production, actions épinglées par SHA, `contents: read` (78d5335)
+- Reference and audit documents moved from the root to `docs/`; comments point to the new paths (da440dc)
+- Le serveur HTTP est testé par de vraies requêtes (accès, en-têtes de sécurité, upload, gate). (eee7065)
+
+### Fixed
+
+- Nettoyage HTML : un guillemet isolé, `<!-->`, `--!>` ou `<-x` ne laissent plus passer un script (43c072c)
+- Nettoyage HTML : `<img/onerror=…>` perd son gestionnaire, le texte d'un attribut n'est plus altéré (43c072c)
+- Nettoyage HTML : un `<embed>` ou `<frame>` n'efface plus le reste de la page (43c072c)
+
 ## [0.398.1] - 2026-12-05
 
 ### Changed
@@ -4951,7 +4970,7 @@ See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 ## [0.46.1] - 2026-07-29
 
 ### Fixed
-- **Clean up / Discard answered `herdr worktree.remove: invalid_request`.** The socket field is `workspace_id`; the CLI flag is `--workspace`, and the flag name is what got copied. Live-probed against 0.7.5 and written down in [`HERDR_API.md`](./HERDR_API.md) — the CLI and the socket disagreeing is exactly the kind of trap that file exists for.
+- **Clean up / Discard answered `herdr worktree.remove: invalid_request`.** The socket field is `workspace_id`; the CLI flag is `--workspace`, and the flag name is what got copied. Live-probed against 0.7.5 and written down in [`HERDR_API.md`](docs/reference/HERDR_API.md) — the CLI and the socket disagreeing is exactly the kind of trap that file exists for.
 
 ## [0.46.0] - 2026-07-29
 

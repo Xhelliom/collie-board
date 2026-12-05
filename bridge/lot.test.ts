@@ -55,7 +55,7 @@ describe("a lot's branch (ADR 0041)", () => {
     expect(await foldIntoLot(dir, lot, "board/c3")).toEqual({ ok: true, merged: true });
 
     expect(sh(dir, "ls-tree", "--name-only", lot).split("\n")).toEqual(["base.txt", "one.txt", "three.txt", "two.txt"]);
-    // ADR 0073: one single-parent commit per card, no merge commit.
+    // ADR 0074: one single-parent commit per card, no merge commit.
     expect(sh(dir, "log", "--merges", "--format=%s", `main..${lot}`)).toBe("");
     expect(sh(dir, "log", "--format=%s", `main..${lot}`).split("\n")).toEqual(["feat: board/c3", "feat: board/c2", "feat: board/c1"]);
     // main and the main checkout are untouched.

@@ -1,8 +1,8 @@
 # Overview
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 **A phone Kanban for your [Herdr](https://herdr.dev) agent herd, served over Tailscale.** Dictate a
 task into a card. Tap it: the board opens its own git worktree, its own herdr workspace and its own
@@ -14,7 +14,7 @@ Underneath is the herd mirror it inherited from [Collie](https://github.com/Alta
 pane with a colored terminal, a slash-command palette, a special-keys pad, a reading mode over the
 agent's own transcript, and a history you can scroll and search. An agent's terminal dialogs —
 permission prompts, question menus, plan approvals — become native phone buttons through a
-per-agent *harness adapter* ([`HARNESS_CONTRIBUTING.md`](../../HARNESS_CONTRIBUTING.md)). The reply box
+per-agent *harness adapter* ([`HARNESS_CONTRIBUTING.md`](../reference/HARNESS_CONTRIBUTING.md)). The reply box
 is an ordinary text field, so your phone's own voice dictation works in it.
 
 A Herdr plugin (thin launcher) plus a Bun/TypeScript bridge running as a `systemd --user` service,

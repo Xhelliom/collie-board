@@ -3,13 +3,13 @@
 > **Fork note.** This document is upstream Collie's and still describes the bridge accurately —
 > the deployment model, the interaction loop and especially §6's security posture are unchanged and
 > remain load-bearing. What Collie Board adds sits on top of it and is described in §9; the fork is now
-> independent of upstream — origin and point of divergence in [`UPSTREAM.md`](UPSTREAM.md).
+> independent of upstream — origin and point of divergence in [`UPSTREAM.md`](docs/archive/upstream/UPSTREAM.md).
 
 > **Why Collie is shaped the way it is.** The deployment model, the interaction loop, and especially
 > the security posture — the reasoning the code can't state itself. This describes what is built; a
 > few deliberate *non*-decisions are called out as such, and §8 parks ideas that are not built on
 > purpose. For how to run it see [`README.md`](README.md); for repo conventions
-> [`CLAUDE.md`](CLAUDE.md); for the verified socket contract [`HERDR_API.md`](HERDR_API.md).
+> [`CLAUDE.md`](CLAUDE.md); for the verified socket contract [`HERDR_API.md`](docs/reference/HERDR_API.md).
 
 ## 1. The problem (real workflow, real pain)
 
@@ -93,7 +93,7 @@ so they don't get re-discovered from scratch or acted on by accident.
   either as a child and get a true live pane mirror, or even a full interactive terminal, instead of
   polled snapshots. **But raw ANSI frames need a real terminal emulator to render** (cursor movement,
   screen clears, scroll regions — well beyond the current SGR-color-only parser, see
-  [`HERDR_API.md`](HERDR_API.md)), and rendering that faithfully in the browser would breach §6's
+  [`HERDR_API.md`](docs/reference/HERDR_API.md)), and rendering that faithfully in the browser would breach §6's
   "pane output is React text nodes only" XSS boundary. Adopt this deliberately, with a real
   terminal-emulator library and a re-examined threat model — or not at all. This is the designated
   parking spot for that idea; don't half-do it.
@@ -102,3 +102,15 @@ so they don't get re-discovered from scratch or acted on by accident.
 ## 9. The board (this fork)
 
 → [`docs/architecture/09-the-board-this-fork.md`](docs/architecture/09-the-board-this-fork.md)
+
+## 10. Glossary
+
+Code and comments are in English; a few domain words stay French. Don't rename them.
+
+| Word | Meaning |
+|---|---|
+| **carte** | Card: one task on the board, the durable unit. |
+| **lot** | Batch: a planned run over a chosen set of cards (`Run` in `bridge/db.ts`). The operator launches it. |
+| **recette** | Manual checks: the steps the operator tests by hand on a card, and their verdict (`bridge/recette.ts`). |
+| **fiche** | A card's detail page and its four states: to do, running, stopped, done (`web/src/lib/card-fiche.ts`). |
+| **phase** | A named group of cards within a repo's roadmap; its progress is derived ([ADR 0021](.adr/0021-a-project-is-a-roadmap-phases-and-lots-planned-by-an-agent-that-never-launches.md)). |

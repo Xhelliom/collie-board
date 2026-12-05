@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit des notifications, règle reprise par l'ADR 0011
 
-Partie de [`NOTIFY_AUDIT.md`](../../NOTIFY_AUDIT.md), qui en est le sommaire.
+Partie de [`NOTIFY_AUDIT.md`](../dev/NOTIFY_AUDIT.md), qui en est le sommaire.
 
 Ordonnées par rapport valeur/coût. **Aucun code n'est écrit dans le cadre de la carte d'audit.**
 
@@ -80,7 +80,7 @@ et il annule tous les sous-titres en vol.
 La seconde est un changement de posture et mérite un ADR. **Pas d'implémentation avant l'arbitrage.**
 **Acceptation** : une décision écrite, avec son ADR si l'option 2 est retenue.
 
-## N6 — Le board comme source d'événements notifiables — ✅ arbitrage rendu, [§6](../../NOTIFY_AUDIT.md#partie-6--le-board-comme-source-dévénements-notifiables-carte-n6)
+## N6 — Le board comme source d'événements notifiables — ✅ arbitrage rendu, [§6](../dev/NOTIFY_AUDIT.md#partie-6--le-board-comme-source-dévénements-notifiables-carte-n6)
 
 > **Rendu le 2026-08-26, en ADR le 2026-09-01**
 > ([0011](../../.adr/0011-the-board-may-raise-an-alert-that-can-retract.md)).
@@ -207,7 +207,7 @@ Deux points d'attention :
   faire attendre y touche plus profondément qu'un hook. La contrainte de surface upstream est un coût
   de rebase, pas un principe : elle ne pèse que si le fork tire encore d'upstream — à trancher, et à
   écrire, avant de s'en affranchir ici. *Tranché à la livraison* : dépense assumée sur ce point précis,
-  inscrite dans [`UPSTREAM.md`](../../UPSTREAM.md) comme les autres entrées — pas d'ADR, ce n'est pas une
+  inscrite dans [`UPSTREAM.md`](../archive/upstream/UPSTREAM.md) comme les autres entrées — pas d'ADR, ce n'est pas une
   levée générale de la contrainte. La brique 24 du ledger porte la facture d'extraction correspondante.
 - Une lecture de transcript ou un sous-processus git qui pend ne doit **jamais** retarder l'alerte :
   ce qu'on attend, on l'attend sous délai borné, et on part sans lui à l'expiration. Le corps vide

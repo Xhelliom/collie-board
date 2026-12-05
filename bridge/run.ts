@@ -944,7 +944,7 @@ export function runHook(
     },
     openPr: async (card, gate) => {
       const merge = await runMergePlan(db, card, mergeModesOf);
-      // ADR 0073: rebase off on the repo — squashed, said once on the card for the lead and the operator.
+      // ADR 0074: rebase off on the repo — squashed, said once on the card for the lead and the operator.
       if (merge.note) db.recordEvent(card.id, "card.merge_mode", { mode: merge.mode, note: merge.note });
       return prForCard(db, prView(card), { autoMerge: true, gate: { ...gate, merge } });
     },

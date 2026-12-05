@@ -1292,7 +1292,7 @@ export async function enableAutoMerge(
   flags: string[] = ["--auto"],
   /** The operator's pick on a PR's sheet; every other caller keeps the squash. */
   mode: MergeMode = "squash",
-  /** A squash's commit message (ADR 0073); without it GitHub lists the PR's commits. */
+  /** A squash's commit message (ADR 0074); without it GitHub lists the PR's commits. */
   message?: { subject?: string; body?: string },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!branch || branch.startsWith("-")) return { ok: false, error: `refusing branch name ${JSON.stringify(branch)}` };

@@ -12,7 +12,7 @@ The default preference is `en`; `auto` (follow the browser) is now an explicit c
 
 ## Cost
 
-These files are upstream's, so each is a rebase conflict risk ([`UPSTREAM.md`](../UPSTREAM.md)).
+These files are upstream's, so each is a rebase conflict risk ([`UPSTREAM.md`](../docs/archive/upstream/UPSTREAM.md)).
 Formatting inside a message uses `<c>`/`<b>` rendered by `i18n/rich.tsx`.
 
 ## Not done

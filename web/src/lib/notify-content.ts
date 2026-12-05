@@ -1,7 +1,7 @@
 // The ONE place a notification's title and body are composed. All three surfaces render through it —
 // the push (notifications.ts / notify-subtitle.ts), the in-app toast (use-transitions.ts) and the
 // bell (notification-bell.tsx) — so a better sentence is written once and lands on all three
-// (NOTIFY_AUDIT.md §1.3, card N9). Before this, three separate codes composed the same facts at three
+// (docs/dev/NOTIFY_AUDIT.md §1.3, card N9). Before this, three separate codes composed the same facts at three
 // levels of richness, and the push — the only surface that counts with the phone in a pocket — was
 // the poorest of the three.
 //
@@ -9,7 +9,7 @@
 // The bridge and the web app build from separate source trees on purpose (see the header of
 // web/src/lib/types.ts), which rules out importing across the boundary. What is new is that the
 // duplicate cannot rot — unlike `paneDisplayName`'s, whose bridge copy simply went unread and was
-// deleted (NOTIFY_AUDIT.md §2.6): `notify-content.test.ts` diffs the two copies and fails the build
+// deleted (docs/dev/NOTIFY_AUDIT.md §2.6): `notify-content.test.ts` diffs the two copies and fails the build
 // the moment they drift. Edit one, copy it over the other.
 //
 // THE TITLE IS « project · what happened »; THE BODY IS THE GESTURE EXPECTED, OR NOTHING
@@ -58,7 +58,7 @@ export interface NotifySubject {
   /**
    * The card this pane backs and its status AS OF THE MOMENT THE ALERT FIRES — not of the transition
    * that armed it: `reconcile()` moves a finished pane's card to `review` after the transition
-   * (NOTIFY_AUDIT.md §4.2).
+   * (docs/dev/NOTIFY_AUDIT.md §4.2).
    */
   cardId?: string;
   cardStatus?: string;

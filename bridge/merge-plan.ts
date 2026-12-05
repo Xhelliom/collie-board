@@ -1,4 +1,4 @@
-// How a run's PR lands on its base, so that main reads like a real project's history (ADR 0073).
+// How a run's PR lands on its base, so that main reads like a real project's history (ADR 0074).
 // A lot of several cards: one commit per card (laid by `foldIntoLot`), merged in rebase to keep them.
 // One card: squashed, under a message a person wrote the shape of — never the list of work commits.
 

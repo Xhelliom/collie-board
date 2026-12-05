@@ -413,7 +413,7 @@ export interface NotifyLogEntry {
   /** Registry name of the pane's session; absent for the primary. */
   session?: string;
   /** The card the alert was about — the subject of the sentence the bell recomposes. The pane's own
-   *  names are not carried: no notification surface names the pane (NOTIFY_AUDIT.md §2.6). */
+   *  names are not carried: no notification surface names the pane (docs/dev/NOTIFY_AUDIT.md §2.6). */
   cardTitle?: string;
   /** The card this entry's pane backed and its status when the alert fired — the bell renders the
    *  same "Review · <card>" the push sent, and taps through to the same card. */

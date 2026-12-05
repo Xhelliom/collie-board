@@ -100,7 +100,7 @@ interface NotifData {
   /** Non-pane tap destination (e.g. "settings"); absent = the default agent deep-link. */
   target?: string;
   /** The board card to open instead of the pane — set when the alert is about a card to READ, whose
-   *  pane has finished (NOTIFY_AUDIT.md §4.1). The board is primary-session-only, so no `?s=`. */
+   *  pane has finished (docs/dev/NOTIFY_AUDIT.md §4.1). The board is primary-session-only, so no `?s=`. */
   cardId?: string;
 }
 

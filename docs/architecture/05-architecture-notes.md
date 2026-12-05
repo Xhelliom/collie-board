@@ -19,7 +19,7 @@ Partie de [`ARCHITECTURE.md`](../../ARCHITECTURE.md), qui en est le sommaire.
   stream even if we wanted to; the live pane view is poll-on-status-change + caching. The bridge's
   Herdr-facing poll ticks `session.snapshot` — one RPC returning every workspace/tab/pane/agent/
   layout — falling back to the `workspace.list` + `pane.list` (+ `tab.list`) trio on older servers
-  (full contract in [`HERDR_API.md`](../../HERDR_API.md)). A long-lived `events.subscribe` stream runs
+  (full contract in [`HERDR_API.md`](../reference/HERDR_API.md)). A long-lived `events.subscribe` stream runs
   alongside purely to **poke** that poll: lifecycle events plus a per-agent-pane
   `pane.agent_status_changed` subscription trigger an immediate debounced re-poll, while the interval
   relaxes to `COLLIE_BOARD_POLL_IDLE_MS` (12 s default) whenever the stream is healthy and drops back to

@@ -73,6 +73,7 @@ export function ImagePreviewSheet({ upload }: { upload: ImageUpload }) {
     return () => {
       live = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on `file`: `upload` is a new object each render and would reset the preview
   }, [file]);
 
   const attach = (f: File) => void upload.uploadImage(f);

@@ -1,8 +1,8 @@
 # Windows (experimental)
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 The **bridge** runs on Windows against Herdr's Windows beta, and so do the `start`/`stop`/`status`
 actions (no `setup` or managed `tailscale serve` yet). Herdr there exposes its control socket as a *named pipe* named after the full socket path, not an AF_UNIX

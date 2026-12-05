@@ -1,16 +1,16 @@
-# Discussion et mentions
+# Discussion and mentions
 
-**Statut :** ✅ décidé — 2026-12-02.
+**Status:** ✅ decided — 2026-12-02.
 
-Deux fils : celui d'une **carte** (fiche → **Discussion**) et celui du **projet** (onglet **Discussion**).
+Two threads: a **card's** (card page → **Discussion**) and the **project's** (**Discussion** tab).
 
-1. Écris dans « Commenter… (@nom pour mentionner) » → **Envoyer le commentaire**.
-2. `@` ouvre la liste **Mentionner un membre** : un collègue, `@agent` (l'agent de la carte), `@orchestrateur` (dans le fil du projet).
-3. Les non lus : « {n} commentaires non lus » sur l'onglet.
+1. Write in “Comment… (@name to mention)” → **Send the comment**.
+2. `@` opens the **Mention a member** list: a colleague, `@agent` (the card's agent), `@orchestrator` (in the project thread).
+3. Unread: “{count} unread comments” on the tab.
 
-**Ce qu'on doit voir** : le commentaire « envoyé » puis « partagé » ; l'agent mentionné reçoit un court avis et répond **dans le fil**, pas ailleurs.
+**What you should see**: the comment “sent” then “shared”; the mentioned agent gets a short notice and answers **in the thread**, nowhere else.
 
-**Pièges**
-- Un collègue voit le commentaire sous ~1 min (« Synchro il y a … »).
-- `@agent` ne prend pas la main : une carte **En main** attend qu'on la rende.
-- Sans agent en cours, l'avis part au prochain démarrage.
+**Traps**
+- A colleague sees the comment within ~1 min (“Synced … ago”).
+- `@agent` does not take over: a card **In hand** waits until it is given back.
+- With no running agent, the notice goes out at the next start.

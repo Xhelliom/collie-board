@@ -90,7 +90,7 @@ const STATUS_COLUMN: Partial<Record<AgentStatus, CardStatus>> = {
  * Every column this module writes is one it DERIVED from something that already speaks: a pane's own
  * status, or a container's children. So neither is allowed to notify a second time — the pane's
  * `done` transition is exactly the alert N4 already sends, and a container deriving `review` from a
- * child would make two alerts out of one landing (NOTIFY_AUDIT.md §6.1 test 3, §4.3).
+ * child would make two alerts out of one landing (docs/dev/NOTIFY_AUDIT.md §6.1 test 3, §4.3).
  */
 export const paneReason = (status: AgentStatus | undefined): string => `agent ${status}`;
 export const DERIVED_REASON = "derived from sub-tasks";
@@ -678,7 +678,7 @@ async function agentInPane(herdr: Mux, paneId: string): Promise<string | null> {
  *
  * 1. **The prompt is typed but not submitted.** A multi-line prompt lands in Claude Code's box as
  *    `[Pasted text #N +M lines]` and sits there; one `Enter` afterwards submits it untouched. Same
- *    class as the `send_text` + `send_keys` race HERDR_API.md documents — an ack means herdr took
+ *    class as the `send_text` + `send_keys` race docs/reference/HERDR_API.md documents — an ack means herdr took
  *    the bytes, never that the TUI acted on them.
  *
  * 2. **The prompt is swallowed whole by a first-run modal.** Claude Code asks "Is this a project you
@@ -687,7 +687,7 @@ async function agentInPane(herdr: Mux, paneId: string): Promise<string | null> {
  *    select and its Enter answers "Yes, I trust this folder". Nothing is typed, nothing runs, and
  *    the pane looks perfectly normal afterwards. This hits EVERY card, because every card gets a
  *    brand-new worktree directory, and it is silent.
- *    **No longer true (herdr 0.9.5 + Claude Code 2.1.318, HERDR_API.md):** the default is now
+ *    **No longer true (herdr 0.9.5 + Claude Code 2.1.318, docs/reference/HERDR_API.md):** the default is now
  *    « No, exit », herdr reports the dialog as `blocked` and refuses the prompt (`agent_blocked`).
  *    `blocked` counts as landed below, so no Enter ever reaches it; `startCard` pre-trusts instead.
  *
@@ -712,7 +712,7 @@ export function withTrustedFolder(config: Record<string, unknown>, dir: string):
 
 /**
  * Pre-approve a checkout in Claude Code, for every launch (a card, a peer's): since Claude Code 2.1.x
- * the trust dialog defaults to « No, exit », and herdr 0.9 refuses to prompt past it (HERDR_API.md).
+ * the trust dialog defaults to « No, exit », and herdr 0.9 refuses to prompt past it (docs/reference/HERDR_API.md).
  * `$CLAUDE_CONFIG_DIR/.claude.json` when set — where Claude Code reads it. Best-effort.
  */
 export function trustFolder(dir: string, file = join(process.env.CLAUDE_CONFIG_DIR || homedir(), ".claude.json")): void {

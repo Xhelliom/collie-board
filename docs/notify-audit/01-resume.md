@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit des notifications, règle reprise par l'ADR 0011
 
-Partie de [`NOTIFY_AUDIT.md`](../../NOTIFY_AUDIT.md), qui en est le sommaire.
+Partie de [`NOTIFY_AUDIT.md`](../dev/NOTIFY_AUDIT.md), qui en est le sommaire.
 
 Le constat de départ (« toutes disent *Claude is done*, donc elles ne disent rien ») est exact, et sa
 cause n'est pas un mauvais choix de formulation : **le titre d'une notification ne peut

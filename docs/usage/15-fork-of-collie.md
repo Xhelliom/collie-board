@@ -1,8 +1,8 @@
 # A fork of Collie
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 <p align="center">
   <img src="../../assets/collie-hero.webp" alt="A collie herding a flock of sheep" width="640">
@@ -37,5 +37,5 @@ herdr's sidebar, finding a pane's transcript without herdr's optional integratio
 OpenCode support, install fixes, two herdr launch races, the desktop layout, accessibility fixes —
 is generic. The fork is now independent: none of it is offered upstream and nothing is rebased on it
 ([ADR 0059](../../.adr/0059-le-fork-est-independant-ni-briques-proposees-ni-rebase.md)).
-[`UPSTREAM.md`](../../UPSTREAM.md) says where the fork diverged; the old ledger is archived under
+[`UPSTREAM.md`](../archive/upstream/UPSTREAM.md) says where the fork diverged; the old ledger is archived under
 [`docs/archive/upstream/`](../archive/upstream/UPSTREAM_PRS.md).

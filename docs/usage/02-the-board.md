@@ -1,8 +1,8 @@
 # The board
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 Collie answers **"which agent needs me right now"**. It is deliberately stateless: a mirror of the
 herd, wiped every tick. Collie Board answers the other question — **"where is this task, and what

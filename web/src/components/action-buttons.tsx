@@ -78,7 +78,8 @@ function ActionButton({ spec, pane, spent, onRun }: { spec: Spec; pane: string; 
     let live = true;
     void Promise.resolve(plan(spec, pane)).then((r) => live && setP(r));
     return () => { live = false; };
-  }, [key, pane]); // eslint-disable-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is `spec` serialised: `spec` itself may be a new object each render
+  }, [key, pane]);
   const tone = TONE[spec.tone ?? ""] ?? TONE.neutral!;
   const off = spent || !p || !p.ok;
   return (

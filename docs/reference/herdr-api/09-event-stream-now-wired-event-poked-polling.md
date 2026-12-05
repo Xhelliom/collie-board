@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — contrat du socket herdr 0.9 vérifié en direct
 
-Partie de [`HERDR_API.md`](../../../HERDR_API.md), qui en est le sommaire.
+Partie de [`HERDR_API.md`](../HERDR_API.md), qui en est le sommaire.
 
 `events.subscribe` `{subscriptions: [{type, pane_id?}]}` keeps the connection open and streams
 events. Empty `subscriptions: []` → ack only, no events ever arrive. The ack and the event frames

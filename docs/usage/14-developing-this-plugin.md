@@ -1,8 +1,8 @@
 # Developing this plugin
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 Clone it and `herdr plugin link` it ([Install](04-install.md) above), then edit in place.
 
@@ -17,7 +17,7 @@ Clone it and `herdr plugin link` it ([Install](04-install.md) above), then edit 
   That decision is why the manifest uses `[[actions]]` and `[[build]]` and nothing else.
 - **New behaviour goes in a new file** with an `engine.onUpdate` hook, never spread across
   `server.ts`/`index.ts` — those two are the files every card in flight fights over. Nothing is
-  synchronised with upstream any more ([`UPSTREAM.md`](../../UPSTREAM.md)).
+  synchronised with upstream any more ([`UPSTREAM.md`](../archive/upstream/UPSTREAM.md)).
 
 Herdr's plugin system itself is upstream's to document:
 [authoring](https://herdr.dev/docs/plugins/) ·

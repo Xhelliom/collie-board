@@ -9,7 +9,7 @@
 // text is swallowed and the submit key ANSWERS THE DIALOG — approving whatever option was
 // highlighted (Claude highlights "Yes" by default). The message is destroyed and the bridge still
 // reports {ok:true}, because both Herdr RPCs genuinely succeeded: an ack means "herdr took the
-// bytes" (HERDR_API.md), never "the TUI acted on them". So the bridge cannot detect this; only a
+// bytes" (docs/reference/HERDR_API.md), never "the TUI acted on them". So the bridge cannot detect this; only a
 // client that can read the input box can.
 //
 // The fix makes the submit key CONDITIONAL on evidence the text reached the input box: type

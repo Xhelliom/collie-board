@@ -2342,7 +2342,7 @@ export class BoardDb {
    * ever read from the other way round (`getCard(card.dependsOn)`, the gate in cards.ts).
    *
    * NOT INDEXED, on purpose: this is a table scan, and it runs only when a card reaches
-   * `done`/`archived` (bridge/board-notify.ts, NOTIFY_AUDIT.md §6.3 B4) — a rare fact on a board
+   * `done`/`archived` (bridge/board-notify.ts, docs/dev/NOTIFY_AUDIT.md §6.3 B4) — a rare fact on a board
    * whose size is counted in hundreds. Add the index when a scan per finished card stops being
    * free, not before.
    */

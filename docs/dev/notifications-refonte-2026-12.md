@@ -3,7 +3,7 @@
 **Statut :** ❓ ouvert — à lire avec l'opérateur avant tout découpage
 
 Plainte de départ : **trop de notifications, pas assez factuelles**. Ce document remplace, pour
-l'inventaire, [`NOTIFY_AUDIT.md`](../../NOTIFY_AUDIT.md) (octobre) ; son raisonnement et la règle de
+l'inventaire, [`NOTIFY_AUDIT.md`](NOTIFY_AUDIT.md) (octobre) ; son raisonnement et la règle de
 retrait ([ADR 0011](../../.adr/0011-the-board-may-raise-an-alert-that-can-retract.md)) restent valables.
 
 Sources : le code au commit `586c7394` (v0.389.1) ; la cloche du 02/12 23:06 au 03/12 07:11

@@ -29,7 +29,7 @@ export interface NotifyPrefs {
    *  pane vanished, or its handoff never landed (bridge/board-notify.ts). Default on: nobody asked
    *  for either fact and no pane transition reports them, which is the same case `blocked` makes.
    *  ONE boolean for the whole family, not one per event — otherwise this screen becomes the
-   *  recensement of NOTIFY_AUDIT.md §6.3. */
+   *  recensement of docs/dev/NOTIFY_AUDIT.md §6.3. */
   board: boolean;
   /** « Lots : taire les cartes en cours ». While a launched lot runs and its repo's orchestrator lives,
    *  the lot's cards stay silent; the board pushes its end, the orchestrator its questions

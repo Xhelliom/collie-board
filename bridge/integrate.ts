@@ -422,7 +422,7 @@ export interface MergeGate {
   runId: string;
   ok: boolean;
   why: string;
-  /** How the PR merges (ADR 0073); absent, a plain squash. */
+  /** How the PR merges (ADR 0074); absent, a plain squash. */
   merge?: MergePlan;
 }
 

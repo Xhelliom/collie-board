@@ -61,7 +61,7 @@ export function PaneActionsSheet({
     if (!open) return;
     setLabel(pane?.paneLabel ?? "");
     reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the pane id: a poll must not clobber the label being typed
   }, [open, pane?.paneId]);
 
   // Autofocus the label input when rename mode opens, so the phone keyboard pops without a second tap.

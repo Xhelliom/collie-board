@@ -1,25 +1,25 @@
-# Phases, lots, feuille de route
+# Phases, lots, roadmap
 
-**Statut :** ✅ décidé — 2026-12-02.
+**Status:** ✅ decided — 2026-12-02.
 
-- **Phase** : un groupe de cartes (onglet **Projet**, « Hors phase » pour les autres).
-- **Lot** : une série planifiée de cartes que le board démarre seul.
-- **Roadmap** : le cap — vision, étapes, idées lointaines.
-- **Objectif** : ce qu'on veut atteindre, avec budget.
+- **Phase**: a group of cards (**Project** tab, “No phase” for the others).
+- **Lot**: a planned series of cards that the board starts by itself.
+- **Roadmap**: the heading — vision, steps, distant ideas.
+- **Objective**: what is to be reached, with a budget.
 
-## Préparer (l'orchestrateur propose, tu valides)
-Demande-lui dans la **Discussion avec l'orchestrateur** : « propose des phases / un lot / une roadmap ». Ouvre **Roadmap** pour lire **Le cap**, **Le chemin** (Fait / Maintenant / Plus loin), **Décisions** ; **Modifier** et **Ajouter une étape / une idée** sont à toi.
+## Prepare (the orchestrator proposes, you approve)
+Ask it in the **Orchestrator discussion**: “propose phases / a lot / a roadmap”. Open **Roadmap** to read **The heading**, **The path** (Done / Now / Further on), **Decisions**; **Edit** and **Add a step / Add an idea** are yours.
 
-## Lancer un lot
-1. Onglet **Projet** → le lot *planifié* → **Lancer ce lot**.
-2. Choisis le parallélisme (« Une à la fois » / « {n} à la fois ») et la **Barrière** → **Lancer {n} cartes**.
-3. Suis : « {done}/{total} mergées » ; **Reprendre** relance un lot *arrêté*.
+## Launch a lot
+1. **Project** tab → the *planned* lot → **Launch this lot**.
+2. Pick the parallelism (“One at a time” / “{count} at a time”) and the **Gate** → **Launch {count} cards**.
+3. Follow: “{done}/{total} merged”; **Resume** restarts a *halted* lot.
 
-## Objectif
-**Définir l'objectif** : ce qu'il faut atteindre, critères de réussite, **Lots au plus**, arrêt à % du quota. **Valider atteint** ou **Refuser et renvoyer au travail** est à toi.
+## Objective
+**Set the objective**: what to reach, success criteria, **Lots at most**, stop at a % of the quota. **Validate reached** or **Refuse and send back to work** is yours.
 
-**Pièges**
-- Lancer et valider sont **réservés à toi** ; l'orchestrateur prépare seulement (sauf **Autonomie** activée).
-- Deux cartes qui citent les mêmes fichiers risquent un conflit (avertissement) : enchaîne-les (**Après**).
-- Seul le créateur d'un lot le lance et le reprend (« Lot de {nom} »).
-- Lot arrêté : « L'orchestrateur attend ta décision » → ouvre-le, lis la raison, **Reprendre**.
+**Traps**
+- Launching and validating are **reserved to you**; the orchestrator only prepares (unless **Autonomy** is on).
+- Two cards naming the same files risk a conflict (warning): chain them (**After**).
+- Only a lot's creator launches and resumes it (“{name}'s lot”).
+- Halted lot: “The orchestrator awaits your decision” → open it, read the reason, **Resume**.

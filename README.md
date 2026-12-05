@@ -22,7 +22,7 @@ Collie Board is a phone-first Kanban for your [Herdr](https://herdr.dev) agents,
 7. **Multi-machine** — pair your machines with a one-time code, follow them from one app and launch cards on the repositories they offer.
 
 A card is one task: its own branch, a diff and a review on your phone, then merge or PR.
-More: [overview](docs/usage/00-overview.md) · [screens](docs/usage/01-screens.md) · [the board and runs](docs/usage/02-the-board.md) · [task-by-task guide (French)](docs/usage/guide/README.md).
+More: [overview](docs/usage/00-overview.md) · [screens](docs/usage/01-screens.md) · [the board and runs](docs/usage/02-the-board.md) · [task-by-task guide](docs/usage/guide/README.md).
 
 ## What you need
 
@@ -68,8 +68,8 @@ Read [`SECURITY.md`](SECURITY.md) (threat model, reporting) and the [security no
   - <a name="variant-d--off-host-identity-proxy-over-the-tailnet"></a>[D — off-host identity proxy over the tailnet](docs/usage/10-deployment-variants-04-variant-d-off-host-identity-proxy-over-the-tailn.md)
   - <a name="variant-e--any-other-mesh-or-tunnel-netbird-zerotier-cloudflare-tunnel"></a>[E — any other mesh or tunnel](docs/usage/10-deployment-variants-05-variant-e-any-other-mesh-or-tunnel-netbird-zerot.md)
 - [Windows (experimental)](docs/usage/11-windows-experimental.md) · [Web Push](docs/usage/17-web-push.md) · [Troubleshooting](docs/usage/12-troubleshooting.md)
-- [Architecture](docs/usage/13-architecture.md) ([full design](ARCHITECTURE.md), [Herdr socket API](HERDR_API.md))
-- [Developing this plugin](docs/usage/14-developing-this-plugin.md) ([conventions](CLAUDE.md), [harness adapters](HARNESS_CONTRIBUTING.md)) · [Changelog](CHANGELOG.md)
+- [Architecture](docs/usage/13-architecture.md) ([full design](ARCHITECTURE.md), [Herdr socket API](docs/reference/HERDR_API.md))
+- [Developing this plugin](docs/usage/14-developing-this-plugin.md) ([contributing](CONTRIBUTING.md), [conventions](CLAUDE.md), [harness adapters](docs/reference/HARNESS_CONTRIBUTING.md)) · [Changelog](CHANGELOG.md)
 
 ---
 
