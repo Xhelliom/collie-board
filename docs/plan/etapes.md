@@ -74,3 +74,30 @@
 - **Reprise autonome fiable** — validated 2026-12-02, 2 steps
 - **Conversation vocale en direct (GPT Live)** — validated 2026-12-05, 17 steps
 - **Refonte des notifications** — validated 2026-12-05, 6 steps
+
+## Phase 69 — Revue avant publication
+
+Avant d en parler publiquement : une revue sans complaisance du code (qualité, tests, sécurité vue de l extérieur, données perso dans le dépôt, première impression), puis les corrections choisies par l opérateur.
+
+### Lot — Revue · audit avant publication (launched)
+
+- **Audit avant publication : ce qui sera critiqué** — working
+
+  But : l'opérateur veut parler publiquement de Collie Board. Avant, une revue de code sans complaisance, du point de vue d'un développeur expérimenté qui découvre le dépôt sur GitHub et cherche ce qui sera critiqué (HN, Reddit, issues).
+  
+  Tu es libre de t'organiser : tu peux lancer des sous-agents (Haiku pour balayer, Sonnet pour analyser) et garder pour toi la synthèse et le jugement. AUCUNE modification de code : le livrable est un document.
+  
+  Axes :
+  1. Qualité du code : fichiers géants (bridge/server.ts, bridge/index.ts, gros composants web), code mort, duplication, cohérence bridge/web, abstractions superflues ou manquantes, mélange anglais/français dans le code et les commentaires, commentaires trop longs ou datés.
+  2. Tests : couverture réelle des chemins risqués, tests fragiles ou qui testent l'implémentation.
+  3. Sécurité vue de l'extérieur : surface « shell à distance » (le bridge tape dans de vrais terminaux), CSP, gate d'origine, dépendances, exécution de commandes (bridge/git.ts, transcribe.ts, gate.ts).
+  4. Données personnelles et secrets dans le dépôt ET son historique git : noms de machines, adresses tailnet, chemins /home/<user>, adresses e-mail, clés. Les citer par fichier et motif, sans recopier la valeur en entier.
+  5. Première impression : README, installation, licence, ADR (.adr/), CHANGELOG, lisibilité de l'historique, docs internes en français pour un public anglophone, artefacts d'origine fork (AltanS/collie).
+  
+  Livrable : docs/dev/revue-publication-2026-12.md (PR docs), en français, court en tête : les 10 critiques qu'on lirait en premier, puis chaque constat avec fichier(s), gravité (bloquant avant publication / gênant / cosmétique), coût estimé (S/M/L) et correction proposée. Termine par une proposition de lots de correction (titres, contenu, fichiers disjoints autant que possible, ordre). Publie aussi le rapport en livrable de la carte.
+
+  - [ ] docs/dev/revue-publication-2026-12.md mergé, les 10 critiques en tête
+  - [ ] Chaque constat a fichiers, gravité, coût et correction proposée
+  - [ ] Section données perso / secrets couvrant aussi l'historique git, sans recopier les valeurs
+  - [ ] Proposition de lots de correction ordonnée
+  - [ ] Aucun fichier de code modifié
