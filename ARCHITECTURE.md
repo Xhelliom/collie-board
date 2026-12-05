@@ -33,7 +33,7 @@ A Herdr web bridge — a long-lived local process that
 - translates browser actions → socket methods,
 - sits behind **one hardened front door** — `tailscale serve` (default; tailnet-only HTTPS +
   MagicDNS) or a conforming reverse proxy
-  ([README → Variant C](README.md#variant-c--reverse-proxy-as-the-only-front-door-no-tailscale)) —
+  ([Variant C](docs/usage/10-deployment-variants-03-variant-c-reverse-proxy-as-the-only-front-door-n.md)) —
   installable as a **PWA**.
 
 The browser never touches the socket directly; the bridge is the only thing that does.

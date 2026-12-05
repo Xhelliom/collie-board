@@ -39,7 +39,7 @@ app.
 
 **Page loads but stays empty; API calls fail `403 cross-origin rejected`.** You're reaching Collie
 through an origin the bridge doesn't expect — a custom domain, or a proxy that rewrites `Host`.
-Allow the exact public origin with `COLLIE_BOARD_ALLOWED_ORIGINS` (see [Configure](../../README.md#configure)), or make
+Allow the exact public origin with `COLLIE_BOARD_ALLOWED_ORIGINS` (see [Configure](07-configure.md)), or make
 the proxy forward `Host` unchanged (Variant B, rule 4).
 
 **Collie is gone after a reboot.** A `systemd --user` unit only runs while you have a session — on a

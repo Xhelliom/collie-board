@@ -41,7 +41,7 @@ Three things to get right, none of them Collie-specific:
    install each time and makes `COLLIE_BOARD_PUBLIC_HOSTS` unpinnable.
 
 > ⚠️ **Anything that publishes to the open internet is a `funnel` by another name.** The rule in
-> [Security](../../README.md#%EF%B8%8F-security--read-before-you-run-it) isn't about Tailscale, it's about
+> [Security](16-security.md) isn't about Tailscale, it's about
 > reachability: this socket is a shell running as you. If your tunnel offers a public URL, the auth
 > in front of it is the only thing between a stranger and that shell, so treat a shared PIN the way
 > you'd treat a root password — and prefer a tunnel scoped to your own devices over a public URL

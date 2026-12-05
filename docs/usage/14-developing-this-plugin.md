@@ -4,7 +4,7 @@
 
 Partie de [`README.md`](../../README.md), qui en est le sommaire.
 
-Clone it and `herdr plugin link` it ([Install](../../README.md#install) above), then edit in place.
+Clone it and `herdr plugin link` it ([Install](04-install.md) above), then edit in place.
 
 - **The manifest is the plugin.** `herdr-plugin.toml` declares the actions listed in
   [Herdr actions](08-commands.md#herdr-actions), and each one shells out to `scripts/collie-board-ctl.sh`. Both are

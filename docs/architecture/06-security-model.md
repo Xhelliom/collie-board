@@ -28,7 +28,7 @@ default). These four are genuine RCE vectors and are **load-bearing — do not r
   not mandate the header. That is safe under `tailscale serve`, which injects it on every request, and
   not safe behind anything that might stop injecting it — the header exists **only** under
   `tailscale serve` ingress. Under a reverse-proxy front door
-  ([README → Variant C](../../README.md#variant-c--reverse-proxy-as-the-only-front-door-no-tailscale))
+  ([Variant C](../usage/10-deployment-variants-03-variant-c-reverse-proxy-as-the-only-front-door-n.md))
   there is none, and the equivalent write gate is **per-device auth** (`COLLIE_BOARD_DEVICE_HEADER`) with
   the proxy contract (README Variant B/C requirements) as the load-bearing piece. That gate **fails
   closed since 0.15.0**: with `COLLIE_BOARD_DEVICE_HEADER` set, a request arriving without the header is
@@ -44,7 +44,7 @@ default). These four are genuine RCE vectors and are **load-bearing — do not r
   device can't CSRF the bridge. With a plain `tailscale serve` on the MagicDNS name these match
   automatically (no config). When Collie is fronted by a *different* public hostname or an extra
   reverse proxy / TLS terminator (custom domain, load balancer, Headscale + upstream TLS, or a
-  reverse-proxy front door — [README → Variant C](../../README.md#variant-c--reverse-proxy-as-the-only-front-door-no-tailscale)),
+  reverse-proxy front door — [Variant C](../usage/10-deployment-variants-03-variant-c-reverse-proxy-as-the-only-front-door-n.md)),
   the public origin no longer matches the forwarded `Host` — list that exact origin in
   `COLLIE_BOARD_ALLOWED_ORIGINS` (the only sanctioned way to widen the gate; never bind off-loopback to
   "fix" it).

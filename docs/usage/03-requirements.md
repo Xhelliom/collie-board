@@ -19,7 +19,7 @@ Soft dependencies: **Node.js** (the control script uses it to extract your Magic
 [**`gh`**](https://cli.github.com) (only for a card's *open a PR* tap — `merge` and `cleanup` need
 plain git). You never install JS deps by hand — the build runs `bun install` for you; the backend
 imports only Bun + `node:*`. [`web-push`](https://www.npmjs.com/package/web-push) is optional and
-lazy (see [Web Push](../../README.md#web-push-optional)).
+lazy (see [Web Push](17-web-push.md)).
 
 **Linux and macOS are the supported hosts.** The bridge itself also runs on **Windows**
-(experimental) against Herdr's Windows beta — see [Windows](../../README.md#windows-experimental).
+(experimental) against Herdr's Windows beta — see [Windows](11-windows-experimental.md).
