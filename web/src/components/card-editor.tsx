@@ -90,6 +90,7 @@ export function CardEditor({
     };
     // card.ID, not the card: the object is new on every poll that changes anything, and re-seeding
     // then would wipe what is being typed. Opening the sheet is the moment to read the card.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on card.id: re-seeding on every poll would wipe what is being typed
   }, [open, card.id]);
 
   async function save() {

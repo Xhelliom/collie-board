@@ -481,7 +481,7 @@ export function AgentChat({
         setStatus(result.error || tr("pane.sendFailed"), "error");
       }
     },
-    [readOnly, paneId, session, requestedLines, shown.revision, revalidator],
+    [readOnly, paneId, session, requestedLines, shown.revision, revalidator, tr],
   );
 
   // Answer a dialog's "Type something." row: same guard, then digit → text → Enter.
@@ -503,7 +503,7 @@ export function AgentChat({
         setStatus(result.error || tr("pane.sendFailed"), "error");
       }
     },
-    [readOnly, paneId, session, requestedLines, shown.revision, revalidator],
+    [readOnly, paneId, session, requestedLines, shown.revision, revalidator, tr],
   );
 
   // Tap a wizard control (an option digit, step navigation, or the review step's submit/cancel).
@@ -536,7 +536,7 @@ export function AgentChat({
         setStatus(result.error || tr("pane.sendFailed"), "error");
       }
     },
-    [readOnly, paneId, session, requestedLines, shown.revision, revalidator],
+    [readOnly, paneId, session, requestedLines, shown.revision, revalidator, tr],
   );
 
   // Tap a preview-dialog control (an option, the note add/edit/remove, or the wizard step nav).
@@ -576,7 +576,7 @@ export function AgentChat({
         revalidator.revalidate();
       }
     },
-    [readOnly, paneId, session, requestedLines, shown.revision, revalidator],
+    [readOnly, paneId, session, requestedLines, shown.revision, revalidator, tr],
   );
 
   // Tap a multi-select control (toggle a checkbox, Submit, the "Chat about this" escape, or the
@@ -609,7 +609,7 @@ export function AgentChat({
         setStatus(result.error || tr("pane.sendFailed"), "error");
       }
     },
-    [readOnly, paneId, session, requestedLines, shown.revision, revalidator],
+    [readOnly, paneId, session, requestedLines, shown.revision, revalidator, tr],
   );
 
   // NOTE: the composer is deliberately NOT auto-focused on open/switch — that would pop the Android

@@ -2,15 +2,12 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// THE CAPABILITY FENCE, enforced by a test because this repo wires no ESLint runner yet.
+// THE CAPABILITY FENCE, enforced by `bun run test` as well as by ESLint.
 //
-// web/eslint.config.mjs declares a `no-restricted-imports` rule banning the network API
-// (@/lib/api / a relative "…/api" path) under src/lib/harness/**, with ONE exception: guard.ts, the
-// race-guard engine that legitimately re-fetches the pane before a guarded keystroke. But nothing
-// runs ESLint in CI. So this Vitest test re-implements the fence's INTENT — a socket call types into
-// a real terminal, so the harness detection layer must stay pure of I/O — and `bun run test` (which
-// the pre-push hook runs) enforces it. If an ESLint runner is added later, the rule and this test
-// simply agree.
+// web/eslint.config.mjs bans the network API (@/lib/api / a relative "…/api" path) under
+// src/lib/harness/**, with ONE exception: guard.ts, the race-guard engine that legitimately
+// re-fetches the pane before a guarded keystroke. A socket call types into a real terminal, so the
+// harness detection layer must stay pure of I/O; this test also catches dynamic imports.
 
 const HARNESS_DIR = import.meta.dirname; // src/lib/harness
 const GUARD_FILE = "guard.ts"; // the sole allowed importer of the network API

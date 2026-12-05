@@ -356,6 +356,7 @@ export function RecetteChip({ repo }: { repo: string | null }) {
 function StableRouteContext({ children }: { children: React.ReactNode }) {
   const ctx = useContext(UNSAFE_RouteContext);
   const paths = ctx.matches.map((m) => m.pathname).join("\n");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the matched paths, not on the context object
   const stable = useMemo(() => ctx, [paths]); // keyed on the matched paths, not the object
   return <UNSAFE_RouteContext.Provider value={stable}>{children}</UNSAFE_RouteContext.Provider>;
 }

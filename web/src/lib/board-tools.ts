@@ -6,7 +6,7 @@
 //
 // Shared code: no Bun, no DOM beyond `fetch`, and no TS-only syntax (web's erasableSyntaxOnly).
 
-export type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- untyped bridge JSON, relayed as is to the voice tools
 export type BoardApi = (method: string, path: string, body?: unknown) => Promise<Json>;
 
 /** A bridge answer that is not a success, in one sentence a voice (or a button) can read. */

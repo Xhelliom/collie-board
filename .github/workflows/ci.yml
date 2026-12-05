@@ -44,6 +44,8 @@ jobs:
         run: cd web && bun install --frozen-lockfile
       - name: Typecheck (web)
         run: cd web && bun run typecheck
+      - name: Lint (web)
+        run: cd web && bun run lint
       - name: Audit production dependencies (web)
         run: cd web && bun audit --prod
       - name: Test (web), with coverage

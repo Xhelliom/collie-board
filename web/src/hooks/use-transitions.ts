@@ -101,7 +101,6 @@ export function useAgentTransitions(
         },
       });
     }
-    // `t`/`navigate` are left out on purpose: a re-created one must not re-run the diff.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a re-created `t`/`navigate` must not re-run the diff
   }, [agents, openPaneId, copilotPaneId, session, leadPaneId]);
 }
