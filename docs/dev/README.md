@@ -16,3 +16,4 @@
 | Où part le quota des agents, poste par poste, et les freins possibles | [`couts-2026-11.md`](./couts-2026-11.md) |
 | Ce qui notifie aujourd'hui, à quelle fréquence, et la refonte proposée | [`notifications-refonte-2026-12.md`](./notifications-refonte-2026-12.md) |
 | Les mesures de performance (bridge, web, outillage, mise à jour) | [`audit-perf-2026-11.md`](./audit-perf-2026-11.md) · [audit d'octobre](../ui-audit/performance-percue.md) |
+| Ce qui sera critiqué à la publication : sécurité, code, tests, données perso, première impression, lots de correction | [`revue-publication-2026-12.md`](./revue-publication-2026-12.md) |
