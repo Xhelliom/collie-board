@@ -18,6 +18,11 @@ import { useT } from "@/i18n";
 // because re-setting an identical src is a no-op — the browser reuses the failed entry rather than
 // going back to the network. The bridge only ever reads `p`, so the extra param is inert there.
 
+/** Where the bytes live: a `data:` URL or a bridge URL is already the source; anything else is a scratchpad path. */
+export function imageSrc(path: string, url?: string): string {
+  return path.startsWith("data:") || path.startsWith("/api/") ? path : (url ?? galleryImageUrl(path));
+}
+
 /** Waits before each re-request. Length = how many retries; then the alt text stands. */
 const RETRY_DELAYS_MS = [700, 2000, 5000];
 
@@ -54,8 +59,7 @@ export function GalleryImg({
   // A `data:` URL (a screenshot a tool returned inline) IS the bytes: no file, no writer to race, so
   // its failure is final.
   const inline = path.startsWith("data:");
-  // A bridge URL (a card's deliverable) is already the source; anything else is a scratchpad path.
-  const src = inline || path.startsWith("/api/") ? path : (url ?? galleryImageUrl(path));
+  const src = imageSrc(path, url);
   return (
     <img
       src={attempt === 0 ? src : `${src}${src.includes("?") ? "&" : "?"}retry=${attempt}`}

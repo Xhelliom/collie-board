@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { ImageLightboxHost } from "./image-lightbox";
@@ -88,6 +88,57 @@ describe("ImageLightboxHost", () => {
     act(() => openLightbox([]));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     act(() => openLightbox([A], 5));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("locks the swipe while zoomed", async () => {
+    render(<ImageLightboxHost />);
+    act(() => openLightbox([A, B]));
+    const scroller = screen.getByRole("dialog").querySelector(".snap-x")!;
+    expect(scroller).toHaveClass("overflow-x-auto");
+    await userEvent.click(screen.getByLabelText("Zoom in"));
+    await waitFor(() => expect(scroller).toHaveClass("overflow-x-hidden"));
+    await userEvent.click(screen.getByLabelText("Fit to screen"));
+    await waitFor(() => expect(scroller).toHaveClass("overflow-x-auto"));
+  });
+
+  it("puts the zoom back to 1 when the image changes", async () => {
+    render(<ImageLightboxHost />);
+    act(() => openLightbox([A, B]));
+    const dialog = screen.getByRole("dialog");
+    const scroller = dialog.querySelector(".snap-x")!;
+    await userEvent.click(screen.getByLabelText("Zoom in"));
+    await waitFor(() => expect(scroller).toHaveClass("overflow-x-hidden"));
+    const first = dialog.querySelector<HTMLElement>(".react-transform-component")!;
+    await waitFor(() => expect(first.style.transform).toContain("scale(1.5)"));
+
+    await userEvent.click(screen.getByLabelText("Image 2"));
+    expect(scroller).toHaveClass("overflow-x-auto");
+    await waitFor(() => expect(first.style.transform).toContain("scale(1)"));
+  });
+
+  it("jumps to the tapped thumbnail and marks it", async () => {
+    render(<ImageLightboxHost />);
+    act(() => openLightbox([A, B]));
+    await userEvent.click(screen.getByLabelText("Image 2"));
+    expect(screen.getByText("2/2")).toBeInTheDocument();
+    expect(screen.getByText("b.png")).toBeInTheDocument();
+    expect(screen.getByLabelText("Image 2")).toHaveAttribute("aria-current", "true");
+    expect(screen.getByLabelText("Open original")).toHaveAttribute("href", `/api/gallery/file?p=${encodeURIComponent(B)}`);
+  });
+
+  it("closes on a downward drag, not on a sideways one", () => {
+    render(<ImageLightboxHost />);
+    act(() => openLightbox([A]));
+    const scroller = screen.getByRole("dialog").querySelector(".snap-x")!;
+    const drag = (x: number, y: number) => {
+      fireEvent.touchStart(scroller, { touches: [{ clientX: 0, clientY: 0 }] });
+      fireEvent.touchMove(scroller, { touches: [{ clientX: x, clientY: y }] });
+      fireEvent.touchEnd(scroller, { touches: [] });
+    };
+    drag(200, 120);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    drag(10, 160);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
