@@ -21,7 +21,7 @@ below as `invoke <cmd>`). The ones you'll actually use:
 | **Logs** — tail the journal / log file | `collie-board-ctl.sh logs` | — (script only) |
 
 `start` and `status` end with the **Collie is running** banner — annotated line by line in
-[First run](../../README.md#first-run--what-youll-see). Its version comes from the *served* bundle stamp, so it's
+[First run](06-first-run-what-you-ll-see.md). Its version comes from the *served* bundle stamp, so it's
 the authoritative "what's running" — note `herdr plugin list --json` shows a different value cached
 at `plugin link` time; for a linked clone `update` re-links automatically so that self-heals (to
 force it: `herdr plugin link "$(pwd)"`), and on Herdr ≥0.8.0 the manifest is re-read from disk

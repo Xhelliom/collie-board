@@ -52,7 +52,7 @@ revient-il à herdr (rapport en amont) ou à notre installation (`scripts/`) ?
 
 **Option 4, décision de l'opérateur.** Collie ne démarre pas herdr-core lui-même : il continue de se
 connecter au socket et d'attendre. La marche à suivre après un redémarrage est documentée dans le
-[README](../../README.md#troubleshooting) et dans
+[Troubleshooting](../usage/12-troubleshooting.md) et dans
 [`12-troubleshooting.md`](../usage/12-troubleshooting.md) : ouvrir l'app herdr, ou lancer
 `hc server start` (ou `hc ls`) depuis un terminal du bureau. Les options 1 et 2 sont écartées ; la
 recommandation ci-dessous est gardée pour mémoire.

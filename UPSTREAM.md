@@ -7,7 +7,7 @@
 Collie Board was born as a fork of [`AltanS/collie`](https://github.com/AltanS/collie): the bridge,
 the security model, the PWA and the Herdr socket adapter all started there. The attribution stays:
 MIT licence, Altan Sarisin's copyright in [`LICENSE`](./LICENSE) with the fork's below it, and the
-« A fork of Collie » section of the [`README`](./README.md).
+[« A fork of Collie »](./docs/usage/15-fork-of-collie.md) page.
 
 ## Point of divergence
 

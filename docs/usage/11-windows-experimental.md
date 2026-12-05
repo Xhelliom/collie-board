@@ -26,12 +26,12 @@ What that means in practice:
   the task, `uninstall` deletes it; `status`, `url`, `version`, `restart` work as on Linux.
 - **Not on Windows yet: `setup` and `update`.** Write the plugin `.env` yourself — its folder is
   `herdr plugin config-dir herdr.collie-board` (`%APPDATA%\herdr\plugins\config\herdr.collie-board`),
-  with at least `COLLIE_BOARD_TRUSTED_USER` and `COLLIE_BOARD_PUBLIC_HOSTS` ([Configure](../../README.md#configure)).
+  with at least `COLLIE_BOARD_TRUSTED_USER` and `COLLIE_BOARD_PUBLIC_HOSTS` ([Configure](07-configure.md)).
   To update: `herdr plugin update`, then the `restart` action.
 - **`tailscale serve` isn't managed here yet.** Either publish it yourself
   (`tailscale serve --bg 8788`, and remove it yourself) or use the [Variant C](10-deployment-variants-03-variant-c-reverse-proxy-as-the-only-front-door-n.md)
   posture: loopback bind, your own ingress in front, `COLLIE_BOARD_PUBLIC_HOSTS` pinned. The security
-  rules in [§Security](../../README.md#%EF%B8%8F-security--read-before-you-run-it) are not relaxed on Windows.
+  rules in [§Security](16-security.md) are not relaxed on Windows.
 - The socket path defaults to `%APPDATA%\herdr\herdr.sock`; override with `HERDR_SOCKET_PATH`
   (an explicit `\\.\pipe\…` value is passed through untouched). Named sessions
   (`%APPDATA%\herdr\sessions\<name>\herdr.sock`) are discovered like on Linux — verified against

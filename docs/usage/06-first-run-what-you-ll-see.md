@@ -23,7 +23,7 @@ tailscale serve (https) → tailnet :443 -> 127.0.0.1:8788
 
 The `✓` is a real probe — the script connected to the bridge's port and got an answer, not just
 "the unit is active". If you get `⚠ Collie isn't answering on :8788 yet` instead, see
-[Troubleshooting](../../README.md#troubleshooting).
+[Troubleshooting](12-troubleshooting.md).
 
 ## What just happened
 
@@ -79,13 +79,13 @@ $ scripts/collie-board-ctl.sh logs        # journal timestamps trimmed here
 ```
 
 **Both WARNINGs are expected on a fresh install** — that's the bridge telling you it's running
-open-by-default on your tailnet. [Configure](../../README.md#configure) closes both. (The loopback URL in the log
+open-by-default on your tailnet. [Configure](07-configure.md) closes both. (The loopback URL in the log
 is also correct: the bridge itself only ever binds `127.0.0.1` — `tailscale serve` is what makes it
 reachable.)
 
 On the phone: your agents are listed, and the footer build stamp (`v0.71.0 · e8b7728 · …`) matches
 `scripts/collie-board-ctl.sh version`. If the page loads but stays empty, that's the same-origin gate —
-see [Troubleshooting](../../README.md#troubleshooting).
+see [Troubleshooting](12-troubleshooting.md).
 
 ## Surviving reboots
 
