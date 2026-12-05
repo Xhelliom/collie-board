@@ -1,1 +1,2 @@
 {"v":1,"hlc":"1796278943492.0000.49d81004837e","type":"phase.set","by":"stephane.wetterwald@gmail.com","fields":{"name":"Refonte des notifications","goal":"Moins de notifications, plus factuelles : chacune dit quel projet, ce qui s'est passé et ce que l'opérateur doit faire, ou rien.","position":68,"roadmap_item_id":"9943620b","closed_at":null,"closed_note":"","template_id":null,"pipeline_id":null,"created_at":1796278938590}}
+{"v":1,"hlc":"1796456266127.0000.49d81004837e","type":"phase.set","by":"stephane.wetterwald@gmail.com","fields":{"closed_at":1796456258210}}
