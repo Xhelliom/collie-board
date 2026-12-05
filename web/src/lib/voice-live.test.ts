@@ -282,3 +282,81 @@ describe("une fin d'appel que la voix ne délègue pas", () => {
     c.call.hangUp();
   }, 12_000);
 });
+
+describe("écran allumé pendant l'appel", () => {
+  const stubCall = () => {
+    const pc: { onconnectionstatechange?: () => void; connectionState?: string } = {};
+    vi.stubGlobal("Audio", class {});
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => ({ getTracks: () => [{ enabled: true, stop: () => {} }] }) } });
+    vi.stubGlobal(
+      "RTCPeerConnection",
+      class {
+        constructor() {
+          return Object.assign(pc, {
+            addTrack() {},
+            createDataChannel: () => ({ readyState: "open", send: () => {} }),
+            createOffer: async () => ({ sdp: "o" }),
+            setLocalDescription: async () => {},
+            setRemoteDescription: async () => {},
+            close() {},
+          });
+        }
+      },
+    );
+    server.use(
+      http.post("*/api/voice/session", () => HttpResponse.json({ sdp: "a", call: "c" })),
+      http.get("*/api/voice/replies", () => HttpResponse.json({ cursor: 0, replies: [] })),
+      http.post("*/api/voice/hangup", () => HttpResponse.json({})),
+    );
+    return pc;
+  };
+  const start = () => startLiveCall({ repo: "/g/app" }, { onLine: () => {}, onLive: () => {}, onStandby: () => {}, onThinking: () => {}, onEnd: () => {} });
+  const stubWakeLock = (request: () => Promise<unknown>) => Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+  const visibility = (state: string) => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: state });
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "wakeLock");
+    Reflect.deleteProperty(document, "visibilityState");
+  });
+
+  it("verrou pris à la connexion, repris au retour sur la page, relâché au raccrochage", async () => {
+    stubCall();
+    const release = vi.fn(async () => {});
+    const request = vi.fn(async () => ({ release }));
+    stubWakeLock(request);
+    const call = await start();
+    expect(request).toHaveBeenCalledExactlyOnceWith("screen");
+    visibility("hidden");
+    expect(request).toHaveBeenCalledTimes(1);
+    visibility("visible");
+    expect(request).toHaveBeenCalledTimes(2);
+    await Promise.resolve();
+    release.mockClear();
+    call.hangUp();
+    expect(release).toHaveBeenCalledOnce();
+    visibility("visible");
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("relâché quand la connexion tombe, même accordé après le raccrochage", async () => {
+    const pc = stubCall();
+    const release = vi.fn(async () => {});
+    let grant!: (s: unknown) => void;
+    stubWakeLock(() => new Promise((r) => (grant = r)));
+    await start();
+    pc.connectionState = "failed";
+    pc.onconnectionstatechange!();
+    grant({ release });
+    await vi.waitFor(() => expect(release).toHaveBeenCalledOnce());
+  });
+
+  it.each([["sans l'API", undefined], ["verrou refusé", () => Promise.reject(new Error("NotAllowedError"))]])("%s : l'appel marche comme avant", async (_, request) => {
+    stubCall();
+    if (request) stubWakeLock(request);
+    const call = await start();
+    visibility("visible");
+    call.hangUp();
+  });
+});
