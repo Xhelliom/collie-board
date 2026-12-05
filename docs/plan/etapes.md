@@ -82,7 +82,7 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
 
 ### Lot — Prêt · vitrine (launched)
 
-- **Langue publique en anglais : ADR et guide d'usage traduit** — backlog
+- **Langue publique en anglais : ADR et guide d'usage traduit** — done
   - after: Ranger la racine du dépôt, CONTRIBUTING et glossaire
 
   Décision de l'opérateur du 05/12 (revue avant publication, constat I3) : tout ce qui est destiné au public est en anglais — README, docs/usage/, notes de version (fragments changes/), skill du board ; les docs internes (docs/dev/, docs/plan/, audits) peuvent rester en français.
@@ -92,11 +92,11 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   4. Relire skills/collie-board/SKILL.md et traduire les passages restés en français, sans changer le sens d'aucune règle.
   Le CHANGELOG existant n'est pas touché ici (une autre carte l'archive). Pas de fragment changes/ si seul du Markdown bouge.
 
-  - [ ] ADR de langue écrit et indexé
-  - [ ] plus aucun fichier en français sous docs/usage/
-  - [ ] changes/README.md demande des fragments en anglais
-  - [ ] bun run test passe (le test du skill vérifie les routes documentées)
-- **Ranger la racine du dépôt, CONTRIBUTING et glossaire** — review
+  - [x] ADR de langue écrit et indexé
+  - [x] plus aucun fichier en français sous docs/usage/
+  - [x] changes/README.md demande des fragments en anglais
+  - [x] bun run test passe (le test du skill vérifie les routes documentées)
+- **Ranger la racine du dépôt, CONTRIBUTING et glossaire** — done
   - after: Refaire le README autour des fonctions phares
 
   Revue avant publication, constats I4 et Q7 (docs/dev/revue-publication-2026-12.md). À la racine ne restent que README, LICENSE, CHANGELOG, ARCHITECTURE, SECURITY, CONTRIBUTING et le fichier d'instructions des agents.
@@ -106,11 +106,11 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   3. Ajouter à ARCHITECTURE.md un glossaire des mots français gardés dans le code anglais : lot (batch), recette (manual checks), fiche, phase, carte. Ne rien renommer dans le code.
   Pas de fragment changes/ si seul du Markdown bouge.
 
-  - [ ] la racine ne contient plus que README, LICENSE, CHANGELOG, ARCHITECTURE, SECURITY, CONTRIBUTING et le fichier d instructions des agents (plus les fichiers de config)
-  - [ ] aucun lien cassé vers les fichiers déplacés (grep des anciens chemins vide)
-  - [ ] CONTRIBUTING.md en anglais
-  - [ ] glossaire dans ARCHITECTURE.md
-  - [ ] bun run test et cd web && bun run test passent
+  - [x] la racine ne contient plus que README, LICENSE, CHANGELOG, ARCHITECTURE, SECURITY, CONTRIBUTING et le fichier d instructions des agents (plus les fichiers de config)
+  - [x] aucun lien cassé vers les fichiers déplacés (grep des anciens chemins vide)
+  - [x] CONTRIBUTING.md en anglais
+  - [x] glossaire dans ARCHITECTURE.md
+  - [x] bun run test et cd web && bun run test passent
 - **Refaire le README autour des fonctions phares** — done
 
   Le README.md actuel (320 lignes) mélange installation, histoire du fork et sécurité, et la démo n'est pas en haut ; l'opérateur le trouve « en bazar ». Le réécrire EN ANGLAIS pour un visiteur qui découvre le projet (décision du 05/12 : tout ce qui est public est en anglais).
@@ -135,7 +135,7 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
 
 ### Lot — Prêt · une CI qui prouve (launched)
 
-- **Une version par jour au lieu d'une par fusion** — backlog
+- **Une version par jour au lieu d'une par fusion** — review
   - after: Brancher ESLint avec la règle des hooks React
 
   Décision de l'opérateur du 05/12 (revue avant publication, constat I2) : 398 versions en cinq mois se lisent comme du code généré à la chaîne. Désormais une fusion sur main ne publie plus de version : son fragment attend dans changes/. Une fois par jour la release regroupe tous les fragments en attente en UNE version.
@@ -150,7 +150,7 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   - [ ] CHANGELOG.md commence à 0.390.0, le reste est dans docs/archive/ avec un lien
   - [ ] ADR écrit, 0016 marqué partly superseded
   - [ ] bun run test passe
-- **Brancher ESLint avec la règle des hooks React** — review
+- **Brancher ESLint avec la règle des hooks React** — done
   - after: CI : construire l'app, mesurer la couverture, auditer les dépendances
 
   Revue avant publication, constat Q5. web/eslint.config.mjs se dit « ASPIRATIONAL » : ESLint n'est pas installé, et 12 directives eslint-disable dans web/src désactivent des règles qui ne tournent jamais. Décision de l'opérateur : ESLint + typescript-eslint + eslint-plugin-react-hooks.
@@ -159,10 +159,10 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   3. Le bridge n'est pas concerné dans cette carte.
   Fragment changes/ en bump patch.
 
-  - [ ] cd web && bun run lint passe sans erreur
-  - [ ] la CI lance le lint
-  - [ ] chaque eslint-disable restant a une raison en une ligne
-  - [ ] cd web && bun run test passe et aucun comportement ne change
+  - [x] cd web && bun run lint passe sans erreur
+  - [x] la CI lance le lint
+  - [x] chaque eslint-disable restant a une raison en une ligne
+  - [x] cd web && bun run test passe et aucun comportement ne change
 - **CI : construire l'app, mesurer la couverture, auditer les dépendances** — done
 
   Revue avant publication, constats T5, T3 et S6 (docs/dev/revue-publication-2026-12.md). Dans .github/workflows/ci.yml :
@@ -204,9 +204,9 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   - [x] bridge/pages.test.ts ne lit plus le texte de server.ts pour la CSP
   - [x] bun run test passe à la racine et en CI
 
-### Lot — Prêt · un historique lisible (planned)
+### Lot — Prêt · un historique lisible (launched)
 
-- **Un historique lisible : commits réorganisés et fusion qui les garde** — backlog
+- **Un historique lisible : commits réorganisés et fusion qui les garde** — review
 
   Demande de l'opérateur du 05/12 : que l'historique de main se lise comme celui d'un vrai logiciel. Aujourd'hui le board fusionne en squash (AUTO_MERGE_STRATEGY dans bridge/git.ts) : une PR de lot de cinq cartes devient un seul commit et le détail est perdu.
   1. Avant d'ouvrir la PR d'un lot de plusieurs cartes, le lead réorganise les commits de la branche : un commit par étape logique (en général un par carte), message conventionnel écrit pour un humain (titre clair + corps : le pourquoi et le quoi en quelques lignes), chaque fragment changes/ dans le commit de sa fonctionnalité. Réécriture uniquement sur la branche, avant l'ouverture de la PR, puis push --force-with-lease. Trouver où le lead reçoit ses consignes de fin de lot (bridge/run.ts et ce qu'il appelle) et l'ajouter là.
