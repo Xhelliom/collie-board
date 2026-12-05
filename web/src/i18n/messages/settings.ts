@@ -43,8 +43,8 @@ export const settings = defineMessages({
   "settings.push.err.unsupported": { en: "This browser doesn't support push notifications.", fr: "Ce navigateur ne gère pas les notifications push." },
   "settings.push.err.default": { en: "Couldn't enable push notifications.", fr: "Impossible d'activer les notifications push." },
   "settings.push.note.insecure": {
-    en: "Unavailable over plain HTTP — serve Collie over HTTPS to enable push.",
-    fr: "Indisponible en HTTP simple — servez Collie en HTTPS pour activer le push.",
+    en: "Unavailable over plain HTTP — serve Herdwise over HTTPS to enable push.",
+    fr: "Indisponible en HTTP simple — servez Herdwise en HTTPS pour activer le push.",
   },
   "settings.push.note.server-off": {
     en: "The bridge has no VAPID keys configured, so push is disabled server-side.",
@@ -78,7 +78,7 @@ export const settings = defineMessages({
     fr: "pendant un lot, ses cartes se taisent ; le board pousse sa fin, l'orchestrateur ses questions",
   },
   "settings.notify.updates": { en: "App updates", fr: "Mises à jour de l'app" },
-  "settings.notify.updates.hint": { en: "a new Collie version is available", fr: "une nouvelle version de Collie est disponible" },
+  "settings.notify.updates.hint": { en: "a new Herdwise version is available", fr: "une nouvelle version de Herdwise est disponible" },
   "settings.notify.copilotSubtitle": { en: "Copilot rephrase", fr: "Reformulation par le copilote" },
   "settings.notify.copilotSubtitle.hint": {
     en: "the copilot sums up a blocked agent's question in one sentence — spends its quota",
@@ -253,7 +253,7 @@ export const settings = defineMessages({
   "settings.mcp.failed": { en: "Couldn't load the MCP setup.", fr: "Impossible de charger la configuration MCP." },
 
   "settings.updates.title": { en: "Updates", fr: "Mises à jour" },
-  "settings.updates.none": { en: "Check whether a new Collie version is available.", fr: "Vérifier si une nouvelle version de Collie est disponible." },
+  "settings.updates.none": { en: "Check whether a new Herdwise version is available.", fr: "Vérifier si une nouvelle version de Herdwise est disponible." },
   "settings.updates.running": { en: "Running v{version}", fr: "Version v{version} en cours" },
   "settings.updates.checked": { en: " · checked {ago}", fr: " · vérifié {ago}" },
   "settings.updates.checking": { en: "Checking…", fr: "Vérification…" },

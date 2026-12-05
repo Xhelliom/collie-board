@@ -14,15 +14,19 @@ const board = { command: "bun" };
 describe("leanConfig", () => {
   test("a repo with no setting: the board's server only, every enabled plugin off", () => {
     expect(leanConfig(src, [], board)).toEqual({
-      mcp: { mcpServers: { "collie-board": board } },
+      mcp: { mcpServers: { herdwise: board } },
       settings: { enabledPlugins: { "stripe@official": false, "godot@skillsmith": false } },
     });
   });
 
   test("a kept name keeps that server or plugin, and the board's own server always wins", () => {
-    const { mcp, settings } = leanConfig(src, ["crewdesign", "stripe", "collie-board"], board);
-    expect(mcp).toEqual({ mcpServers: { "collie-board": board, crewdesign: { command: "c" } } });
+    const { mcp, settings } = leanConfig(src, ["crewdesign", "stripe", "herdwise"], board);
+    expect(mcp).toEqual({ mcpServers: { herdwise: board, crewdesign: { command: "c" } } });
     expect(settings).toEqual({ enabledPlugins: { "godot@skillsmith": false } });
+  });
+
+  test("the board's server registered under its old name is never loaded beside the new one", () => {
+    expect(leanConfig(src, ["collie-board"], board).mcp).toEqual({ mcpServers: { herdwise: board } });
   });
 
   test("nothing to turn off: no settings file", () => {
@@ -52,8 +56,8 @@ describe("readLeanSources / leanArgs", () => {
       const args = leanArgs("claude", { stateDir: home, port: 9999 }, repo, ["crewdesign"]);
       expect(args[0]).toBe("--strict-mcp-config");
       const mcp = JSON.parse(readFileSync(args[2]!, "utf8"));
-      expect(Object.keys(mcp.mcpServers)).toEqual(["collie-board", "crewdesign"]);
-      expect(mcp.mcpServers["collie-board"].env.COLLIE_BOARD_PORT).toBe("9999");
+      expect(Object.keys(mcp.mcpServers)).toEqual(["herdwise", "crewdesign"]);
+      expect(mcp.mcpServers.herdwise.env.HERDWISE_PORT).toBe("9999");
       expect(JSON.parse(readFileSync(args[4]!, "utf8"))).toEqual({ enabledPlugins: { "stripe@official": false } });
     } finally {
       if (prev === undefined) delete process.env.CLAUDE_CONFIG_DIR;

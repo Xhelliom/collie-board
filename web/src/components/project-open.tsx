@@ -147,7 +147,7 @@ export function ProjectOpen({ repo, actions }: { repo: string; actions?: ReactNo
             onChange={(e) => setSpace(e.target.value)}
             disabled={on09}
             maxLength={40}
-            placeholder="Collie Board"
+            placeholder="Herdwise"
             aria-describedby={`${spaceId}-hint`}
             className="h-10 rounded-lg border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
           />

@@ -90,7 +90,7 @@ describe("rerun", () => {
     expect(await prRerun(db, "/else", "7", "123", gh)).toMatchObject({ ok: false, status: 403 });
     expect(seen.length).toBe(1);
   });
-  it("the route refuses a request carrying x-collie-pane (403)", async () => {
+  it("the route refuses a request carrying x-herdwise-pane (403)", async () => {
     const req = new Request("http://x/api/board/prs/7/rerun", {
       method: "POST",
       headers: { "content-type": "application/json", [PANE_HEADER]: "p1" },
@@ -127,7 +127,7 @@ describe("merge modes and blockers", () => {
   });
   it("the merge route refuses a pane (403)", async () => {
     const db = new BoardDb(":memory:");
-    const req = new Request("http://x/api/board/prs/merge", { method: "POST", headers: { "x-collie-pane": "p1" }, body: JSON.stringify({ repo: "/repo", number: 7 }) });
+    const req = new Request("http://x/api/board/prs/merge", { method: "POST", headers: { "x-herdwise-pane": "p1" }, body: JSON.stringify({ repo: "/repo", number: 7 }) });
     const res = await handleBoardRoute("/api/board/prs/merge", req, { db, guard: () => null, text: (m: string, status: number) => new Response(m, { status }), json: (b: unknown, status = 200) => Response.json(b, { status }) } as never);
     expect(res!.status).toBe(403);
   });
@@ -164,7 +164,7 @@ describe("update the branch", () => {
     expect(await prUpdateBranch(db, "/repo2", "7", "rebase", gh)).toEqual({ ok: true });
     expect(seen.at(-1)).toEqual(["pr", "update-branch", "7", "--rebase"]);
   });
-  it("the route refuses a request carrying x-collie-pane (403)", async () => {
+  it("the route refuses a request carrying x-herdwise-pane (403)", async () => {
     const req = new Request("http://x/api/board/prs/7/update-branch", {
       method: "POST",
       headers: { "content-type": "application/json", [PANE_HEADER]: "p1" },

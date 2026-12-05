@@ -1,6 +1,6 @@
 # Security
 
-Collie Board is **remote shell access to your machine, by design**: one API call types into a live
+Herdwise is **remote shell access to your machine, by design**: one API call types into a live
 terminal. This page says what each barrier is worth and what is only a convention.
 
 ## Reporting a vulnerability
@@ -26,15 +26,15 @@ can get through your front door. There is no multi-user isolation and no command
 | Loopback bind (`127.0.0.1`) | No direct network access | Every local process, **of any user**, reaches the port |
 | One front door, `tailscale serve` (never `funnel`) or a conforming reverse proxy | TLS and tailnet-only reach (under `tailscale serve`) | Anyone allowed through is the operator; an unlocked phone is an open shell |
 | Same-origin gate | Blocks cross-site requests from ordinary web pages | A request with no `Origin` to a loopback `Host` is accepted, writes included |
-| Host allowlist (`COLLIE_BOARD_PUBLIC_HOSTS`) | Blocks DNS rebinding | **Off by default**: set it |
-| Tailscale identity (`COLLIE_BOARD_TRUSTED_USER`) | Rejects a different tailnet login | A request **without** the header passes |
-| Device gate (`COLLIE_BOARD_DEVICE_HEADER`, behind a proxy) | Unlisted or unidentified devices cannot write | Reads stay open; off by default |
+| Host allowlist (`HERDWISE_PUBLIC_HOSTS`) | Blocks DNS rebinding | **Off by default**: set it |
+| Tailscale identity (`HERDWISE_TRUSTED_USER`) | Rejects a different tailnet login | A request **without** the header passes |
+| Device gate (`HERDWISE_DEVICE_HEADER`, behind a proxy) | Unlisted or unidentified devices cannot write | Reads stay open; off by default |
 | CSP, and pane output rendered as text | Terminal output cannot become script in the app | Does nothing against a caller of the API |
 | Commands spawned as argv, never through a shell | No shell injection from the bridge's own calls | The programs run can execute code: git hooks and config, the repo's gate, `bun install` scripts. Which files spawn: [ADR 0072](.adr/0072-six-fichiers-du-bridge-lancent-des-processus.md) |
 
 ### Conventions, not barriers
 
-- **Agent vs operator is the `x-collie-pane` header**, which the caller chooses to send. A local
+- **Agent vs operator is the `x-herdwise-pane` header**, which the caller chooses to send. A local
   agent that omits it is treated as the operator, so the "operator only" refusals stop a cooperative
   agent, not a hostile or prompt-injected one. Some sensitive routes, including the one that sets a
   repo's gate command, do not check it at all.

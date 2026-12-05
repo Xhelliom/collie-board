@@ -82,7 +82,7 @@ are told apart rather than lumped into "not a human" (ADR 0010):
   a card through the local API. Badged **agent**, no category.
 
 The second one has a problem the first doesn't: the bridge cannot tell who is calling. So the caller
-declares itself with **`x-collie-pane`** — its `HERDR_PANE_ID`, which every herdr pane has for free —
+declares itself with **`x-herdwise-pane`** — its `HERDR_PANE_ID`, which every herdr pane has for free —
 and the bridge does the rest: `openSessionByPane()` turns that into the card being worked on, which
 becomes `origin_card_id` (the `from “…”` caption). No match still marks the card; only the link is
 lost. `origin` and `origin_card_id` remain absent from the create allowlist, so a body can never

@@ -1,5 +1,5 @@
 // ADR 0010 under herdr-core (ADR 0052 §5): an hc terminal exports HC_TERMINAL_ID and no HERDR_PANE_ID,
-// so anything that relays the pane id as `x-collie-pane` must relay both — or an agent becomes `human`.
+// so anything that relays the pane id as `x-herdwise-pane` must relay both — or an agent becomes `human`.
 // This scans every relay site; the behaviour itself is tested in mcp.test.ts and since-hook.test.ts.
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -14,7 +14,7 @@ const sources = ["bridge/**/*.ts", "skills/**/*.{ts,md,sh}", "scripts/**/*.{ts,s
 
 describe("provenance: HC_TERMINAL_ID is relayed wherever HERDR_PANE_ID is", () => {
   it("no shell relay sends $HERDR_PANE_ID without the hc fallback", () => {
-    const bare = sources.filter((f) => /x-collie-pane: \$HERDR_PANE_ID\b/.test(readFileSync(join(root, f), "utf8")));
+    const bare = sources.filter((f) => /x-herdwise-pane: \$HERDR_PANE_ID\b/.test(readFileSync(join(root, f), "utf8")));
     expect(bare).toEqual([]);
   });
 
@@ -28,6 +28,6 @@ describe("provenance: HC_TERMINAL_ID is relayed wherever HERDR_PANE_ID is", () =
 
   it("the scan does see the relay sites (a moved file must not pass it silently)", () => {
     expect(sources).toContain("bridge/mcp.ts");
-    expect(sources).toContain("skills/collie-board/since-hook.ts");
+    expect(sources).toContain("skills/herdwise/since-hook.ts");
   });
 });

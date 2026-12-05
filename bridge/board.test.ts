@@ -2179,14 +2179,14 @@ describe("repo picker", () => {
       : { ok: false, stdout: "", stderr: "" };
     expect(await baseOf({ repoPath: "/repo", baseRef: null }, repo("origin/board/y", "main"))).toBe("main");
     expect(await baseOf({ repoPath: "/repo", baseRef: null }, repo("origin/board/y", "master"))).toBe("master");
-    const before = process.env.COLLIE_BOARD_BRANCH_PREFIX;
-    process.env.COLLIE_BOARD_BRANCH_PREFIX = "agent/";
+    const before = process.env.HERDWISE_BRANCH_PREFIX;
+    process.env.HERDWISE_BRANCH_PREFIX = "agent/";
     try {
       expect(await baseOf({ repoPath: "/repo", baseRef: null }, repo("origin/agent/y", "main"))).toBe("main");
       expect(await baseOf({ repoPath: "/repo", baseRef: null }, repo("origin/board/y", "main"))).toBe("board/y");
     } finally {
-      if (before === undefined) delete process.env.COLLIE_BOARD_BRANCH_PREFIX;
-      else process.env.COLLIE_BOARD_BRANCH_PREFIX = before;
+      if (before === undefined) delete process.env.HERDWISE_BRANCH_PREFIX;
+      else process.env.HERDWISE_BRANCH_PREFIX = before;
     }
   });
 

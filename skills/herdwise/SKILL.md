@@ -1,11 +1,11 @@
 ---
-name: collie-board
+name: herdwise
 description: >-
-  Read and write the Collie Board kanban from any conversation, over its local
+  Read and write the Herdwise kanban from any conversation, over its local
   HTTP API. Use this skill when the user wants work turned into board cards —
   "put that in the board", "create tasks from this audit / review / TODO list",
   "file these findings" — or wants to query the board: list cards, read one,
-  check what is in progress or blocked, update a status. The board is Collie
+  check what is in progress or blocked, update a status. The board is Herdwise
   Board's durable card layer (bridge on 127.0.0.1); each card can later be
   started as a real herdr agent in a git worktree, from the phone UI. Also use
   it to send the user a push notification on their phone from a herdr pane —
@@ -16,13 +16,13 @@ description: >-
   a message that starts with “[vocal]”.
 ---
 
-# Collie Board — cards over the local HTTP API
+# Herdwise — cards over the local HTTP API
 
 ## Helping a user
 
-When you are asked **how to use the app** (“how do I do X in Collie Board?”), read the guide
+When you are asked **how to use the app** (“how do I do X in Herdwise?”), read the guide
 **before** answering: `docs/usage/guide/README.md` (index by task), then the task's page. Through the
-board: `GET /api/docs/file?repo=<path of the collie-board repo>&path=docs/usage/guide/<page>.md`
+board: `GET /api/docs/file?repo=<path of the Herdwise repo>&path=docs/usage/guide/<page>.md`
 (`read_project_docs` in MCP); or the file in the plugin's install folder.
 Reply in **French**, giving the **path in the app** (e.g. “Réglages → Système → Dictée →
 Télécharger”) with the exact names of screens and buttons (the guide names them in English; the French
@@ -32,23 +32,23 @@ rather than invent. **Never do in the user's place** a gesture reserved to them
 the API answers `403` to a pane — explain where to tap.
 
 The bridge already exposes everything. There is no CLI: use `curl`. (An MCP server, `bridge/mcp.ts`, wraps this same API for
-MCP clients; same guards, `HERDR_PANE_ID` (or hc's `HC_TERMINAL_ID`) relayed as `x-collie-pane`. Its `message_orchestrator(repoPath, text)` types `[vocal] <text>` into the live orchestrator's pane — a message from the operator by voice; it starts nothing if none lives. `notify` is offered only to a client with a pane. `project_roadmap(repoPath, format?, phase?)` reads the roadmap — `md` or `steps`, clipped — then the cards of the open phases, or of one, with status, flow and lot.) Works **only on the machine running the bridge** — the API is bound to
+MCP clients; same guards, `HERDR_PANE_ID` (or hc's `HC_TERMINAL_ID`) relayed as `x-herdwise-pane`. Its `message_orchestrator(repoPath, text)` types `[vocal] <text>` into the live orchestrator's pane — a message from the operator by voice; it starts nothing if none lives. `notify` is offered only to a client with a pane. `project_roadmap(repoPath, format?, phase?)` reads the roadmap — `md` or `steps`, clipped — then the cards of the open phases, or of one, with status, flow and lot.) Works **only on the machine running the bridge** — the API is bound to
 loopback, and a loopback request with no `Origin` header is what the gate lets
 write.
 
 ## Base URL
 
-`http://127.0.0.1:8788` by default (`COLLIE_BOARD_PORT` overrides it).
+`http://127.0.0.1:8788` by default (`HERDWISE_PORT` overrides it).
 
 Check it is up before anything else — a non-200 means the service is down
-(`systemctl --user status collie-board`), not that the request was wrong:
+(`systemctl --user status herdwise`), not that the request was wrong:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8788/api/cards
 ```
 
 If it answers `403`, the deployment has the optional device gate on
-(`COLLIE_BOARD_DEVICE_HEADER`); reads still work, writes need that header. Say so
+(`HERDWISE_DEVICE_HEADER`); reads still work, writes need that header. Say so
 rather than retrying.
 
 ## Read
@@ -59,7 +59,7 @@ curl -s 'http://127.0.0.1:8788/api/cards?view=summary'  # the light list (below)
 curl -s http://127.0.0.1:8788/api/cards/<id>       # one card + journal, sessions, reviews, children
 curl -s http://127.0.0.1:8788/api/repos            # repos the board knows about (for repoPath); ?branches=1 adds defaultBranch (slow: git per repo)
 curl -s http://127.0.0.1:8788/api/repos/listed     # {"paths":[…]} repos the operator added to the project lists by hand
-curl -s http://127.0.0.1:8788/api/about            # how this Collie runs: {"rows":[{id,state,key,vars}]} — read-only, no secret
+curl -s http://127.0.0.1:8788/api/about            # how this Herdwise runs: {"rows":[{id,state,key,vars}]} — read-only, no secret
 ```
 
 `/api/about` is what Settings → About shows: one row per part (`version`, `engine` hc or herdr 0.9,
@@ -121,7 +121,7 @@ say it to the user.
 ```bash
 curl -s -X POST http://127.0.0.1:8788/api/cards \
   -H 'content-type: application/json' \
-  -H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" \
+  -H "x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" \
   -d '{
     "title": "Short imperative title",
     "spec": "What to do and why, in a couple of sentences.",
@@ -130,7 +130,7 @@ curl -s -X POST http://127.0.0.1:8788/api/cards \
   }'
 ```
 
-### Always send `x-collie-pane`
+### Always send `x-herdwise-pane`
 
 `$HERDR_PANE_ID` is in the environment of every herdr pane (`$HC_TERMINAL_ID` under herdr-core). Sending it is what marks the card
 **agent** on the board — the same way the copilot's own cards are marked **auto** — and links it
@@ -163,7 +163,7 @@ Fields, all optional except `title`:
 
 Any other key is refused, on `POST` and `PATCH` alike: `400 unknown field "description" — did you mean "spec"?` — nothing is written, fix the key and resend. A create with neither `spec` nor `rawInput` succeeds but answers `warnings: ["card has no spec: …"]`: the agent would start with only its title and acceptance.
 
-Read-only, on a shared board (ADR 0048 §5): `createdBy` is the git `user.email` of the pair that created the card — derived by the bridge, never taken from a body (an agent's card too: `origin: agent`, `createdBy` = the machine's owner). `null` on an unshared repo and on cards older than the field. Both travel through the shared journal. `GET /api/cards` and `GET /api/cards/:id` also return `identities`: per shared repo, `{ me, people }` — this pair's `user.email` and every identity the repo knows (journal authors, creators, assignees); an unshared repo is absent. Each also carries `names`: `{ "<email>": { name, initials, email } }` for every email seen, aliases included — `email` is the person's main email — and `people` lists one main email per person. `me` stays this clone's raw `user.email`, which may be an alias: compare through `names[me].email`. `GET /api/cards` (both views) also returns `unread`: `{ "<card id>" | "repo:<path>": n }` — comments not written by this pair's person, past the last time a person (no `x-collie-pane`) read that thread here; local to this machine, never journaled. An agent's GET of a thread does not mark it read.
+Read-only, on a shared board (ADR 0048 §5): `createdBy` is the git `user.email` of the pair that created the card — derived by the bridge, never taken from a body (an agent's card too: `origin: agent`, `createdBy` = the machine's owner). `null` on an unshared repo and on cards older than the field. Both travel through the shared journal. `GET /api/cards` and `GET /api/cards/:id` also return `identities`: per shared repo, `{ me, people }` — this pair's `user.email` and every identity the repo knows (journal authors, creators, assignees); an unshared repo is absent. Each also carries `names`: `{ "<email>": { name, initials, email } }` for every email seen, aliases included — `email` is the person's main email — and `people` lists one main email per person. `me` stays this clone's raw `user.email`, which may be an alias: compare through `names[me].email`. `GET /api/cards` (both views) also returns `unread`: `{ "<card id>" | "repo:<path>": n }` — comments not written by this pair's person, past the last time a person (no `x-herdwise-pane`) read that thread here; local to this machine, never journaled. An agent's GET of a thread does not mark it read.
 
 Naming the members — a versioned `.collie/people.toml` at the repo root, read from the **default branch's tree** (commit it; a working-copy edit is not read) when the board is shared and on every journal fetch (about once a minute, even one that brings nothing); a failed read keeps the last roster:
 
@@ -195,7 +195,7 @@ gets one row that expands rather than fifteen loose cards:
 ```bash
 parent=$(curl -s -X POST http://127.0.0.1:8788/api/cards \
   -H 'content-type: application/json' \
-  -H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" \
+  -H "x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" \
   -d '{"title":"Audit du 29/07 — 6 constats"}' | jq -r .card.id)
 ```
 
@@ -221,7 +221,7 @@ deliverable of the card in `shot`. Purely internal work (tests, refactor, invisi
 
 ```bash
 curl -s -X PATCH http://127.0.0.1:8788/api/cards/<id> -H 'content-type: application/json' \
-  -H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -d '{
+  -H "x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -d '{
   "capability": "Launch a card on dev from the editor",
   "usageGroup": "Drive another machine",
   "manualChecks": [{"text": "Pick “dev” under Environment", "expected": "the dev chip appears", "shot": "dev.png"}]
@@ -231,7 +231,7 @@ curl -s -X PATCH http://127.0.0.1:8788/api/cards/<id> -H 'content-type: applicat
 A step without `id` gets one from its text: rewording a step asks for a fresh verdict.
 
 **The verdict is the operator's** — `POST /api/cards/<id>/checks/<stepId>` `{status: ok|ko|skip, note?,
-followUp?}` is refused (403) to any `x-collie-pane`: an agent does not pass its own recette. `by` is
+followUp?}` is refused (403) to any `x-herdwise-pane`: an agent does not pass its own recette. `by` is
 derived (the pair's git identity on a shared repo, else `operator`). `followUp: true` with a KO (the
 note is optional) files the correction card — in the tested card's phase, linked back by `originCardId`
 — or reuses the one still open for that card; the orchestrator sees it in “what's new” (`card.check`).
@@ -324,15 +324,15 @@ unless you publish it. The bridge keeps it under the card, after the worktree is
 **When:** every render the operator will want to see — an image, an animation exported as
 GIF/WebP/MP4, a screenshot, a report, a spreadsheet. Publish it as soon as it exists, not at the end.
 
-**With the MCP server** (`collie-board`): `publish_file {path}` — it reads the file on your disk and
+**With the MCP server** (`herdwise`): `publish_file {path}` — it reads the file on your disk and
 sends it to the card your pane works on (`cardId`/`name` optional). `list_deliverables {cardId |
 repoPath}` and `read_deliverable {cardId, name}` read them back (an image comes back as an image).
 
-**Without MCP**, the same with curl. Send the **bytes**, never a path; send `x-collie-pane` so it is
+**Without MCP**, the same with curl. Send the **bytes**, never a path; send `x-herdwise-pane` so it is
 marked as yours. Your card id is the `cardId` of your pane in `GET /api/snapshot`.
 
 ```bash
-H=(-H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}")
+H=(-H "x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}")
 curl -s -X POST "http://127.0.0.1:8788/api/cards/<id>/deliverables?name=chart.png" "${H[@]}" \
   --data-binary @chart.png                     # → {name, size, mime}; a taken name gets "-2"
 curl -s http://127.0.0.1:8788/api/cards/<id>/deliverables          # [{name, size, mime, publishedAt, by}]
@@ -349,12 +349,12 @@ Each card has a thread, shown on its page. On a shared repo it travels with the 
 (ADR 0048), so the other people on the repo read it after their next sync — **expect ~1 min**:
 this pair pushes within ~10 s of the write, each colleague's board fetches about once a minute. Not a
 chat channel: don't wait on a colleague's answer in a tight loop. The author is derived,
-never sent: this machine's git identity, marked `agent` (or `orchestrator`) when `x-collie-pane`
+never sent: this machine's git identity, marked `agent` (or `orchestrator`) when `x-herdwise-pane`
 is set — send it, or your comment reads as the operator's. `@name` in the text is a mention: resolved on `.collie/people.toml` (first name, name, initials, email) to the member's email in `mentions`, it pushes a note to that colleague's board until they open the card.
 
 ```bash
 curl -s -X POST http://127.0.0.1:8788/api/cards/<id>/comments -H 'content-type: application/json' \
-  -H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -d '{"text":"Blocked on @alice review"}'
+  -H "x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -d '{"text":"Blocked on @alice review"}'
 curl -s http://127.0.0.1:8788/api/cards/<id>/comments   # {comments:[{id, ts, by, as, text, mentions}]}, oldest first
 ```
 
@@ -367,7 +367,7 @@ project thread below returns it too.
 `@agent` wakes the card's agent: the board running it types a short notice
 (`[fil] X t'a mentionné — lis le fil : GET …/comments`) once the agent is at rest and the card is not
 in hand; with no agent running, the notice rides the next start's prompt. Read the thread and answer
-in it (POST above, with `x-collie-pane`). Loop guard: two `@agent` from agents in a row on one card
+in it (POST above, with `x-herdwise-pane`). Loop guard: two `@agent` from agents in a row on one card
 need a person's comment between them — and a POST with no `Origin` (curl, a script) is not a person there.
 
 **With the MCP server**: `comment_card {cardId, text}` and `read_thread {cardId}` — the same routes,
@@ -382,7 +382,7 @@ opens the project's thread). A card cited by its link `/card/<id>` or its exact 
 
 ```bash
 curl -s -X POST "http://127.0.0.1:8788/api/project/comments?repo=/abs/path/to/repo" -H 'content-type: application/json' \
-  -H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -d '{"text":"@bob the lot is ready, see /card/<id>"}'
+  -H "x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -d '{"text":"@bob the lot is ready, see /card/<id>"}'
 curl -s "http://127.0.0.1:8788/api/project/comments?repo=/abs/path/to/repo"   # {comments:[…]}, as above
 ```
 
@@ -415,7 +415,7 @@ phone; a plain `note` (progress) goes to the app's bell and never rings:
 ```bash
 curl -s -X POST http://127.0.0.1:8788/api/board/notify \
   -H 'content-type: application/json' \
-  -H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" \
+  -H "x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" \
   -d '{"message":"Tests pass, starting the migration"}'
 ```
 
@@ -427,7 +427,7 @@ curl -s -X POST http://127.0.0.1:8788/api/board/notify \
 
 ```bash
 curl -s -X POST http://127.0.0.1:8788/api/board/notify \
-  -H 'content-type: application/json' -H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" \
+  -H 'content-type: application/json' -H "x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" \
   -d '{"message":"Deployed to staging — check the login page","kind":"done","persistent":true}'
 ```
 
@@ -444,7 +444,7 @@ curl -s -X POST http://127.0.0.1:8788/api/board/notify \
 ## Organise a repo's documentation
 
 When asked to set up or tidy a project's docs, follow
-[`docs/conventions/DOC_CONVENTION.md`](../../docs/conventions/DOC_CONVENTION.md) (in the Collie Board
+[`docs/conventions/DOC_CONVENTION.md`](../../docs/conventions/DOC_CONVENTION.md) (in the Herdwise
 repo): a common base (`docs/README.md` index, short `AGENTS.md`, ADRs, plan by phase, statuses ✅🟡❓)
 plus one "what we build" module (game · product · tool · infra). Ask its §3 questions to pick the
 module; on an existing repo **propose a mapping, move nothing yourself**, migrate by PR. Its
@@ -510,7 +510,7 @@ network — no external stylesheet, font or image, no fetch. So it must be self-
 
 A project is one repo: **roadmap → phase → lot → card**. You prepare all of it; launching a lot is the
 user's tap **unless** an objective is active or the user turned autonomy on (below). Always send
-`x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}`: the bridge is the guard — it checks those settings and
+`x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}`: the bridge is the guard — it checks those settings and
 refuses (`403`) a launch they do not allow, with the reason in the body. When the user asked you for a
 gesture the bridge refuses, tell them that reason and the setting that would allow it, not “tap here”.
 
@@ -552,7 +552,7 @@ exchange. It acts on nothing — no setting, no key, no lot, no card, no file (A
   card answers with the lot's PR.
 
 ```bash
-B=http://127.0.0.1:8788; H=(-H 'content-type: application/json' -H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}")
+B=http://127.0.0.1:8788; H=(-H 'content-type: application/json' -H "x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}")
 
 # roadmap: read it first, write it back with the revision you read (0 when there is none).
 curl -s "$B/api/roadmap?repo=/abs/repo"                       # {roadmap:{vision,items,revision}}
@@ -615,7 +615,7 @@ curl -s -X POST "$B/api/pane/<paneId>/reply" -H 'content-type: application/json'
 curl -s "$B/api/board/prs"                    # the cards whose PR is still open (journal only, free)
 #   ?check=1 reads GitHub (one `gh pr list` per repo, shared for 15 s): adds `others` (open PRs on no
 #   card — the board's docs(plan)), `merged` (10 latest) and `checkedAt`; journals the PRs that are over.
-#   POST /api/board/prs/merge|close {"repo","number","mode"?:"squash|merge|rebase"} is the operator's tap on the Open PRs screen — refused (403) to an x-collie-pane. GET /api/board/prs/<n>?repo= carries `modes` (what the repo allows, default first) and `blocker` (draft|conflict|red|pending|review|null).
+#   POST /api/board/prs/merge|close {"repo","number","mode"?:"squash|merge|rebase"} is the operator's tap on the Open PRs screen — refused (403) to an x-herdwise-pane. GET /api/board/prs/<n>?repo= carries `modes` (what the repo allows, default first) and `blocker` (draft|conflict|red|pending|review|null).
 curl -s "$B/api/board/prs/<number>?repo=<path>"  # one open PR's sheet: title, body, author, base/head, linked card, files, capped diff (read-only; repo must be known)
 #   The sheet's `checks`: [{name, state success|failure|pending|skipped|cancelled, startedAt, completedAt, url, runId}].
 #   `behind` (true = behind its base without a conflict) — POST /api/board/prs/<number>/update-branch {"repo","mode"?:"rebase"} runs `gh pr update-branch` (by merge; rebase only if the repo allows it) — the operator's tap, 403 to any pane.
@@ -660,7 +660,7 @@ curl -s "$B/api/tidy?idleHours=2"             # “Tidy up”: panes that no lon
 ```
 
 `POST /api/tidy/close` (`{"paneIds":[…],"idleHours":2}`) closes the ones still proposed — the
-operator's gesture only: it answers 403 to any call carrying `x-collie-pane`. Point the user at the
+operator's gesture only: it answers 403 to any call carrying `x-herdwise-pane`. Point the user at the
 “Tidy up” sheet of the agent list instead.
 
 ## What to confirm with the user first
@@ -682,7 +682,7 @@ These spend quota or drive a real terminal. Never fire one unasked:
   message from them; then ask again. `POST`/`DELETE /api/cards/<id>/hold` (take / give back to the lead)
   are the user's own gestures — `403` to any pane.
   Only a request from the app (it carries `Origin`) counts as the user: your curl without
-  `x-collie-pane` is still you, an agent — refused `409` on a held card, never taking it.
+  `x-herdwise-pane` is still you, an agent — refused `409` on a held card, never taking it.
 - `POST /api/cards/<id>/next-step` — hands a landed card (outside a run) to the next role of its flow; the user's tap, or yours when they asked for it.
 - `POST /api/cards/<id>/reformulate` — hands the card to the copilot.
 - `POST /api/cards/<id>/handoff`, `DELETE` on a card that has work in it.
@@ -741,11 +741,11 @@ curl -s "$B/api/orchestrator/since?since=<cursor>" "${H[@]}"   # {cursor, count,
 - **Claude Code** — a `UserPromptSubmit` hook injects `summary` at the top of each turn: nothing when
   nothing moved, never an interruption, silent in every pane that is not an orchestrator. Install it
   once in `~/.claude/settings.json` (needs `bun` — the same hook on Linux, macOS and Windows; the
-  cursor sits in `~/.local/state/collie-board/since-<pane>`, `:` turned into `_`):
+  cursor sits in `~/.local/state/herdwise/since-<pane>`, `:` turned into `_`):
 
   ```json
   { "hooks": { "UserPromptSubmit": [ { "hooks": [
-      { "type": "command", "command": "bun ~/.claude/skills/collie-board/since-hook.ts" } ] } ] } }
+      { "type": "command", "command": "bun ~/.claude/skills/herdwise/since-hook.ts" } ] } ] } }
   ```
 
   A turn that starts with “Depuis ton dernier tour…” (since your last turn) is that hook: read it as the board's word.
@@ -775,7 +775,7 @@ curl -s -X POST "$B/api/voice/reply" "${H[@]}" -H 'content-type: application/jso
 - A long job: send a first `say` at once (“I'm launching the lot, I'll tell you when it's done”), then another
   when it ends — the call may be over by then; that is fine.
 - Any live agent pane answers for itself — a card's agent the same way as an orchestrator: short spoken
-  answer, no id, no code. Your `x-collie-pane` says whose call it is (403 without a live agent pane). The user's
+  answer, no id, no code. Your `x-herdwise-pane` says whose call it is (403 without a live agent pane). The user's
   confirmations still hold: an irreversible gesture asked by voice is confirmed by voice first.
 
 The rest is the phone's plumbing, not yours: `POST /api/voice/preview` `{kind: "live" | "tts", voice}` →
@@ -820,7 +820,7 @@ code.
 - No buttons for an open question that wants a sentence — ask for the sentence.
 
 - `POST /api/runs/<id>/launch`, and `POST /api/runs` **without** `planned:true` — both start work;
-  they are the user's, and refuse your `x-collie-pane` — with one exception (ADR 0030): if the user
+  they are the user's, and refuse your `x-herdwise-pane` — with one exception (ADR 0030): if the user
   turned **autonomy** on for this repo (`GET /api/orchestrator/autonomy?repo=`; only the user can change
   it, the write refuses your pane header) the board's end-of-lot message tells you that you may launch
   **one** planned lot with `POST /api/runs/<id>/launch`. Only then; a bound (lots chained, red gate/CI)
@@ -834,15 +834,15 @@ code.
   a file (Markdown aside) a card of an open lot already cites — the reason names the file: wait for that
   lot, or ask the user to launch it. A launched lot never takes a card: put a new idea in a small lot of
   its own and launch it beside.
-  **The call carries `x-collie-pane: ${HERDR_PANE_ID}`** — the header is what makes the bridge check
+  **The call carries `x-herdwise-pane: ${HERDR_PANE_ID}`** — the header is what makes the bridge check
   the autonomy and its bounds; a launch without it would pass for the user's own tap. For it not to
   wait on a confirmation in your pane, the user allows it once in Claude Code (`permissions.allow` of
   the repo's `.claude/settings.json` or of `~/.claude/settings.json`; Settings → Autonomy shows the
   line, copiable): `Bash(curl -s -X POST http://127.0.0.1:8788/api/runs/*/launch*)` — other port if
-  `COLLIE_BOARD_PORT` is set. You never write that file yourself; propose the line to the user.
+  `HERDWISE_PORT` is set. You never write that file yourself; propose the line to the user.
   ```bash
-  curl -s -X POST "http://127.0.0.1:${COLLIE_BOARD_PORT:-8788}/api/runs/<id>/launch" \
-    -H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}"
+  curl -s -X POST "http://127.0.0.1:${HERDWISE_PORT:-8788}/api/runs/<id>/launch" \
+    -H "x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}"
   ```
   On a **shared** repo a lot belongs to its creator (ADR 0048 §7): `GET /api/runs` gives `createdBy` /
   `createdPair`, and launching or resuming another pair's lot is refused `403` — to you and to the user
@@ -850,7 +850,7 @@ code.
   Its coarse state is shared (`launchedAt`, `finished`/`finishedAt`); its current step is not.
 - `POST /api/runs/<id>/resume` — lifts a lot's halts (`run.halted`): each halted card picks up at the
   step it stopped on (a triage is asked again, its worker is not relaunched). The user's, and refuses
-  your `x-collie-pane`; when a lot is halted (`GET /api/runs` gives the reason in `halted`, the
+  your `x-herdwise-pane`; when a lot is halted (`GET /api/runs` gives the reason in `halted`, the
   count in `haltedCards`), tell the user why and let them resume it — a `resume_lot {runId}` button
   says « Reprendre le lot « nom » — N cartes arrêtées : raison » and asks for confirmation.
   **The bridge wakes you about it**: « Le lot « nom » (id) est arrêté depuis HH:MM UTC… », one line per
@@ -865,7 +865,7 @@ code.
   (a full disk, an absent emulator, a missing secret, a refused access: the lead stops the lot at
   once, no round spent). That last one is the user's to fix: tell them the reason and what to do,
   and resume only once they say it is dealt with. Fix the cause first if it is yours to fix, then send the same POST with your
-  `x-collie-pane`. At most **3** such resumes per lot; past it, or for a decision halt (the lead's
+  `x-herdwise-pane`. At most **3** such resumes per lot; past it, or for a decision halt (the lead's
   rounds ran out, finished with no commit, a verdict), or another pair's lot, it is `403` — tell the user.
   A card halts after **`maxRounds`** send-backs by the lead with no finish (the repo's « Rounds before
   calling me », 1–15, default 5): read it in `maxRounds` of `GET /api/orchestrator/autonomy?repo=`.
@@ -873,7 +873,7 @@ code.
   end, **propose** a higher value to the user; never try to change it. A resume gives the card the full
   count again, and a new value applies to running cards from their next round.
 - **Validating a phase** (`POST /api/phases/<id>/close`, `.../reopen`, `POST /api/phases/seal`) — see
-  *Milestones* below. They are the user's too, and refuse your `x-collie-pane`.
+  *Milestones* below. They are the user's too, and refuse your `x-herdwise-pane`.
 
 ### The objective (ADR 0056, 0057): draft it with the user, write it on their yes, claim it, never validate it
 
@@ -894,7 +894,7 @@ budget `{maxLots, quotaPct, deadline}` (defaults 10 lots, 80 % of the week's quo
   **not** propose phases for validation: validating the objective closes them.
 - **A bound** (`maxLots` lots launched, the week's quota at `quotaPct`, the deadline passed, or a red lot with
   `stopOnRed`) pauses it; the user hears it once. Paused, the ordinary autonomy applies.
-- **Claim it reached** — `POST /api/goals/<id>/claim` with your `x-collie-pane`, only from `active`, once
+- **Claim it reached** — `POST /api/goals/<id>/claim` with your `x-herdwise-pane`, only from `active`, once
   every criterion holds, with `{proofs: ["…", …]}` — one non-empty proof per criterion, in their order
   (`400` otherwise). The goal then carries `claim: {ts, proofs}`, shown to the user beside each criterion;
   the user validates. **Claimed is a full
@@ -905,7 +905,7 @@ budget `{maxLots, quotaPct, deadline}` (defaults 10 lots, 80 % of the week's quo
   function or per issue, as a `-` or `1.` list, sections on their own lines: the panel renders it
   formatted and folded to ~4 lines (the “Edit” field keeps the raw text). Show them the final wording and ask for their
   agreement. Once they have said yes, either `POST /api/goals` `{repoPath, text, criteria: [..], budget?}`
-  with your `x-collie-pane` — `active` if none is open, otherwise `queued` as the next objective (`409` if a
+  with your `x-herdwise-pane` — `active` if none is open, otherwise `queued` as the next objective (`409` if a
   next one already waits); it is marked “written by the orchestrator” and wakes you like any new objective —
   or end your message with a `set_goal` button (```` ```collie-buttons ````, args `{repoPath, text, criteria,
   budget?}`): it shows the text and criteria, asks for a second tap, and the user's tap creates it. **Never
@@ -940,7 +940,7 @@ delivered is kept ("N steps delivered in M validated phases").
   holds no work). Add `"cardIds": ["…"]` to seal only those — one old dictation's steps, say. `400` if there is none.
 - `GET /api/phases?repo=…` shows `closedAt` / `closedNote` (null = in progress).
 
-**You do not do these.** All three refuse your `x-collie-pane` (`403`). When a phase looks done — every step
+**You do not do these.** All three refuse your `x-herdwise-pane` (`403`). When a phase looks done — every step
 filed, nothing open — **say so and propose the validation**, naming where the open steps would go; the user
 taps it. Likewise for an old project whose figure sits near 100 %: propose "validate what is finished as a
 first milestone" instead of leaving a number that means nothing.
@@ -1019,7 +1019,7 @@ launches only, never “New agent” or the orchestrator. Unset: the CLI's own d
 read from Claude's aliases and OpenCode's own files. The user's setting alone (`POST /api/repos/model` with
 `{path, kind, provider, model, effort}` is refused from a pane).
 
-A card's agent, its lead and the copilot (Claude) start with **only the collie-board MCP**: the user's other MCP
+A card's agent, its lead and the copilot (Claude) start with **only the herdwise MCP**: the user's other MCP
 servers (user, project, `.mcp.json`, claude.ai connectors) and plugins are left out — they cost tokens on every call.
 A repo keeps named ones (a server or plugin name). The orchestrator and “New agent” are untouched. The user's
 setting alone (`POST /api/repos/kept-mcp` with `{path, kept: [names]}` is refused from a pane).
@@ -1044,11 +1044,11 @@ When the update in Settings fails, the operator may tap “Have an agent fix it�
 briefed with the whole output of the failed update and the command that failed. It answers `{ok, pane:{paneId}}`;
 409 when no update has failed since the bridge started. The operator's tap only: 403 to any pane. On a peer, the tap
 is made from that peer's own Settings, so the agent runs there. If you are that agent: redo the update with
-`bun scripts/ctl.ts update`, diagnose and work around, push nothing, and if it is a Collie bug say so and propose a card.
+`bun scripts/ctl.ts update`, diagnose and work around, push nothing, and if it is a Herdwise bug say so and propose a card.
 
 ## Dictation (operator's mic button — the operator's gestures; guide an agent's user with `docs/usage/guide/10-dictation-read-aloud.md`)
 
-`GET /api/transcribe` → `{available, engine}` (`available:false` without `whisper-cli`/`whisper-cpp` in PATH or the ggml model — `COLLIE_BOARD_WHISPER_MODEL`, default `large-v3-turbo`, in `~/.local/share/collie-board/models/`). `POST /api/transcribe[?final=1]` with a 16 kHz mono WAV body → `{text}`; 503 when unavailable. Local whisper.cpp, no outbound request ([ADR 0065](../../.adr/0065-la-dictee-lance-whisper-cli-en-argv-depuis-transcribe-ts.md)).
+`GET /api/transcribe` → `{available, engine}` (`available:false` without `whisper-cli`/`whisper-cpp` in PATH or the ggml model — `HERDWISE_WHISPER_MODEL`, default `large-v3-turbo`, in `~/.local/share/herdwise/models/`). `POST /api/transcribe[?final=1]` with a 16 kHz mono WAV body → `{text}`; 503 when unavailable. Local whisper.cpp, no outbound request ([ADR 0065](../../.adr/0065-la-dictee-lance-whisper-cli-en-argv-depuis-transcribe-ts.md)).
 
 Models (Settings → Dictation): `GET /api/transcribe/models` → `{models:[{name,mb,present,bytes,deletable,downloading,progress}]}`; `POST /api/transcribe/models/download` and `POST /api/transcribe/models/delete` with `{name}` (`tiny|base|small|large-v3-turbo`) — the operator's tap only, **403 to any pane**. No model is fetched on its own: until one is present, dictation is unavailable. A model already in `~/.local/share/loquivox/models/` is used as is (and never deleted).
 

@@ -80,7 +80,7 @@ describe("GateSheet (ADR 0020)", () => {
   });
 
   it("shows the bridge's refusal instead of failing silently", async () => {
-    suggestRepoGate.mockRejectedValue(new Error('/api/repos/gate/suggest → 409 {"error":"the copilot is off (COLLIE_BOARD_COPILOT)"}'));
+    suggestRepoGate.mockRejectedValue(new Error('/api/repos/gate/suggest → 409 {"error":"the copilot is off (HERDWISE_COPILOT)"}'));
     render(<GateSheet open onClose={() => {}} repoPath="/r/app" />);
     await click(/suggérer/i);
     expect(await screen.findByRole("alert")).toHaveTextContent("the copilot is off");

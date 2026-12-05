@@ -79,7 +79,7 @@ export const home = defineMessages({
     fr: { one: "{count} pane fermé.", other: "{count} panes fermés." },
   },
   "update.restart": { en: "Bridge restart needed", fr: "Redémarrage du pont nécessaire" },
-  "update.available": { en: "Collie {version} available", fr: "Collie {version} disponible" },
+  "update.available": { en: "Herdwise {version} available", fr: "Herdwise {version} disponible" },
   "home.cards.error": { en: "Cards unavailable.", fr: "Cartes indisponibles." },
   "home.project.loose": { en: "No phase", fr: "Hors phase" },
   "home.lot.unnamed": { en: "unnamed", fr: "sans nom" },

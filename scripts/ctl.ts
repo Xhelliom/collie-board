@@ -1,10 +1,10 @@
-// Control entry point for Collie Board — the one command every Herdr action runs, on every platform:
+// Control entry point for Herdwise — the one command every Herdr action runs, on every platform:
 //
 //     bun scripts/ctl.ts <command> [args]
 //
 // Herdr refuses two actions with the same id even when their `platforms` don't overlap, and has no
 // per-platform `command` — so `invoke start` can only mean the same argv everywhere. That argv is
-// this file. On Linux and macOS it hands the command, untouched, to `collie-board-ctl.sh`, which
+// this file. On Linux and macOS it hands the command, untouched, to `herdwise-ctl.sh`, which
 // still owns those platforms; on Windows it runs the command itself. ADR 0050 has the reasoning,
 // ADR 0046 §7 the plan: this file catches up with the shell script, which then goes away.
 //
@@ -19,14 +19,16 @@
 // does on Linux.
 
 import { spawn } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, realpathSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { adoptLegacyEnv } from "../bridge/legacy-names.ts";
 import { resolveUpdateRepo } from "../bridge/update.ts";
+import { migrate } from "./migrate-herdwise.ts";
 
-export const PLUGIN_ID = "herdr.collie-board";
-export const TASK_NAME = "CollieBoard";
+export const PLUGIN_ID = "herdr.herdwise";
+export const TASK_NAME = "Herdwise";
 const ROOT = resolve(dirname(import.meta.path), "..");
 
 // ── pure helpers (unit-tested on every platform) ─────────────────────────────────────────────────
@@ -69,8 +71,8 @@ export interface ConfigDirDeps {
 
 /**
  * Where the plugin `.env` lives — resolved the SAME way however we're launched, in the same order as
- * `collie-board-ctl.sh`: the dir Herdr injects → Herdr's CLI → Herdr's conventional dir if it holds a
- * `.env` → `~/.config/collie-board`. Two entry points reading two different files is the bug this
+ * `herdwise-ctl.sh`: the dir Herdr injects → Herdr's CLI → Herdr's conventional dir if it holds a
+ * `.env` → `~/.config/herdwise`. Two entry points reading two different files is the bug this
  * order exists to prevent.
  */
 export function resolveConfigDir(d: ConfigDirDeps): string {
@@ -82,7 +84,7 @@ export function resolveConfigDir(d: ConfigDirDeps): string {
       ? join(d.env.APPDATA ?? join(d.home, "AppData", "Roaming"), "herdr", "plugins", "config", PLUGIN_ID)
       : join(d.home, ".config", "herdr", "plugins", "config", PLUGIN_ID);
   if (d.exists(join(conventional, ".env"))) return conventional;
-  return join(d.home, ".config", "collie-board");
+  return join(d.home, ".config", "herdwise");
 }
 
 /** `Self.DNSName` from `tailscale status --json`, without its trailing dot; "" when unreadable. */
@@ -95,7 +97,7 @@ export function dnsNameFromStatus(statusJson: string): string {
   }
 }
 
-/** The URL a phone opens — same three shapes as `bridge_url` in `collie-board-ctl.sh`. */
+/** The URL a phone opens — same three shapes as `bridge_url` in `herdwise-ctl.sh`. */
 export function bridgeUrl(dnsName: string, mode: string, port: number): string {
   if (!dnsName) return `http://127.0.0.1:${port} (Tailscale name unavailable)`;
   return mode === "http" ? `http://${dnsName}:${port}` : `https://${dnsName}`;
@@ -106,7 +108,7 @@ const jsonVersion = (text: string) => /"version"\s*:\s*"([^"]*)"/.exec(text)?.[1
 const readOr = (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : "");
 
 /**
- * What Collie is actually serving: the built bundle's stamp (`web/dist/build-info.json`, the id the
+ * What Herdwise is actually serving: the built bundle's stamp (`web/dist/build-info.json`, the id the
  * PWA footer reports), e.g. `0.16.0+3441656`; else the manifest's version, tagged as not built.
  */
 export function collieVersion(root: string): string {
@@ -181,7 +183,7 @@ export function taskXml(t: TaskSpec): string {
   return `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Collie Board web bridge (${PLUGIN_ID}). Managed by scripts/ctl.ts: herdr plugin action invoke start|stop|uninstall --plugin ${PLUGIN_ID}</Description>
+    <Description>Herdwise web bridge (${PLUGIN_ID}). Managed by scripts/ctl.ts: herdr plugin action invoke start|stop|uninstall --plugin ${PLUGIN_ID}</Description>
   </RegistrationInfo>
   <Triggers>
     <LogonTrigger>
@@ -225,27 +227,27 @@ export interface Banner {
   updateRepo?: string;
 }
 
-/** The "is Collie up?" summary `start` and `status` share — same lines as `print_status_banner`. */
+/** The "is Herdwise up?" summary `start` and `status` share — same lines as `print_status_banner`. */
 export function statusBanner(b: Banner): string[] {
   const lines = [""];
   lines.push(
     b.ready
-      ? `  ✓ Collie is running  ·  v${b.version}`
-      : `  ⚠ Collie isn't answering on :${b.port} yet (v${b.version}) — check 'bun scripts/ctl.ts logs'`,
+      ? `  ✓ Herdwise is running  ·  v${b.version}`
+      : `  ⚠ Herdwise isn't answering on :${b.port} yet (v${b.version}) — check 'bun scripts/ctl.ts logs'`,
   );
   lines.push(`    service   ${b.service}`);
   lines.push(`    local     http://127.0.0.1:${b.port}`);
-  if (b.env.COLLIE_BOARD_SKIP_SERVE === "1") {
+  if (b.env.HERDWISE_SKIP_SERVE === "1") {
     lines.push(
-      b.env.COLLIE_BOARD_PUBLIC_URL
-        ? `    proxy     ${b.env.COLLIE_BOARD_PUBLIC_URL}`
-        : "    proxy     (COLLIE_BOARD_SKIP_SERVE=1 — set COLLIE_BOARD_PUBLIC_URL to your reverse-proxy URL)",
+      b.env.HERDWISE_PUBLIC_URL
+        ? `    proxy     ${b.env.HERDWISE_PUBLIC_URL}`
+        : "    proxy     (HERDWISE_SKIP_SERVE=1 — set HERDWISE_PUBLIC_URL to your reverse-proxy URL)",
     );
   } else {
     lines.push(`    tailnet   ${b.tailnetUrl}`);
   }
   if (b.updateRepo !== undefined) {
-    lines.push(`    updates   ${b.updateRepo || "off (set COLLIE_BOARD_UPDATE_REPO=owner/name)"}`);
+    lines.push(`    updates   ${b.updateRepo || "off (set HERDWISE_UPDATE_REPO=owner/name)"}`);
   }
   lines.push("");
   return lines;
@@ -308,6 +310,8 @@ interface Ctx {
   logFile: string;
 }
 
+const realOr = (p: string) => (existsSync(p) ? realpathSync(p) : resolve(p));
+
 function loadCtx(): Ctx {
   const configDir = resolveConfigDir({
     env: process.env,
@@ -319,19 +323,20 @@ function loadCtx(): Ctx {
     },
     exists: existsSync,
   });
-  const legacy = join(homedir(), ".config", "collie-board");
-  if (resolve(configDir) !== resolve(legacy) && existsSync(join(legacy, ".env"))) {
+  const legacy = join(homedir(), ".config", "herdwise");
+  if (realOr(configDir) !== realOr(legacy) && existsSync(join(legacy, ".env"))) {
     console.error(`note: ignoring legacy ${legacy}/.env — config now lives in ${join(configDir, ".env")} (move it there).`);
   }
   // The .env wins over the inherited environment, as `set -a; . .env` and systemd's EnvironmentFile do.
   const env: Record<string, string | undefined> = { ...process.env, ...parseEnv(readOr(join(configDir, ".env"))) };
-  const port = Number(env.COLLIE_BOARD_PORT || 8788);
+  adoptLegacyEnv(env, (line) => console.error(line)); // COLLIE_BOARD_* still read (ADR 0076)
+  const port = Number(env.HERDWISE_PORT || 8788);
   return {
     root: ROOT,
     configDir,
     env,
     port,
-    serveMode: env.COLLIE_BOARD_SERVE_MODE || "https",
+    serveMode: env.HERDWISE_SERVE_MODE || "https",
     bun: process.execPath,
     pidFile: join(configDir, "collie.pid"),
     logFile: join(configDir, "collie.log"),
@@ -432,12 +437,25 @@ async function ensureBuild(c: Ctx) {
   if ((await build(c)) !== 0) console.error("warn: web build failed; API will run but the UI will 503 until built");
 }
 
-async function startWindows(c: Ctx): Promise<number> {
-  await ensureBuild(c);
+/**
+ * Collie Board → Herdwise (ADR 0076), at every start: the old task and supervisor stop, the dirs move,
+ * then the config is re-read — the dir Herdr injected may be the old path, now a link to the new one.
+ * Never stops the start.
+ */
+function migrated(c: Ctx): Ctx {
+  if (!migrate({ home: homedir(), platform: process.platform, env: process.env, root: c.root, managed: isManagedCheckout(c), run: (argv) => run(argv).code, log: (l) => console.log(l) }))
+    console.error("warn: the Herdwise migration needs a hand (see above); starting anyway");
+  if (process.env.HERDR_PLUGIN_CONFIG_DIR) process.env.HERDR_PLUGIN_CONFIG_DIR = realOr(process.env.HERDR_PLUGIN_CONFIG_DIR);
+  return loadCtx();
+}
+
+async function startWindows(given: Ctx): Promise<number> {
+  await ensureBuild(given);
+  const c = migrated(given);
   mkdirSync(c.configDir, { recursive: true });
   // Re-registered on every start, like the unit file is rewritten: it records the bun and the
   // checkout of THIS start, so a moved install or a new bun is picked up.
-  const xmlPath = join(c.configDir, "collie-board-task.xml");
+  const xmlPath = join(c.configDir, "herdwise-task.xml");
   writeFileSync(xmlPath, Buffer.from("﻿" + taskXml({ userId: currentUserId(), bun: c.bun, root: c.root, socket: c.env.HERDR_SOCKET_PATH }), "utf16le"));
   const created = schtasks("/Create", "/TN", TASK_NAME, "/XML", xmlPath, "/F");
   if (created.code !== 0) {
@@ -454,10 +472,10 @@ async function startWindows(c: Ctx): Promise<number> {
     }
     console.log(`bridge started (scheduled task: ${TASK_NAME}, at logon, not elevated)`);
   }
-  if (c.env.COLLIE_BOARD_SKIP_SERVE !== "1") {
+  if (c.env.HERDWISE_SKIP_SERVE !== "1") {
     console.error(
-      `note: on Windows, Collie doesn't publish tailscale serve yet — the bridge is on 127.0.0.1:${c.port} only.\n` +
-        `      Publish it yourself (README → Windows), or set COLLIE_BOARD_SKIP_SERVE=1 behind your own front door.`,
+      `note: on Windows, Herdwise doesn't publish tailscale serve yet — the bridge is on 127.0.0.1:${c.port} only.\n` +
+        `      Publish it yourself (README → Windows), or set HERDWISE_SKIP_SERVE=1 behind your own front door.`,
     );
   }
   // First start can be a cold one (bun boot + SQLite open); give it longer than a restart needs.
@@ -483,7 +501,7 @@ function stopWindows(c: Ctx): number {
 function uninstallWindows(c: Ctx): number {
   stopWindows(c);
   if (taskExists()) schtasks("/Delete", "/TN", TASK_NAME, "/F");
-  rmSync(join(c.configDir, "collie-board-task.xml"), { force: true });
+  rmSync(join(c.configDir, "herdwise-task.xml"), { force: true });
   console.log(`✓ uninstalled: bridge stopped, scheduled task ${TASK_NAME} removed`);
   console.log(`  kept: ${join(c.configDir, ".env")} and the checkout — delete those to remove every trace`);
   console.log("  tailscale serve is not managed on Windows yet: remove a mapping you published by hand yourself");
@@ -498,7 +516,7 @@ const isManagedCheckout = (c: Ctx) => run(["git", "-C", c.root, "symbolic-ref", 
 export const isReleaseTag = (s: string) => /^v[0-9]+\.[0-9]+\.[0-9]+$/.test(s);
 
 /**
- * `update_checkout` from collie-board-ctl.sh, with git argv instead of bash: land on the rollback
+ * `update_checkout` from herdwise-ctl.sh, with git argv instead of bash: land on the rollback
  * target the bridge left (`update-target`, read once and removed), else `git pull --ff-only` on a
  * linked checkout, else fetch + detach onto origin HEAD for a Herdr-managed one — the same move Herdr's
  * own reinstall makes, minus a second [[build]]. `--force`: `bun install` may have rewritten tracked
@@ -524,14 +542,18 @@ async function updateCheckout(c: Ctx): Promise<number> {
       console.error(`error: ignoring a malformed rollback target '${target}'`);
       return 1;
     }
-    console.log(`rolling Collie Board back to ${target}…`);
+    if (target.startsWith("v0.")) {
+      console.error(`error: ${target} predates the rename to Herdwise — go back by hand: ${join(c.configDir, "MIGRATED-FROM-COLLIE-BOARD.md")}`);
+      return 1;
+    }
+    console.log(`rolling Herdwise back to ${target}…`);
     return fetchDetach(`refs/tags/${target}`);
   }
   if (!isManagedCheckout(c)) {
-    console.log("updating Collie Board (git pull --ff-only)…");
+    console.log("updating Herdwise (git pull --ff-only)…");
     return git(c, "pull", "--ff-only");
   }
-  console.log("updating Collie Board (Herdr-managed checkout: fetch + detach onto origin HEAD)…");
+  console.log("updating Herdwise (Herdr-managed checkout: fetch + detach onto origin HEAD)…");
   return fetchDetach("HEAD");
 }
 
@@ -606,7 +628,7 @@ async function superviseWindows(c: Ctx, args: string[]): Promise<number> {
   const socket = args.find((a) => a.startsWith("--socket="))?.slice("--socket=".length);
   const env = {
     ...c.env,
-    COLLIE_BOARD_PORT: String(c.port),
+    HERDWISE_PORT: String(c.port),
     HERDR_PLUGIN_CONFIG_DIR: c.configDir,
     ...(socket ? { HERDR_SOCKET_PATH: socket } : {}),
   };
@@ -653,9 +675,9 @@ function tailLog(c: Ctx, n: number): number {
 
 const USAGE = "usage: bun scripts/ctl.ts {setup|start|stop|restart|uninstall|update|version|push-test|build|serve|unserve|status|url|logs}";
 
-/** Commands that exist in collie-board-ctl.sh but not yet natively on Windows — and what to do meanwhile. */
+/** Commands that exist in herdwise-ctl.sh but not yet natively on Windows — and what to do meanwhile. */
 const NOT_YET_ON_WINDOWS: Record<string, string> = {
-  setup: "write the plugin .env by hand (COLLIE_BOARD_TRUSTED_USER, COLLIE_BOARD_PUBLIC_HOSTS — README → Configure)",
+  setup: "write the plugin .env by hand (HERDWISE_TRUSTED_USER, HERDWISE_PUBLIC_HOSTS — README → Configure)",
   serve: "publish it yourself: tailscale serve --bg <port>  (README → Windows)",
   unserve: "remove the mapping you published: tailscale serve --https=443 off",
 };
@@ -673,7 +695,7 @@ export async function main(argv: string[], d: MainDeps): Promise<number> {
   const [cmd = "", ...rest] = argv;
   if (d.platform !== "win32") return d.delegate(argv);
   if (cmd in NOT_YET_ON_WINDOWS) {
-    d.err(`collie-board: '${cmd}' is not available on Windows yet — ${NOT_YET_ON_WINDOWS[cmd]}`);
+    d.err(`herdwise: '${cmd}' is not available on Windows yet — ${NOT_YET_ON_WINDOWS[cmd]}`);
     return 2;
   }
   return d.windows(cmd, rest);
@@ -713,8 +735,8 @@ async function windows(cmd: string, rest: string[]): Promise<number> {
       return superviseWindows(c, rest);
     case "status":
       await printBanner(c);
-      if (c.env.COLLIE_BOARD_SKIP_SERVE === "1") {
-        console.log("  serve config: skipped (COLLIE_BOARD_SKIP_SERVE=1)");
+      if (c.env.HERDWISE_SKIP_SERVE === "1") {
+        console.log("  serve config: skipped (HERDWISE_SKIP_SERVE=1)");
       } else {
         const s = run(["tailscale", "serve", "status"]);
         console.log("  serve config:");
@@ -740,7 +762,7 @@ async function windows(cmd: string, rest: string[]): Promise<number> {
 if (import.meta.main) {
   const code = await main(process.argv.slice(2), {
     platform: process.platform,
-    delegate: (args) => runLoud(["bash", join(ROOT, "scripts", "collie-board-ctl.sh"), ...args], process.cwd()),
+    delegate: (args) => runLoud(["bash", join(ROOT, "scripts", "herdwise-ctl.sh"), ...args], process.cwd()),
     windows,
     err: (line) => console.error(line),
   });

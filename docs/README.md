@@ -1,4 +1,4 @@
-# Où chercher quoi — Collie Board
+# Où chercher quoi — Herdwise
 
 Module de la [convention](./conventions/DOC_CONVENTION.md) : **outil / plugin**. Dépôt tenu en solo
 avec des agents. Les chemins hors convention (`.adr/`, `ARCHITECTURE.md`) restent à leur
@@ -6,7 +6,7 @@ place : ils sont **mappés** ici (bloc `doc-paths` en bas), pas déplacés.
 
 | Je cherche… | Fichier |
 |---|---|
-| Ce que fait Collie Board, l'installer, le premier usage | [`README.md`](../README.md) |
+| Ce que fait Herdwise, l'installer, le premier usage | [`README.md`](../README.md) |
 | Comment faire X dans l'app (guide par tâche, en anglais) | [`usage/guide/README.md`](./usage/guide/README.md) |
 | Contribuer : lancer, tester, fragment, ADR | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
 | Les règles du dépôt pour un agent, les pièges de build | [`CLAUDE.md`](../CLAUDE.md) |
@@ -15,7 +15,7 @@ place : ils sont **mappés** ici (bloc `doc-paths` en bas), pas déplacés.
 | Pourquoi ce choix, ce qu'on a écarté | [`.adr/`](../.adr/) ([index](../.adr/README.md)) |
 | Quoi faire ensuite : la roadmap, les phases | [`plan/roadmap.md`](./plan/roadmap.md) · [`plan/etapes.md`](./plan/etapes.md) |
 | Ce qu'a donné un lot terminé | [`plan/lots/`](./plan/lots/) |
-| Les routes HTTP du board (cartes, roadmap, notifications…) | [`skills/collie-board/SKILL.md`](../skills/collie-board/SKILL.md) |
+| Les routes HTTP du board (cartes, roadmap, notifications…) | [`skills/herdwise/SKILL.md`](../skills/herdwise/SKILL.md) |
 | L'API du socket herdr 0.9, vérifiée | [`HERDR_API.md`](reference/HERDR_API.md) |
 | L'API de herdr-core (hc), la correspondance 0.9 → hc | [`HERDR_CORE_API.md`](reference/HERDR_CORE_API.md) |
 | Quels agents marchent, à quel niveau | [`AGENT_COMPAT.md`](reference/AGENT_COMPAT.md) |
@@ -57,7 +57,7 @@ répartie entre le skill (routes du board, testé par `bridge/skill.test.ts`) et
     "outil": [
       { "id": "readme",       "label": "Présentation",    "paths": ["README.md"],                         "required": true },
       { "id": "usage",        "label": "Usage",           "paths": ["docs/usage/"],                       "required": false },
-      { "id": "reference",    "label": "Référence d'API", "paths": ["docs/reference/", "skills/collie-board/SKILL.md", "docs/reference/HERDR_API.md", "docs/reference/HERDR_CORE_API.md"], "required": true },
+      { "id": "reference",    "label": "Référence d'API", "paths": ["docs/reference/", "skills/herdwise/SKILL.md", "docs/reference/HERDR_API.md", "docs/reference/HERDR_CORE_API.md"], "required": true },
       { "id": "architecture", "label": "Architecture",    "paths": ["ARCHITECTURE.md", "docs/architecture/"], "required": true }
     ]
   }

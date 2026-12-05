@@ -57,7 +57,7 @@ export function parsePeersFile(raw: unknown): OutboundPeer[] {
 
 // A JSON string is a valid TOML basic string.
 const q = JSON.stringify;
-const HEADER = "# Written by Collie's settings → Peers (ADR 0049). Hand edits are taken on the next read; comments are not kept.\n";
+const HEADER = "# Written by Herdwise's settings → Peers (ADR 0049). Hand edits are taken on the next read; comments are not kept.\n";
 
 export function nodeToml(cfg: NodeConfig): string {
   let s = `${HEADER}name = ${q(cfg.name)}\n`;
@@ -394,7 +394,7 @@ export async function testPeer(fetchFn: typeof fetch, p: OutboundPeer): Promise<
     if (env.status === 404) return { state: "closed" };
     if (env.status !== 200) return { state: "unreachable", error: `HTTP ${env.status}` };
     const b = env.body;
-    if (typeof b?.node !== "string" || !Array.isArray(b.environments)) return { state: "unreachable", error: "not a Collie answer" };
+    if (typeof b?.node !== "string" || !Array.isArray(b.environments)) return { state: "unreachable", error: "not a Herdwise answer" };
     const snap = await peerCall(fetchFn, p, "/api/node/snapshot");
     const s = snap.body as { bridge?: unknown; agents?: unknown; shellPanes?: unknown } | null;
     const panes = s && s.bridge !== "disconnected" && Array.isArray(s.agents) && Array.isArray(s.shellPanes) ? s.agents.length + s.shellPanes.length : null;
@@ -443,7 +443,7 @@ export async function callPair(fetchFn: typeof fetch, origin: string, code: stri
   } catch {
     // fall through
   }
-  return { ok: false, error: "not a Collie answer" };
+  return { ok: false, error: "not a Herdwise answer" };
 }
 
 export interface PeerRouteDeps {

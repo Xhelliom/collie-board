@@ -43,8 +43,8 @@ export const peers = defineMessages({
   "cardEnv.ended": { en: "Session ended on {peer} — Start relaunches it in the same branch", fr: "Session terminée sur {peer} — Démarrer la relance dans la même branche" },
   "peers.title": { en: "Peers", fr: "Pairs" },
   "peers.hint": {
-    en: "Pair this Collie ({name}) with another one by a code. The token never reaches this browser.",
-    fr: "Appairer ce Collie ({name}) avec un autre par un code. Le jeton n'arrive jamais dans ce navigateur.",
+    en: "Pair this Herdwise ({name}) with another one by a code. The token never reaches this browser.",
+    fr: "Appairer ce Herdwise ({name}) avec un autre par un code. Le jeton n'arrive jamais dans ce navigateur.",
   },
   "peers.rewrite": {
     en: "These screens rewrite node.toml and peers.toml: comments written by hand are not kept.",
@@ -70,7 +70,7 @@ export const peers = defineMessages({
     en: "Drive another machine: its address and the code it shows under “Invite a peer”.",
     fr: "Piloter une autre machine : son adresse et le code qu'elle affiche sous « Inviter un pair ».",
   },
-  "peers.add.url": { en: "Address of the other Collie", fr: "Adresse de l'autre Collie" },
+  "peers.add.url": { en: "Address of the other Herdwise", fr: "Adresse de l'autre Herdwise" },
   "peers.add.urlPlaceholder": { en: "https://machine.tailnet.ts.net", fr: "https://machine.tailnet.ts.net" },
   "peers.add.code": { en: "Code", fr: "Code" },
   "peers.add.codePlaceholder": { en: "XXXX-XXXX", fr: "XXXX-XXXX" },
@@ -103,8 +103,8 @@ export const peers = defineMessages({
     fr: "Jeton refusé (401) : l'autre machine a révoqué cet appairage, ou son identité Tailscale a changé. Réappairez.",
   },
   "peers.test.closed": {
-    en: "Nothing there (404): that Collie declares no peer — no invitation accepted, or its node.toml is missing or unreadable.",
-    fr: "Rien là-bas (404) : ce Collie ne déclare aucun pair — aucune invitation acceptée, ou son node.toml est absent ou illisible.",
+    en: "Nothing there (404): that Herdwise declares no peer — no invitation accepted, or its node.toml is missing or unreadable.",
+    fr: "Rien là-bas (404) : ce Herdwise ne déclare aucun pair — aucune invitation acceptée, ou son node.toml est absent ou illisible.",
   },
   "peers.test.unreachable": { en: "Unreachable: {error}", fr: "Injoignable : {error}" },
 

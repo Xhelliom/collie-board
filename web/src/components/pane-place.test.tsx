@@ -11,10 +11,10 @@ beforeEach(() => setPreference("en"));
 
 describe("PanePlace", () => {
   it("an hc pane the board filed: herdr-app, its space and tab, blue", () => {
-    render(<PanePlace agent={{ ...base, appPlace: { space: "Collie Board", tab: "app · terminal" } }} />);
+    render(<PanePlace agent={{ ...base, appPlace: { space: "Herdwise", tab: "app · terminal" } }} />);
     const box = screen.getByRole("status");
     expect(box).toHaveAttribute("data-tone", "info");
-    expect(box).toHaveTextContent("herdr-app · space « Collie Board » · tab « app · terminal »");
+    expect(box).toHaveTextContent("herdr-app · space « Herdwise » · tab « app · terminal »");
   });
 
   it("a herdr 0.9 pane beside hc: its space and tab, orange, invisible in herdr-app", () => {

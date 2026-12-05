@@ -1,6 +1,6 @@
 # Deployment variants
 
-**Status:** ✅ decided — Collie Board usage guide
+**Status:** ✅ decided — Herdwise usage guide
 
 Part of [`README.md`](../../README.md), which is its table of contents.
 

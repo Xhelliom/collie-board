@@ -70,7 +70,7 @@ function liveSample(key: string, voice: string, deps: Deps): Promise<Buffer | nu
       send({
         type: "session.start",
         session: {
-          model: process.env.COLLIE_BOARD_OPENAI_LIVE_MODEL || "gpt-live-1.1",
+          model: process.env.HERDWISE_OPENAI_LIVE_MODEL || "gpt-live-1.1",
           instructions: "Tu enregistres un extrait de ta voix, en français. Tu ne dis que la phrase demandée, puis tu te tais.",
           audio: { format: { type: "audio/pcm", rate: RATE }, output: { voice } },
           delegation: { type: "client" },

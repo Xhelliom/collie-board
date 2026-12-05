@@ -153,7 +153,7 @@ export const card = defineMessages({  // the card's journal (components/card-jou
   // tag field and agent picker (shared by the new-card sheet, the card editor and the run sheet)
   "tagfield.label": { en: "Tag (optional)", fr: "Étiquette (optionnelle)" },
   "agentpicker.label": { en: "Agent", fr: "Agent" },
-  "agentpicker.default": { en: "Bridge default (claude unless COLLIE_BOARD_AGENT_KIND).", fr: "Défaut du bridge (claude sauf COLLIE_BOARD_AGENT_KIND)." },
+  "agentpicker.default": { en: "Bridge default (claude unless HERDWISE_AGENT_KIND).", fr: "Défaut du bridge (claude sauf HERDWISE_AGENT_KIND)." },
   "agentpicker.will": { en: "Will launch with this harness on the next Start.", fr: "Sera lancé avec ce harness au prochain Start." },
   "agentpicker.reset": { en: "Default", fr: "Défaut" },
   // card editor (components/card-editor.tsx)

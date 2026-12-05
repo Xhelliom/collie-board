@@ -20,7 +20,7 @@ describe("openai dictation settings", () => {
     expect((await r!.json()).enabled).toBe(false);
   });
   it("a pane may not write", async () => {
-    const r = await handleOpenAiRoute("/api/transcribe/openai", post({ enabled: true }, { "x-collie-pane": "p1" }), ctx);
+    const r = await handleOpenAiRoute("/api/transcribe/openai", post({ enabled: true }, { "x-herdwise-pane": "p1" }), ctx);
     expect(r!.status).toBe(403);
   });
   it("stores the key 0600 and never returns it", async () => {

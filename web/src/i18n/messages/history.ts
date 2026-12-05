@@ -19,8 +19,8 @@ export const history = defineMessages({
   "history.prevUser": { en: "Previous message you sent", fr: "Message envoyé précédent" },
   "history.nextUser": { en: "Next message you sent", fr: "Message envoyé suivant" },
   "history.unavailable.disabled": {
-    en: "Transcript history is switched off on this bridge (COLLIE_BOARD_TRANSCRIPT).",
-    fr: "L'historique des transcriptions est désactivé sur ce bridge (COLLIE_BOARD_TRANSCRIPT).",
+    en: "Transcript history is switched off on this bridge (HERDWISE_TRANSCRIPT).",
+    fr: "L'historique des transcriptions est désactivé sur ce bridge (HERDWISE_TRANSCRIPT).",
   },
   "history.unavailable.no-session": {
     en: "This pane has no agent session, so there's no transcript to read.",
@@ -31,8 +31,8 @@ export const history = defineMessages({
     fr: "Aucun fichier de transcription trouvé pour la session de ce pane pour l'instant.",
   },
   "history.unavailable.unsupported": {
-    en: "This agent keeps no transcript Collie can read, so there's no history to show.",
-    fr: "Cet agent ne garde aucune transcription que Collie puisse lire, donc pas d'historique à afficher.",
+    en: "This agent keeps no transcript Herdwise can read, so there's no history to show.",
+    fr: "Cet agent ne garde aucune transcription que Herdwise puisse lire, donc pas d'historique à afficher.",
   },
   "history.unavailable.error": {
     en: "Couldn't read the transcript. Pull back and try again.",

@@ -212,7 +212,7 @@ export async function handleDeliverablesRoute(
     if (bytes.byteLength === 0) return ctx.text("empty body — send the file with --data-binary @file", 400);
     const saved = await writeDeliverable(dir, name, bytes);
     // Provenance is derived from the pane header (ADR 0010), never read from the request's body.
-    const pane = req.headers.get("x-collie-pane")?.trim() || null;
+    const pane = req.headers.get("x-herdwise-pane")?.trim() || null;
     const by = pane ? "agent" : "operator";
     ctx.db.recordEvent(cardId, PUBLISHED_EVENT, { cardId, name: saved, size: bytes.byteLength, by, ...(pane ? { pane } : {}) });
     ctx.audit.record({ action: PUBLISHED_EVENT, session: ctx.session, device: ctx.device, detail: { cardId, name: saved, size: bytes.byteLength } });

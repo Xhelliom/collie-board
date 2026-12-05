@@ -7,10 +7,10 @@ import { join } from "node:path";
 
 import type { MachineEngine } from "./mux/mux.ts";
 
-const CTL = join(import.meta.dir, "..", "scripts", "collie-board-ctl.sh");
+const CTL = join(import.meta.dir, "..", "scripts", "herdwise-ctl.sh");
 
 export function ctlCommand(action: "restart" | "update", engine: MachineEngine | null, ctl = CTL): string {
   return engine?.engine === "hc"
     ? `bash '${ctl}' ${action}`
-    : `herdr plugin action invoke ${action} --plugin herdr.collie-board`;
+    : `herdr plugin action invoke ${action} --plugin herdr.herdwise`;
 }

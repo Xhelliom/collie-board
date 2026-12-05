@@ -1,4 +1,4 @@
-# herdr-app-mod — panneau Collie (prototype)
+# herdr-app-mod — panneau Herdwise (prototype)
 
 Mod herdr-app : projets du board, phase en cours, lots, « N à tester » de la recette, l'orchestrateur
 du projet (état, 3 derniers messages, dernières alertes) et les agents des cartes de ses lots.
@@ -17,7 +17,7 @@ exécution du mod.
   toutes les 10 s, sautées quand le pane du mod n'est pas dans l'onglet affiché.
 - Écriture : une seule, une route existante — **« Lancer le lot suivant »** = `POST /api/runs/<id>/launch`
   sur le premier lot planifié de la phase ouverte la plus en avant (deux clics : armer, confirmer).
-  Sans `x-collie-pane` : c'est le geste de l'opérateur, refusé par le bridge pour les mêmes raisons
+  Sans `x-herdwise-pane` : c'est le geste de l'opérateur, refusé par le bridge pour les mêmes raisons
   que depuis la PWA (lot d'un autre poste, cartes déjà finies, déjà lancé) ; sa raison s'affiche.
 - `checkAccess` / CSP inchangés : une requête **sans `Origin`** vers un Host loopback passe ; une
   écriture sans `Origin` depuis un Host non-loopback reste refusée (« origin required »).
@@ -25,7 +25,7 @@ exécution du mod.
   du board est l'adresse du terminal. Le bouton de l'orchestrateur et chaque agent de carte font
   `agent.focus` sur le terminal dont l'adresse est ce `paneId`, ou étiqueté `collie.pane=<paneId>` /
   `collie.card=<id>`. Sinon (herdr 0.9, cœurs distincts) : la PWA, via `xdg-open`.
-  Les terminaux du board sont rangés dans la space « Collie Board » (un onglet par carte, plus
+  Les terminaux du board sont rangés dans la space « Herdwise » (un onglet par carte, plus
   l'orchestrateur et le lead) : `agent.focus` y bascule, mesuré le 2026-11-10 (HERDR_CORE_API.md §3).
 - **« Ouvrir la recette ↗ »** ouvre `/board/recette?repo=<dépôt>` dans la PWA.
 - Agents de carte : ceux des cartes d'un lot du dépôt (une carte hors lot n'y figure pas).

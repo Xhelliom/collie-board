@@ -1,7 +1,7 @@
 // A card's comment thread: `GET|POST /api/cards/<id>/comments`. A comment is a `card.comment` line of
 // the card's journal (table `event`), so on a shared repo it travels as a `card.event` like the
 // others (ADR 0048) — no table, no journal type of its own. The author is derived, never read from the
-// body (ADR 0010): this pair's git identity, marked agent or orchestrator when an `x-collie-pane` sent it.
+// body (ADR 0010): this pair's git identity, marked agent or orchestrator when an `x-herdwise-pane` sent it.
 
 import type { BoardContext } from "./board-routes.ts";
 import { gitUserEmail } from "./git.ts";

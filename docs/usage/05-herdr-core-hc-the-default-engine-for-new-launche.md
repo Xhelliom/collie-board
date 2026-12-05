@@ -1,15 +1,15 @@
 # herdr-core (hc) — the default engine for new launches
 
-**Status:** ✅ decided — Collie Board usage guide
+**Status:** ✅ decided — Herdwise usage guide
 
 Part of [`README.md`](../../README.md), which is its table of contents.
 
-Collie Board reads **two engines at once**: herdr 0.9 (the plugin host above) and
+Herdwise reads **two engines at once**: herdr 0.9 (the plugin host above) and
 [herdr-core](../reference/HERDR_CORE_API.md) (`hc`, the engine behind **herdr-app**). Every pane stays on the
-engine it was born on; only a **new** launch picks one. By default (`COLLIE_BOARD_MUX=auto`) that is
+engine it was born on; only a **new** launch picks one. By default (`HERDWISE_MUX=auto`) that is
 **hc whenever its core answers**, and herdr 0.9 otherwise — the card's Start button then says
 *"herdr-core (hc) is not answering: this launch will run under herdr 0.9."*. Pin one engine with
-`COLLIE_BOARD_MUX=hc` or `COLLIE_BOARD_MUX=herdr09`
+`HERDWISE_MUX=hc` or `HERDWISE_MUX=herdr09`
 ([ADR 0052](../../.adr/0052-collie-v2-sur-herdr-core.md) §4.2). An agent already running under 0.9 moves
 over with the card's **Migrate to herdr-core** button, offered whenever hc answers.
 
@@ -27,7 +27,7 @@ over with the card's **Migrate to herdr-core** button, offered whenever hc answe
    session's autostart (a `~/.config/autostart/*.desktop` entry). Not from a Herdr pane running an agent.
 3. Check: `hc server status` from a plain terminal, then the Start button of a card no longer shows
    the 0.9 notice. The socket is `$XDG_RUNTIME_DIR/herdr-core/default.sock`; override with
-   `COLLIE_BOARD_HC_SOCKET`.
+   `HERDWISE_HC_SOCKET`.
 
 **Windows**
 
@@ -36,7 +36,7 @@ over with the card's **Migrate to herdr-core** button, offered whenever hc answe
 2. Start the core **in your desktop session**: open herdr-app, or run `hc server start` in a normal
    desktop terminal (not over SSH, not from an agent). On Windows `hc server status` never starts one.
 3. Check: `hc server status`. The bridge dials `\\.\pipe\herdr-core-<USERNAME>-default.sock`
-   (measured); override with `COLLIE_BOARD_HC_SOCKET`.
+   (measured); override with `HERDWISE_HC_SOCKET`.
 
 The Herdr plugin (`herdr-plugin.toml`) and its actions stay as they are while herdr 0.9 is supported
 — install, start and update still go through them.

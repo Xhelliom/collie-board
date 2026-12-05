@@ -9,7 +9,7 @@
 //   2. THE HERD — every pane reports a `cwd`, and its enclosing repo is one `git rev-parse` away.
 //      This covers a repo you have open right now but have never carded, and it self-heals: close
 //      the workspace and it drops off by itself.
-//   3. A SCAN ROOT (opt-in, `COLLIE_BOARD_REPO_ROOTS`) — for the cold start, where nothing is open
+//   3. A SCAN ROOT (opt-in, `HERDWISE_REPO_ROOTS`) — for the cold start, where nothing is open
 //      and nothing is carded yet.
 //
 // A dedicated `repo` table was the obvious move and is the wrong one: it would be a second copy of

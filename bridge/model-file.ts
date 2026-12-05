@@ -13,7 +13,7 @@ import type { AgentAdapter } from "./adapters.ts";
 import { parseWorktreeList, runGit, type GitRunner } from "./git.ts";
 import { isModel, isVariant, type RepoModel } from "./templates.ts";
 
-export const MODEL_FILE_MARK = "Collie Board: this repo's default model (repo settings). Removed when set back to None.";
+export const MODEL_FILE_MARK = "Herdwise: this repo's default model (repo settings). Removed when set back to None.";
 
 /** `provider/model#variant`, or null when there is no model to name. Pure. */
 export function modelSpec(m: RepoModel | null | undefined): string | null {

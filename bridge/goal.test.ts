@@ -25,7 +25,7 @@ const PROOFS = { proofs: ["CI #42 green", "README §Usage"] };
 const call = async (db: BoardDb, method: string, path: string, body?: unknown, pane?: string) => {
   const res = await handleBoardRoute(
     path.split("?")[0]!,
-    new Request(`http://x${path}`, { method, headers: pane ? { "x-collie-pane": pane } : {}, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }),
+    new Request(`http://x${path}`, { method, headers: pane ? { "x-herdwise-pane": pane } : {}, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }),
     ctx(db),
   );
   const text = await res!.text();

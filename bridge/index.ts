@@ -1,3 +1,4 @@
+import "./legacy-env.ts"; // first: old COLLIE_BOARD_* names → HERDWISE_* before anything reads them
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -115,14 +116,14 @@ board.repairLotPhases();
 // Per-agent divergence, resolved once at boot: shipped adapters/agents.toml, then the operator's.
 const adapters = loadAdapters(cfg.adapterPaths);
 
-// One transcript store for the process (null when COLLIE_BOARD_TRANSCRIPT=off): it caches parsed
+// One transcript store for the process (null when HERDWISE_TRANSCRIPT=off): it caches parsed
 // session logs across requests, keyed by absolute path, so sharing it is correct across herdr
 // sessions AND across its two consumers — the pane-history route (server.ts) and the copilot-authored
 // notification subtitle (notify-subtitle.ts, wired into the session factory below).
 const transcripts = cfg.transcript ? new TranscriptStore(new ClaudeTranscriptSource(cfg.transcriptRoot)) : null;
 
 // The copilot: one long-lived agent in its own workspace, driven exactly like a worker. Off unless
-// COLLIE_BOARD_COPILOT is set — it draws on the same subscription the cards do.
+// HERDWISE_COPILOT is set — it draws on the same subscription the cards do.
 // `snapshotRef` is filled in by the primary session factory below — the copilot needs the live herd
 // to adopt an existing pane, and it is constructed before the engine exists.
 let snapshotRef: () => EngineSnapshot = () => ({
@@ -155,7 +156,7 @@ const currentVersion = (
 const updateStore = new UpdateStateStore(cfg);
 await updateStore.load();
 
-// The repo the release check + release links point at: COLLIE_BOARD_UPDATE_REPO, else the checkout's
+// The repo the release check + release links point at: HERDWISE_UPDATE_REPO, else the checkout's
 // GitHub origin (`resolveUpdateRepo`). `bridgeStale` (the rebuilt-but-not-restarted detector) is
 // local and keeps working either way.
 const updateRepo = resolveUpdateRepo(process.env, rootDir);
@@ -301,7 +302,7 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
   engine.onTransition((agent, from, to) => {
     // The copilot is a real agent with real status transitions — every request/reset would otherwise
     // page the operator exactly like a worker's would. Its pane id, never its (renameable) workspace
-    // label, so COLLIE_BOARD_COPILOT_WORKSPACE can't reopen this hole. Primary-only, same as the
+    // label, so HERDWISE_COPILOT_WORKSPACE can't reopen this hole. Primary-only, same as the
     // copilot itself.
     if (isPrimary && (agent.paneId === copilot.paneId || isLeadPane(agent.paneId) || isOrchestratorAgent(agent))) return;
     // Same for the spell the board's own automatic handoff prompt causes (auto-handoff.ts) — except a
@@ -343,7 +344,7 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
       adapters,
       Date.now,
       // Per-model denominators: static table → models.dev (cached under the state dir) →
-      // the configured window. Disabled wholesale with COLLIE_BOARD_MODELS_DEV=off.
+      // the configured window. Disabled wholesale with HERDWISE_MODELS_DEV=off.
       createWindowResolver({
         defaultWindow: cfg.boardCtxWindow,
         cachePath: join(cfg.stateDir, "models-dev-cache.json"),

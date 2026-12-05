@@ -253,7 +253,7 @@ export function ProjectRoute() {
   const roadmapItems = repo && data.roadmap ? data.roadmap.items : [];
   const toSplit = roadmapItems.filter((i) => i.status === "planned" && !data.phases.some((p) => p.repoPath === repo && p.roadmapItemId === i.id));
   // The exit criteria of herdr 0.9 (ADR 0052 §8) belong to the item that leaves it, this repo's own.
-  const exitHere = Boolean(repo && repoName(repo) === "collie-board");
+  const exitHere = Boolean(repo && ["collie-board", "herdwise"].includes(repoName(repo)));
   const leaving = (i: { name: string; goal: string; condition?: string }) => /herdr\s*0[.,]9/i.test(`${i.name} ${i.goal} ${i.condition ?? ""}`);
   const exitItem = exitHere ? toSplit.find(leaving) : undefined;
 

@@ -24,7 +24,7 @@ move:
   `session.snapshot`. `index.ts` does the opposite (`engine.start()` then `poker.start()`) and
   **that is deliberate**: the poker's per-pane `pane.agent_status_changed` subscriptions are built
   from the first snapshot's agent set, so it could not subscribe first even if it wanted to. Safe
-  because events here are pokes, never state — a missed one costs one `COLLIE_BOARD_POLL_IDLE_MS`,
+  because events here are pokes, never state — a missed one costs one `HERDWISE_POLL_IDLE_MS`,
   never correctness.
 - **`workspace.close` now needs `close_group: true`** to close a primary workspace that still has
   linked worktree workspaces open, else `workspace_group_close_required` (#2874). The bridge never

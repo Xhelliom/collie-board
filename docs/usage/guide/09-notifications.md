@@ -10,7 +10,7 @@
 **What you should see**: a push on your phone when an agent is waiting for you.
 
 **Traps**
-- Unavailable over **plain HTTP**: serve Collie over HTTPS (Tailscale).
+- Unavailable over **plain HTTP**: serve Herdwise over HTTPS (Tailscale).
 - “The bridge has no VAPID keys configured”: push is off server-side; see **Settings → About**.
 - “Notifications are blocked for this site”: re-enable them in the browser.
 - During a lot, its cards stay in the bell; the orchestrator sends the only push.

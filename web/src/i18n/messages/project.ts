@@ -30,8 +30,8 @@ export const project = defineMessages({
   "project.open.terminalSheet": { en: "New terminal in {repo}", fr: "Nouveau terminal dans {repo}" },
   "project.open.space": { en: "herdr-app space", fr: "Espace herdr-app" },
   "project.open.spaceHint": {
-    en: "Empty: Collie Board. A name files the terminal in that space, created if needed.",
-    fr: "Vide : Collie Board. Un nom range le terminal dans cet espace, créé au besoin.",
+    en: "Empty: Herdwise. A name files the terminal in that space, created if needed.",
+    fr: "Vide : Herdwise. Un nom range le terminal dans cet espace, créé au besoin.",
   },
   "project.open.spaceOff": {
     en: "This machine opens on herdr 0.9: the terminal gets its own workspace there, no herdr-app space to pick.",
@@ -52,7 +52,7 @@ export const project = defineMessages({
     en: "herdr-core was not answering: opened in herdr 0.9, workspace « {space} » — invisible in herdr-app.",
     fr: "herdr-core ne répondait pas : ouvert dans herdr 0.9, espace « {space} » — invisible dans herdr-app.",
   },
-  "project.open.enter": { en: "Open in Collie", fr: "Ouvrir dans Collie" },
+  "project.open.enter": { en: "Open in Herdwise", fr: "Ouvrir dans Herdwise" },
   "project.open.dismiss": { en: "Dismiss", fr: "Fermer" },
   "project.noPhase": { en: "No phase", fr: "Sans phase" },
   "project.fold.figures": { en: "Key figures", fr: "Chiffres clés" },

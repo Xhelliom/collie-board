@@ -9,7 +9,7 @@ Set up in **Settings → System** (the **Dictation** card, then **Reading aloud*
 - **Read aloud** (speaker) next to an agent reply; **Stop reading** cuts it off.
 
 ## Local engine: whisper.cpp
-1. **Install `whisper-cli`** on the machine running Collie, in the `PATH` (binary `whisper-cli` or `whisper-cpp`) — your distribution's package or a whisper.cpp build. Restart the bridge (`herdr plugin action invoke restart --plugin herdr.collie-board`).
+1. **Install `whisper-cli`** on the machine running Herdwise, in the `PATH` (binary `whisper-cli` or `whisper-cpp`) — your distribution's package or a whisper.cpp build. Restart the bridge (`herdr plugin action invoke restart --plugin herdr.herdwise`).
 2. **Download a model by hand**: Settings → System → **Dictation** → the model's line → **Download** (`tiny` 78 MB, `base` 148 MB, `small` 488 MB, `large-v3-turbo` 1.6 GB). **Nothing downloads by itself.** **Delete** frees the space.
 3. The mic appears as soon as a model is “installed”.
 

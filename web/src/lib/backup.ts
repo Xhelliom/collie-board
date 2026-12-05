@@ -45,9 +45,9 @@ export function collectClientPrefs(): Record<string, string> {
   return out;
 }
 
-/** `collie-board-backup-2026-08-05.json` — dated so successive backups don't overwrite each other. */
+/** `herdwise-backup-2026-08-05.json` — dated so successive backups don't overwrite each other. */
 export function backupFilename(exportedAt: string): string {
-  return `collie-board-backup-${exportedAt.slice(0, 10)}.json`;
+  return `herdwise-backup-${exportedAt.slice(0, 10)}.json`;
 }
 
 /** Hand a blob to the browser's own download machinery. Kept apart so the rest stays testable. */

@@ -21,7 +21,7 @@ describe("CI workflows", () => {
   test("ci.yml builds the web app, measures both coverages and audits production dependencies", () => {
     expect(ci).toContain("cd web && bun run build");
     expect(ci).toContain("bun test --coverage ./bridge ./scripts");
-    expect(ci).toContain("bash scripts/collie-board-ctl.test.sh");
+    expect(ci).toContain("bash scripts/herdwise-ctl.test.sh");
     expect(ci).toContain("cd web && bun run test --coverage");
     expect(ci).toMatch(/run: bun audit --prod$/m);
     expect(ci).toContain("cd web && bun audit --prod");

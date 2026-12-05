@@ -216,7 +216,7 @@ describe("hc writes", () => {
     ].map((w) => expect.objectContaining(w)));
   });
 
-  it("files a board pane in herdr-app's « Collie Board » space, one tab per card — and names it once adopted", async () => {
+  it("files a board pane in herdr-app's « Herdwise » space, one tab per card — and names it once adopted", async () => {
     const doc = { spaces: [{ id: "mine", name: "", tabs: [{ id: "collie-c1", name: "" }] }, { id: "collie-board", name: "", tabs: [{ id: "collie-c1", name: "" }, { id: "collie-c2", name: "à moi" }] }] };
     const { dial, written } = fakeDial((req) => {
       if (req.method === "terminal.list") return reply({ terminals: [{ ...shell, labels: { "herdr.tab": "collie-c1", "collie.tab": "collie-board · Carte" } }] });
@@ -229,18 +229,18 @@ describe("hc writes", () => {
       "collie.cwd": "/wt",
       "collie.name": "Carte",
       "herdr.space": "collie-board",
-      "collie.space": "Collie Board",
+      "collie.space": "Herdwise",
       "herdr.tab": "collie-c1",
       "collie.tab": "collie-board · Carte",
     });
     await new Promise((r) => setTimeout(r, 20)); // the naming runs behind the launch
     const set = written.find((w) => w.method === "doc.set")!.params as { version: number; value: typeof doc };
     expect(set.version).toBe(4); // compare-and-set against the app's own writes
-    expect(set.value.spaces[1]).toMatchObject({ name: "Collie Board", tabs: [{ name: "collie-board · Carte" }, { name: "à moi" }] });
+    expect(set.value.spaces[1]).toMatchObject({ name: "Herdwise", tabs: [{ name: "collie-board · Carte" }, { name: "à moi" }] });
     expect(set.value.spaces[0]).toEqual(doc.spaces[0]!); // the operator's own space is not ours to name
   });
 
-  it("a typed space gets its own id and name; « Collie Board » or nothing is the board's", () => {
+  it("a typed space gets its own id and name; « Herdwise » or nothing is the board's", () => {
     expect(appSpaceId("Revue de code")).toBe("collie-revue-de-code");
     expect(appSpaceId("Équipe")).toBe("collie-equipe");
     expect(appSpaceId(" collie board ")).toBe("collie-board");
@@ -252,7 +252,7 @@ describe("hc writes", () => {
   });
 
   it("names nothing ahead of the app: a tab it has not adopted yet stays pending", () => {
-    const doc = { spaces: [{ id: "collie-board", name: "Collie Board", tabs: [] }] };
+    const doc = { spaces: [{ id: "collie-board", name: "Herdwise", tabs: [] }] };
     expect(nameAppTabs(doc, new Map([["collie-c1", "x"]]))).toEqual({ changed: false, pending: true });
     expect(nameAppTabs(null, new Map())).toEqual({ changed: false, pending: false });
   });

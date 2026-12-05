@@ -12,7 +12,7 @@ revient-il à herdr (rapport en amont) ou à notre installation (`scripts/`) ?
 
 - **Personne ne démarre herdr-core au boot.** Il n'existe ni unité systemd persistante ni entrée
   d'autostart pour lui (`systemctl --user list-unit-files`, `~/.config/autostart/`). La seule unité
-  activée est `collie-board.service`.
+  activée est `herdwise.service`.
 - **herdr-core démarre à la demande, au premier client.** Le premier client a été `herdr-app`
   (14:06:44). herdr-core s'est alors lancé lui-même par `systemd-run`, dans des unités **transitoires**
   `hc-serve-*.service` et `hc-hold-*` (`/run/user/1001/systemd/transient/`), rattachées à
@@ -21,7 +21,7 @@ revient-il à herdr (rapport en amont) ou à notre installation (`scripts/`) ?
   ordinaire, remplaçable ») et `keeps_running_after_logout: true` (le lingering est actif) : herdr-core
   survit à la déconnexion, mais rien n'est prévu pour qu'il démarre avant le premier client. `hc` sait
   `server start|stop|status|restart`, mais n'a pas de commande pour s'installer comme service.
-- **Collie attend sans casser.** `collie-board.service` (lingering) démarre à 14:06:17, sans herdr-core.
+- **Collie attend sans casser.** `herdwise.service` (lingering) démarre à 14:06:17, sans herdr-core.
   Le bridge le signale, réessaie à chaque poll et se reconnecte tout seul quand herdr-core arrive
   (14:06:55 « stream up »). Mais entre le boot et la première ouverture de l'app, **le téléphone ne
   voit pas le troupeau et ne peut lancer aucune carte** : pour l'opérateur qui n'a que son téléphone,
@@ -30,12 +30,12 @@ revient-il à herdr (rapport en amont) ou à notre installation (`scripts/`) ?
   `$XDG_RUNTIME_DIR/herdr-core/default.sock` (`hcSocketPath`, vérifié avec `ss` : le bridge est
   connecté à ce socket). Pourtant, le message de démarrage (`bridge/index.ts:450`) cite
   `cfg.socketPath` = `~/.config/herdr/herdr.sock`, l'ancien socket de herdr 0.9, absent sur cette
-  machine. `collie-board-ctl.sh` écrit encore ce chemin dans l'unité. Ce message égare celui qui
+  machine. `herdwise-ctl.sh` écrit encore ce chemin dans l'unité. Ce message égare celui qui
   cherche la panne.
 
 ## Les options
 
-1. **Notre installation démarre herdr-core** : l'unité générée par `collie-board-ctl.sh` lance
+1. **Notre installation démarre herdr-core** : l'unité générée par `herdwise-ctl.sh` lance
    `herdr-core server start` avant le bridge (`ExecStartPre=-…`, sans bloquer si la commande échoue).
    Une seule ligne. Avec le lingering, le troupeau est prêt dès le boot, même sans session ouverte.
    Contrepartie : Collie se met à démarrer un processus qui n'est pas à lui, alors que jusqu'ici il se
@@ -65,7 +65,7 @@ cite désormais le socket herdr-core sondé et `hc server start`.
 **Le correctif est chez nous (option 1), et un rapport à herdr est facultatif (option 3).** herdr-core
 fait ce pour quoi il est conçu. C'est **notre** installation qui promet un bridge joignable dès le
 boot, et elle doit tenir cette promesse jusqu'au bout. L'option 1 coûte une ligne dans
-`collie-board-ctl.sh` et un test dans `collie-board-ctl.test.sh`. `server start` réutilise le
+`herdwise-ctl.sh` et un test dans `herdwise-ctl.test.sh`. `server start` réutilise le
 mécanisme de herdr lui-même (`systemd-run`, unités transitoires) : on ne crée aucune unité concurrente.
 Indépendamment, il faut corriger le message de démarrage pour qu'il cite le socket réellement attendu.
 

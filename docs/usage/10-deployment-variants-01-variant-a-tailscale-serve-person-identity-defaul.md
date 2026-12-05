@@ -1,16 +1,16 @@
 # Variant A — `tailscale serve` + person identity (default)
 
-**Status:** ✅ decided — Collie Board usage guide
+**Status:** ✅ decided — Herdwise usage guide
 
 Part of [`README.md`](../../README.md), which is its table of contents.
 
 The happy path from [Install](04-install.md). `tailscale serve` terminates TLS on your MagicDNS name and
-injects `Tailscale-User-Login`; set `COLLIE_BOARD_TRUSTED_USER` to your tailnet login and the bridge
+injects `Tailscale-User-Login`; set `HERDWISE_TRUSTED_USER` to your tailnet login and the bridge
 rejects anyone else.
 
 ```bash
 # in your .env
-COLLIE_BOARD_TRUSTED_USER=you@example.com
+HERDWISE_TRUSTED_USER=you@example.com
 ```
 
 - **Granularity:** the tailnet *person*, not the device.

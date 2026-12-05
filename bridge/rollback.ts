@@ -10,14 +10,19 @@ import { summarizeGate } from "./gate.ts";
 import { readUpdateProgress, type UpdateProgress } from "./update-progress.ts";
 import { compareSemver, githubTagsFetcher, parseSemverTag, resolveUpdateRepo } from "./update.ts";
 
-const PLUGIN = "herdr.collie-board";
+// Herdr answers to the manifest's id as soon as the pull rewrote it; an older Herdr that caches the
+// manifest may still only know the old one (ADR 0076).
+const PLUGINS = ["herdr.herdwise", "herdr.collie-board"];
 const INVOKE_TIMEOUT_MS = 15_000;
 /** Under Bun.serve's idleTimeout (180 s): past this the request answers "still running" and the page waits for the reload. */
 const WATCH_MS = 165_000;
 const WATCH_EVERY_MS = 2_000;
 // Off Windows, the bash twin: it needs no bun on Herdr's PATH (ADR 0050). Same update underneath.
-const UPDATE_ACTION = ["herdr", "plugin", "action", "invoke", process.platform === "win32" ? "update" : "update-bash", "--plugin", PLUGIN];
-const LOG_LIST = ["herdr", "plugin", "log", "list", "--plugin", PLUGIN, "--limit", "10"];
+const updateAction = (plugin: string) => ["herdr", "plugin", "action", "invoke", process.platform === "win32" ? "update" : "update-bash", "--plugin", plugin];
+const logList = (plugin: string) => ["herdr", "plugin", "log", "list", "--plugin", plugin, "--limit", "10"];
+
+/** The first Herdwise release is 1.0.0: an app rolled back to a Collie Board one (0.x) would find no herdwise-ctl.sh to finish with. */
+export const beforeRename = (version: string): boolean => version.startsWith("0.");
 
 /** The log id herdr gives an invoked action, or the reason it refused it. Pure. */
 export function parseInvoke(stdout: string): { logId: string } | { error: string } {
@@ -62,8 +67,13 @@ async function capture(argv: string[]): Promise<string> {
  * which kills this request mid-wait — the page then learns the outcome from the new build's reload.
  */
 async function invokeAndWatch(): Promise<string | null> {
-  const command = UPDATE_ACTION.join(" ");
-  const invoked = parseInvoke(await capture(UPDATE_ACTION));
+  let plugin = PLUGINS[0]!;
+  let invoked = parseInvoke(await capture(updateAction(plugin)));
+  if ("error" in invoked && invoked.error.includes("plugin_not_found")) {
+    plugin = PLUGINS[1]!;
+    invoked = parseInvoke(await capture(updateAction(plugin)));
+  }
+  const command = updateAction(plugin).join(" ");
   if ("error" in invoked) {
     const error = `herdr refused the update action: ${invoked.error}`;
     lastFailure = { command, output: error };
@@ -72,7 +82,7 @@ async function invokeAndWatch(): Promise<string | null> {
   lastFailure = null;
   for (const deadline = Date.now() + WATCH_MS; Date.now() < deadline; ) {
     await Bun.sleep(WATCH_EVERY_MS);
-    const outcome = parseLogOutcome(await capture(LOG_LIST), invoked.logId);
+    const outcome = parseLogOutcome(await capture(logList(plugin)), invoked.logId);
     if (outcome) {
       if (outcome.error) lastFailure = { command, output: outcome.output ?? outcome.error };
       return outcome.error;
@@ -141,12 +151,17 @@ function lookup(deps: RollbackDeps, current: string): Promise<string | null> {
 
 /** GET: `{ previous }` for the Settings button. POST: reinstall it — the operator's gesture only. */
 export async function handleRollback(req: Request, current: string, deps: RollbackDeps = defaultDeps): Promise<Response> {
-  if (req.method === "GET") return Response.json({ previous: await lookup(deps, current) });
+  if (req.method === "GET") {
+    const previous = await lookup(deps, current);
+    return Response.json({ previous: previous && !beforeRename(previous) ? previous : null });
+  }
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
   if (req.headers.get(PANE_HEADER)?.trim())
     return new Response("rolling back is the operator's gesture — an agent pane may not", { status: 403 });
   const previous = await lookup(deps, current);
   if (!previous) return new Response("no earlier release to go back to", { status: 409 });
+  if (beforeRename(previous))
+    return new Response(`${previous} predates the rename to Herdwise — go back by hand: MIGRATED-FROM-COLLIE-BOARD.md in the plugin config dir`, { status: 409 });
   if (!deps.configDir) return new Response("no plugin config dir: run the update action by hand", { status: 503 });
   const file = join(deps.configDir, "update-target");
   await writeFile(file, `v${previous}\n`, { mode: 0o600 });

@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { isBoardPath } from "./board-routes.ts";
 
-// The collie-board skill (skills/collie-board/SKILL.md) is what an agent reads to use this API. It
+// The herdwise skill (skills/herdwise/SKILL.md) is what an agent reads to use this API. It
 // drifted once — a route shipped, the skill did not hear of it — so this pins the two directions:
 //   1. every route the skill documents still exists;
 //   2. every route the bridge declares is either documented, or listed below as the operator's own
@@ -13,7 +13,7 @@ import { isBoardPath } from "./board-routes.ts";
 // out as a string (a card's `/start`, `/finish-now`…) are outside what this can see.
 
 const ROOT = join(import.meta.dir, "..");
-const SKILL = readFileSync(join(ROOT, "skills/collie-board/SKILL.md"), "utf8");
+const SKILL = readFileSync(join(ROOT, "skills/herdwise/SKILL.md"), "utf8");
 
 const sources = readdirSync(import.meta.dir)
   .filter((f) => f.endsWith(".ts") && !f.includes(".test."))
@@ -80,7 +80,7 @@ const OPERATOR_ONLY: Record<string, string> = {
   "/api/workspace": "herdr workspace creation from the app",
 };
 
-describe("the collie-board skill and the bridge's routes", () => {
+describe("the herdwise skill and the bridge's routes", () => {
   it("documents nothing the bridge no longer serves", () => {
     const missing: string[] = [];
     for (const d of documented) {

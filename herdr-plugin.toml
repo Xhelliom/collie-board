@@ -1,5 +1,5 @@
-id = "herdr.collie-board"
-name = "Collie Board"
+id = "herdr.herdwise"
+name = "Herdwise"
 version = "0.398.2"
 min_herdr_version = "0.7.0"
 description = "Durable Kanban cards over your Herdr agent herd — worktree per card, handoffs, mobile PWA"
@@ -11,17 +11,17 @@ platforms = ["linux", "macos", "windows"]
 #
 # Every action Windows offers is `bun scripts/ctl.ts <id>` on EVERY platform: Herdr refuses two
 # actions with one id whatever their `platforms`, and has no per-platform command (ADR 0050).
-# ctl.ts hands the command to scripts/collie-board-ctl.sh on Linux/macOS, and runs it itself on
+# ctl.ts hands the command to scripts/herdwise-ctl.sh on Linux/macOS, and runs it itself on
 # Windows. The one it can't run there yet (setup) keeps the bash command, Linux/macOS only.
 # `update-bash` is `update` without bun: a host whose Herdr can't see bun can still update.
 
 # Build the web UI at install time. Herdr runs [[build]] steps ONLY on `herdr plugin install`
 # (GitHub) — NOT on `herdr plugin link` (local dev), which instead builds lazily on first `start`
-# (collie-board-ctl.sh's ensure_build). Delegating to `collie-board-ctl.sh build` keeps a single build
+# (herdwise-ctl.sh's ensure_build). Delegating to `herdwise-ctl.sh build` keeps a single build
 # definition (version gate → cd web && bun install && bun run build) shared with the `update` action.
 # Still needs Bun on PATH — building the frontend is the one unavoidable Bun step.
 [[build]]
-command = ["bash", "scripts/collie-board-ctl.sh", "build"]
+command = ["bash", "scripts/herdwise-ctl.sh", "build"]
 platforms = ["linux", "macos"]
 
 # Windows has no bash: the same build (version gate, both installs, both typechecks, staged swap)
@@ -36,7 +36,7 @@ platforms = ["windows"]
 id = "setup"
 title = "Set up (preflight + config)"
 contexts = ["workspace"]
-command = ["bash", "scripts/collie-board-ctl.sh", "setup"]
+command = ["bash", "scripts/herdwise-ctl.sh", "setup"]
 platforms = ["linux", "macos"]
 
 [[actions]]
@@ -59,7 +59,7 @@ command = ["bun", "scripts/ctl.ts", "restart"]
 
 # Full teardown: stops + disables the service, removes the systemd --user unit, and resets
 # tailscale serve. Leaves the .env and the checkout (so `start` can bring it right back). See
-# scripts/collie-board-ctl.sh → cmd_uninstall.
+# scripts/herdwise-ctl.sh → cmd_uninstall.
 [[actions]]
 id = "uninstall"
 title = "Uninstall web bridge (remove service)"
@@ -80,7 +80,7 @@ command = ["bun", "scripts/ctl.ts", "update"]
 id = "update-bash"
 title = "Update plugin (without bun on Herdr's PATH)"
 contexts = ["workspace"]
-command = ["bash", "scripts/collie-board-ctl.sh", "update-bash"]
+command = ["bash", "scripts/herdwise-ctl.sh", "update-bash"]
 platforms = ["linux", "macos"]
 
 [[actions]]

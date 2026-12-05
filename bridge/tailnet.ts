@@ -1,6 +1,6 @@
 // The machine's own tailnet name, read once at startup and accepted as a Host (S1, revue 2026-12):
 // the Host allowlist is on by default, and an install whose .env predates it has no
-// COLLIE_BOARD_PUBLIC_HOSTS — without this the phone would be cut off by the update.
+// HERDWISE_PUBLIC_HOSTS — without this the phone would be cut off by the update.
 
 /** `name` and `name:port` (http serve mode) from `tailscale status --json`; [] when unreadable. */
 export function tailnetHosts(statusJson: string, port: number): string[] {

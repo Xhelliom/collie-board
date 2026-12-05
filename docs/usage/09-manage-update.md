@@ -1,13 +1,13 @@
 # Manage & update
 
-**Status:** ✅ decided — Collie Board usage guide
+**Status:** ✅ decided — Herdwise usage guide
 
 Part of [`README.md`](../../README.md), which is its table of contents.
 
 ## Back up your data
 
-**Settings → Backup → Download backup** saves everything Collie Board persists as one JSON file,
-`collie-board-backup-YYYY-MM-DD.json`. No terminal, no `scp` — it downloads to the device you're
+**Settings → Backup → Download backup** saves everything Herdwise persists as one JSON file,
+`herdwise-backup-YYYY-MM-DD.json`. No terminal, no `scp` — it downloads to the device you're
 holding. On the wire it's `GET /api/backup`, gated like a write (it hands over every durable byte
 the plugin owns, push subscription keys included), so a read-only device can't take one.
 
@@ -21,7 +21,7 @@ it is left alone, files are overwritten by path and none are deleted. Cards are 
 loaded into memory at boot, so finish with:
 
 ```bash
-herdr plugin action invoke restart --plugin herdr.collie-board
+herdr plugin action invoke restart --plugin herdr.herdwise
 ```
 
 (Under herdr-core alone, see [Under herdr-core](#under-herdr-core-hc) below.)
@@ -49,7 +49,7 @@ The format, version `1`:
 ```
 
 JSON rather than a tarball on purpose: no dependency, nothing shelled out, and a backup you can read
-with `jq` when what you actually need is one card's spec back. A backup from an older Collie Board
+with `jq` when what you actually need is one card's spec back. A backup from an older Herdwise
 restores fine (unknown tables and columns are skipped on both sides); one from a *newer* version is
 refused rather than half-applied. Treat the file as sensitive: it carries card specs, the audit log
 and push subscription keys, exactly like the 0700 state dir it came from — and `backups/` beneath
@@ -60,27 +60,27 @@ that state dir holds the same, one file per import.
 Pause the bridge without removing anything (a later `start` brings it right back):
 
 ```bash
-scripts/collie-board-ctl.sh stop      # or: herdr plugin action invoke stop --plugin herdr.collie-board
+scripts/herdwise-ctl.sh stop      # or: herdr plugin action invoke stop --plugin herdr.herdwise
 ```
 
 To tear the service down completely — stop + disable it, remove the `systemd --user` unit, and remove
-Collie's own `tailscale serve` mapping (port-scoped, so other tailnet mappings on the host survive) —
+Herdwise's own `tailscale serve` mapping (port-scoped, so other tailnet mappings on the host survive) —
 use `uninstall`. It leaves your `.env` and the checkout untouched:
 
 ```bash
-scripts/collie-board-ctl.sh uninstall # or: herdr plugin action invoke uninstall --plugin herdr.collie-board
+scripts/herdwise-ctl.sh uninstall # or: herdr plugin action invoke uninstall --plugin herdr.herdwise
 ```
 
-Then `herdr plugin uninstall herdr.collie-board` (or, for a linked clone, just deleting the directory)
+Then `herdr plugin uninstall herdr.herdwise` (or, for a linked clone, just deleting the directory)
 removes the plugin registration itself.
 
 ## Update to a new release
 
-Collie Board is link-mode — the checkout *is* the plugin, and there's no `herdr plugin update`. One
+Herdwise is link-mode — the checkout *is* the plugin, and there's no `herdr plugin update`. One
 command does the lot:
 
 ```bash
-scripts/collie-board-ctl.sh update    # or: herdr plugin action invoke update --plugin herdr.collie-board
+scripts/herdwise-ctl.sh update    # or: herdr plugin action invoke update --plugin herdr.herdwise
 ```
 
 It advances the checkout, rebuilds the UI and restarts the bridge (re-execing itself, so it's safe
@@ -104,6 +104,26 @@ How it advances depends on how you installed, because `herdr plugin install` doe
 Your `.env` and serve state live outside the checkout, so they survive either path. If you pinned a
 version with `--ref`, keep using `herdr plugin install --ref …` — `update` always goes to the latest.
 
+### From Collie Board to Herdwise
+
+The first start or update past the rename migrates the install once (every start checks, so a plain
+restart never runs the old and the new service side by side):
+
+- the old `collie-board` systemd unit is stopped, then removed once everything moved; `herdwise`
+  replaces it;
+- the plugin config dir (with its `.env`) and `~/.local/state/collie-board` (the board's database and
+  deliverables) move to their `herdwise` names — a link stays at each old path;
+- a linked plugin is unlinked as `herdr.collie-board` and re-linked as `herdr.herdwise` (if Herdr is
+  down, the next start does it). For a `herdr plugin install` one, check `herdr plugin list`: if it
+  does not show `herdr.herdwise`, run
+  `herdr plugin uninstall herdr.collie-board && herdr plugin install Xhelliom/collie-board --yes`;
+- the old `COLLIE_BOARD_*` names in `.env` keep working, with one warning at start — rename them
+  `HERDWISE_*` when convenient. The skill is linked again as `herdwise`; the old `collie-board` link
+  stays, so a hook calling `~/.claude/skills/collie-board/since-hook.ts` keeps working.
+- Settings → Updates does not roll back past the rename; going back is by hand.
+
+What moved and how to go back is written to `MIGRATED-FROM-COLLIE-BOARD.md` in the new config dir.
+
 ### Under herdr-core (`hc`)
 
 herdr-core has no plugin system: with only `hc` running, every `herdr plugin action invoke …` above
@@ -111,20 +131,20 @@ fails with `server_not_running: no herdr server is running at ~/.config/herdr/he
 plugin's script by its absolute path instead — it needs no Herdr server and runs from any directory:
 
 ```bash
-bash <plugin checkout>/scripts/collie-board-ctl.sh restart   # or: update, stop, start
+bash <plugin checkout>/scripts/herdwise-ctl.sh restart   # or: update, stop, start
 ```
 
-The checkout is the plugin's directory (`herdr plugin config-dir herdr.collie-board` is its *config*
+The checkout is the plugin's directory (`herdr plugin config-dir herdr.herdwise` is its *config*
 dir, not this one). You don't have to look it up: when the bridge runs on herdr-core, the restart
 notice in the footer, Settings → About and the backup restore all print this command with the full
 path already filled in.
 
 **The in-app "a new release is out" banner checks the repo the plugin was installed from**: the
 GitHub `origin` of its checkout — `Xhelliom/collie-board` for a `herdr plugin install`, on Windows as
-on Linux, with no setup step. `COLLIE_BOARD_UPDATE_REPO=owner/name` in your `.env` overrides it, and
-`COLLIE_BOARD_UPDATE_REPO=off` turns the check off. `start` / `status` on Windows print the repo it
+on Linux, with no setup step. `HERDWISE_UPDATE_REPO=owner/name` in your `.env` overrides it, and
+`HERDWISE_UPDATE_REPO=off` turns the check off. `start` / `status` on Windows print the repo it
 reads (`updates …`).
 
-By hand: frontend (`web/`) → `collie-board-ctl.sh build` (live, no restart — served from disk); backend
-(`bridge/`) → `systemctl --user restart collie-board`. Run `scripts/install-hooks.sh` once to enable the
+By hand: frontend (`web/`) → `herdwise-ctl.sh build` (live, no restart — served from disk); backend
+(`bridge/`) → `systemctl --user restart herdwise`. Run `scripts/install-hooks.sh` once to enable the
 repo's pre-commit / pre-push checks.

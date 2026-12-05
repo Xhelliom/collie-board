@@ -140,7 +140,7 @@ async function bodyOf(req: Request): Promise<Record<string, unknown> | null> {
   }
 }
 
-/** `pane` is the caller's `x-collie-pane`. Null: not ours. */
+/** `pane` is the caller's `x-herdwise-pane`. Null: not ours. */
 export async function handleGoalRoute(pathname: string, req: Request, ctx: BoardContext, pane: string | null): Promise<Response | null> {
   const m = GOAL.exec(pathname);
   if (pathname !== GOALS && !m) return null;

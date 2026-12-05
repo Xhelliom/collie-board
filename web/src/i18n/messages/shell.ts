@@ -3,7 +3,7 @@ import { defineMessages } from "../define";
 // The chrome mounted around every route: idle cover, connection bars, boot splash, error screen,
 // toasts, and the aria-labels of the shared primitives.
 export const shell = defineMessages({
-  "idle.label": { en: "Collie paused", fr: "Collie en pause" },
+  "idle.label": { en: "Herdwise paused", fr: "Herdwise en pause" },
   "idle.catchingUp": { en: "Updating…", fr: "Mise à jour…" },
   "idle.catchingUpBody": { en: "Fetching the herd's state.", fr: "Récupération de l'état de la meute." },
   "idle.paused": { en: "Paused", fr: "En pause" },
@@ -15,8 +15,8 @@ export const shell = defineMessages({
   "conn.connected": { en: "Connected", fr: "Connecté" },
   "conn.reconnecting": { en: "Reconnecting…", fr: "Reconnexion…" },
   "conn.herdrDown": { en: "Herdr is down on the host", fr: "Herdr est arrêté sur l'hôte" },
-  "conn.offline": { en: "Offline — can't reach Collie", fr: "Hors ligne — Collie injoignable" },
-  "conn.unreachable": { en: "Can't reach Collie", fr: "Collie injoignable" },
+  "conn.offline": { en: "Offline — can't reach Herdwise", fr: "Hors ligne — Herdwise injoignable" },
+  "conn.unreachable": { en: "Can't reach Herdwise", fr: "Herdwise injoignable" },
   "conn.accessRefused": {
     en: "Access refused. This is not a connection problem.",
     fr: "Accès refusé. Ce n'est pas un problème de connexion.",
@@ -27,8 +27,8 @@ export const shell = defineMessages({
   "boot.connecting": { en: "Connecting to the herd…", fr: "Connexion à la meute…" },
   "boot.notConnected": { en: "Not connected", fr: "Non connecté" },
   "boot.unreachable": {
-    en: "Can’t reach Collie — check your connection to the host, then try again.",
-    fr: "Collie est injoignable — vérifiez votre connexion à l'hôte, puis réessayez.",
+    en: "Can’t reach Herdwise — check your connection to the host, then try again.",
+    fr: "Herdwise est injoignable — vérifiez votre connexion à l'hôte, puis réessayez.",
   },
   "error.title": { en: "Something went wrong", fr: "Une erreur est survenue" },
   "error.unknown": { en: "Unknown error", fr: "Erreur inconnue" },
@@ -66,8 +66,8 @@ export const shell = defineMessages({
   "icon.agent": { en: "{agent} icon", fr: "Icône {agent}" },
   "icon.unknown": { en: "agent icon", fr: "icône d'agent" },
   "icon.logo": { en: "{agent} logo", fr: "Logo {agent}" },
-  "nav.mark.lost": { en: "Collie Board — not connected", fr: "Collie Board — non connecté" },
-  "nav.mark.reconnecting": { en: "Collie Board — reconnecting", fr: "Collie Board — reconnexion" },
+  "nav.mark.lost": { en: "Herdwise — not connected", fr: "Herdwise — non connecté" },
+  "nav.mark.reconnecting": { en: "Herdwise — reconnecting", fr: "Herdwise — reconnexion" },
   "nav.home": { en: "Home", fr: "Accueil" },
   "nav.projects": { en: "Projects", fr: "Projets" },
   "nav.agents": { en: "Agents", fr: "Agents" },
@@ -93,7 +93,7 @@ export const shell = defineMessages({
     en: "Note is being edited in the terminal — controls resume when it closes.",
     fr: "La note est en cours d'édition dans le terminal — les contrôles reviennent à sa fermeture.",
   },
-  "homeBtn.aria": { en: "Collie home", fr: "Accueil Collie" },
-  "homeBtn.ariaLost": { en: "Collie home — not connected", fr: "Accueil Collie — non connecté" },
-  "homeBtn.ariaReconnecting": { en: "Collie home — reconnecting", fr: "Accueil Collie — reconnexion" },
+  "homeBtn.aria": { en: "Herdwise home", fr: "Accueil Herdwise" },
+  "homeBtn.ariaLost": { en: "Herdwise home — not connected", fr: "Accueil Herdwise — non connecté" },
+  "homeBtn.ariaReconnecting": { en: "Herdwise home — reconnecting", fr: "Accueil Herdwise — reconnexion" },
 });

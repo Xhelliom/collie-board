@@ -58,7 +58,7 @@ describe("mechanicalHalt (ADR 0055)", () => {
 
 const repo = mkdtempSync(join(tmpdir(), "collie-resume-"));
 mkdirSync(join(repo, ".git"));
-const ORCH = { "x-collie-pane": "o1" };
+const ORCH = { "x-herdwise-pane": "o1" };
 const snap = { bridge: "connected", shellPanes: [], workspaces: [], tabs: [], agents: [{ paneId: "o1", workspaceLabel: orchestratorLabel(repo), cwd: repo, status: "idle" }] };
 
 const ctx = (db: BoardDb) =>
@@ -128,6 +128,6 @@ describe("POST /api/runs/:id/resume from the orchestrator (ADR 0055)", () => {
 
   it("refuses with autonomy off, and any pane that is not the repo's orchestrator", async () => {
     expect(await world(BEHIND, false).resume()).toBe(403);
-    expect(await world(BEHIND).resume({ "x-collie-pane": "worker" })).toBe(403);
+    expect(await world(BEHIND).resume({ "x-herdwise-pane": "worker" })).toBe(403);
   });
 });

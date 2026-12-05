@@ -88,7 +88,7 @@ describe("the store", () => {
     expect((await call("/api/voice/persona", { persona: { name: "Léa" }, memory: "m" })).status).toBe(200);
     expect((await call("/api/voice/persona", { drawer: { name: "app", text: "t" } })).status).toBe(200);
     expect(await (await call("/api/voice/persona")).json()).toMatchObject({ persona: { name: "Léa" }, memory: "m", drawers: [{ name: "app", text: "t" }] });
-    expect((await call("/api/voice/persona", { memory: "z" }, { "x-collie-pane": "p-orch" })).status).toBe(403);
+    expect((await call("/api/voice/persona", { memory: "z" }, { "x-herdwise-pane": "p-orch" })).status).toBe(403);
     expect((await call("/api/voice/persona", { memory: "z".repeat(1001) })).status).toBe(400);
     expect((await call("/api/voice/persona", { drawer: { name: "APP", text: "" } })).status).toBe(200);
     expect((await call("/api/voice/persona", { persona: null })).status).toBe(200);
@@ -146,7 +146,7 @@ describe("hanging up by voice", () => {
   type Answer = { say?: string; hangup?: boolean; confirm?: boolean };
   const ask = async (text: string, talk = "", extra: object = {}) => (await (await call("/api/voice/ask", { repo, text, talk, ...extra })).json()) as Answer;
   const pending = "L'orchestrateur n'a pas encore répondu, je raccroche quand même ? Sa réponse restera dans sa vue.";
-  const answered = () => call("/api/voice/reply", { say: "fait" }, { "x-collie-pane": "p-orch" });
+  const answered = () => call("/api/voice/reply", { say: "fait" }, { "x-herdwise-pane": "p-orch" });
   /** The operator asks to hang up: the small model calls hang_up, the bridge hands the question back. */
   const raccroche = async (text = "euh raccroche") => (model([["hang_up", {}]]), ask(text, `\nOpérateur : ${text}\nVoix : Ok, je vais le faire.`));
   /** The turn after: whatever the small model would say of it, here nothing. */
@@ -213,7 +213,7 @@ describe("hanging up by voice", () => {
     Date.now = () => now() + 61_000;
     expect(await ask("oui", "", { confirm: true }).finally(() => (Date.now = now))).toEqual({});
     await raccroche();
-    expect(await (await call("/api/voice/ask", { repo, text: "oui", confirm: true }, { "x-collie-pane": "p-orch" })).json()).toEqual({});
+    expect(await (await call("/api/voice/ask", { repo, text: "oui", confirm: true }, { "x-herdwise-pane": "p-orch" })).json()).toEqual({});
   });
 
   it("warns while the agent has not answered, without touching its request", async () => {
@@ -275,7 +275,7 @@ describe("hanging up by voice", () => {
 
   it("never relays the agent's « rien, je gère » to the voice, and tells judge and voice that only the operator ends a call", async () => {
     const heard = async (say: string) => {
-      await call("/api/voice/reply", { say }, { "x-collie-pane": "p-orch" });
+      await call("/api/voice/reply", { say }, { "x-herdwise-pane": "p-orch" });
       const r = await handleVoiceRoute("/api/voice/replies", new Request(`http://x/api/voice/replies?repo=${encodeURIComponent(repo)}&after=0`), ctx);
       return ((await r!.json()) as { replies: { say: string }[] }).replies.at(-1)!.say;
     };

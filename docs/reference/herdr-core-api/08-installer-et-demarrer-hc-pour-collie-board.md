@@ -1,11 +1,11 @@
-# 8. Installer et démarrer hc pour Collie Board
+# 8. Installer et démarrer hc pour Herdwise
 
 **Statut :** ✅ décidé — vérifié contre herdr-core (hc)
 
 Partie de [`HERDR_CORE_API.md`](../HERDR_CORE_API.md), qui en est le sommaire.
 
 Depuis la phase 4 d'ADR 0052, un **nouveau** lancement va sous hc dès que le core répond
-(`COLLIE_BOARD_MUX=auto`, le défaut), et sous herdr 0.9 sinon — le bouton Démarrer de la carte le
+(`HERDWISE_MUX=auto`, le défaut), et sous herdr 0.9 sinon — le bouton Démarrer de la carte le
 dit. Le bridge lit les deux moteurs ; il **ne démarre jamais le core**, il compose seulement sa socket.
 
 **Règle : le core est démarré par herdr-app ou par la session de bureau, jamais par un agent.** Il
@@ -23,7 +23,7 @@ donc ni `hc server start`, ni, sous Linux, une commande `hc` qui démarrerait un
 2. Démarrer le core depuis le bureau : ouvrir herdr-app, ou mettre `hc server start` dans le
    démarrage automatique de la session (`~/.config/autostart/*.desktop`).
 3. Vérifier : `hc server status` dans un terminal ordinaire. Socket :
-   `$XDG_RUNTIME_DIR/herdr-core/default.sock` **[mesuré, §0]** ; sinon `COLLIE_BOARD_HC_SOCKET`.
+   `$XDG_RUNTIME_DIR/herdr-core/default.sock` **[mesuré, §0]** ; sinon `HERDWISE_HC_SOCKET`.
 
 ## Windows
 
@@ -33,7 +33,7 @@ donc ni `hc server start`, ni, sous Linux, une commande `hc` qui démarrerait un
    terminal de bureau normal — pas par SSH, pas depuis un agent. Sous Windows `hc server status` n'en
    démarre jamais **[doc, §7]**.
 3. Vérifier : `hc server status`. Le bridge compose `\\.\pipe\herdr-core-<USERNAME>-default.sock`
-   **[mesuré, §7 : `herdr-core-steph-default.sock`]** ; sinon `COLLIE_BOARD_HC_SOCKET`.
+   **[mesuré, §7 : `herdr-core-steph-default.sock`]** ; sinon `HERDWISE_HC_SOCKET`.
 
 Le manifeste `herdr-plugin.toml` et ses actions restent l'installation et la mise à jour du bridge
 tant que herdr 0.9 est supporté (phase 5).

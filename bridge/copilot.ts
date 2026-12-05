@@ -13,7 +13,7 @@
 // (see cards.ts) and `idle` only means the agent stopped talking.
 //
 // COST. This spends the same subscription the workers do, so it is OFF by default
-// (`COLLIE_BOARD_COPILOT=on`) and serialised to exactly one request at a time — one pane is one
+// (`HERDWISE_COPILOT=on`) and serialised to exactly one request at a time — one pane is one
 // queue, which is free rate limiting.
 
 import { leanArgs } from "./lean-launch.ts";

@@ -14,7 +14,7 @@ export function agentFor(role: unknown, lead: Copilot | null, copilot: Copilot):
 export async function handleBoardAgentsRoute(pathname: string, req: Request, ctx: BoardContext): Promise<Response | null> {
   if (pathname !== BOARD_AGENTS_RESTART_ROUTE) return null;
   if (req.method !== "POST") return ctx.text("method not allowed", 405);
-  if (req.headers.get("x-collie-pane")?.trim()) return ctx.text("restarting the board's own agents is the operator's gesture — refused to an agent pane", 403);
+  if (req.headers.get("x-herdwise-pane")?.trim()) return ctx.text("restarting the board's own agents is the operator's gesture — refused to an agent pane", 403);
   const denied = ctx.guard("write");
   if (denied) return denied;
   const { role } = ((await req.json().catch(() => null)) ?? {}) as { role?: unknown };

@@ -109,7 +109,7 @@ export function readService(env: NodeJS.ProcessEnv = process.env, exists: (p: st
   return {
     // systemd sets INVOCATION_ID for every unit it starts; a bare `bun` in a terminal has none.
     systemd: Boolean(env.INVOCATION_ID),
-    enabled: exists(join(env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "systemd/user/default.target.wants/collie-board.service")),
+    enabled: exists(join(env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "systemd/user/default.target.wants/herdwise.service")),
     linger: Boolean(user) && exists(join("/var/lib/systemd/linger", user)),
   };
 }

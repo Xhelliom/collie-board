@@ -5,7 +5,7 @@
 Partie de [`HERDR_CORE_API.md`](../HERDR_CORE_API.md), qui en est le sommaire.
 
 **État au 2026-11-06 : mesuré sur le poste** (`Dell-5550-Stef`, Windows 11 Pro 10.0.26200, depuis une
-carte Collie Board qui tourne dessus). La première rédaction (2026-11-05, #250) venait de l'hôte Linux
+carte Herdwise qui tourne dessus). La première rédaction (2026-11-05, #250) venait de l'hôte Linux
 sans accès shell : ce qui suit sépare ce qui était **lu**, ce qui a été **mesuré** depuis, et la sonde
 telle qu'elle a tourné.
 

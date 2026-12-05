@@ -55,7 +55,7 @@ describe("draftCarriesSend", () => {
   });
 
   it("reads Claude's [Image #N] as the image path it replaced", () => {
-    const sent = "/home/me/.local/state/collie-board/uploads/w1_p1-abc.png bah c'est fou";
+    const sent = "/home/me/.local/state/herdwise/uploads/w1_p1-abc.png bah c'est fou";
     expect(draftCarriesSend(sent, "[Image #1] bah c'est fou")).toBe(true);
     expect(draftCarriesSend("regarde /tmp/a.jpg ici", "regarde [Image #2] ici")).toBe(true);
     expect(draftCarriesSend("bah c'est fou", "[Image #1] bah c'est fou")).toBe(false);
@@ -94,7 +94,7 @@ describe("sendGuardedReply", () => {
   });
 
   it("submits an image + text send, whose path Claude shows as [Image #1]", async () => {
-    const text = "/home/me/.local/state/collie-board/uploads/w1_p1-abc.png bah c'est fou";
+    const text = "/home/me/.local/state/herdwise/uploads/w1_p1-abc.png bah c'est fou";
     const calls = harness(() => paneWithDraft("[Image #1] bah c'est fou"));
 
     const out = await sendGuardedReply({ paneId: "w1:p1", text, agent: "claude", ...instant });

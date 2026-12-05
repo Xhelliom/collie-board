@@ -121,7 +121,7 @@ describe("repo gate routes", () => {
     const db = new BoardDb(":memory:");
     const req = new Request("http://x/api/repos/gate", {
       method: "POST",
-      headers: { "x-collie-pane": "w1:p1" },
+      headers: { "x-herdwise-pane": "w1:p1" },
       body: JSON.stringify({ path: "/r", gate: "make check" }),
     });
     expect((await handleBoardRoute("/api/repos/gate", req, ctx(db)))!.status).toBe(403);

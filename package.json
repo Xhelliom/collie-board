@@ -1,9 +1,9 @@
 {
-  "name": "collie-board",
+  "name": "herdwise",
   "version": "0.398.2",
   "private": true,
   "license": "MIT",
-  "description": "Collie Board — durable Kanban cards over your Herdr agent herd, served over Tailscale",
+  "description": "Herdwise — durable Kanban cards over your Herdr agent herd, served over Tailscale",
   "type": "module",
   "scripts": {
     "start": "bun run bridge/index.ts",
@@ -11,8 +11,8 @@
     "build": "bun run typecheck && cd web && bun install && bun run typecheck && bun run build",
     "build:web": "cd web && bun run build",
     "web:dev": "cd web && bun run dev",
-    "test": "bun test ./bridge ./scripts && bash scripts/collie-board-ctl.test.sh",
-    "test:ctl": "bash scripts/collie-board-ctl.test.sh",
+    "test": "bun test ./bridge ./scripts && bash scripts/herdwise-ctl.test.sh",
+    "test:ctl": "bash scripts/herdwise-ctl.test.sh",
     "typecheck": "tsc --noEmit",
     "check": "bash scripts/check.sh"
   },

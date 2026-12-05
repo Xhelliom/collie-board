@@ -1,12 +1,12 @@
 # The board
 
-**Status:** ✅ decided — Collie Board usage guide
+**Status:** ✅ decided — Herdwise usage guide
 
 Part of [`README.md`](../../README.md), which is its table of contents.
 
-Collie answers **"which agent needs me right now"**. It is deliberately stateless: a mirror of the
-herd, wiped every tick. Collie Board answers the other question — **"where is this task, and what
-happened in the three sessions before this one"** — and that needs memory Collie doesn't keep.
+Herdwise answers **"which agent needs me right now"**. It is deliberately stateless: a mirror of the
+herd, wiped every tick. Herdwise answers the other question — **"where is this task, and what
+happened in the three sessions before this one"** — and that needs memory Herdwise doesn't keep.
 
 A **card** is durable. A **session** is not. That one rule is the whole design.
 
@@ -16,12 +16,12 @@ Eight statuses, stacked one under the other on a phone (urgency first) and folde
 | | |
 |---|---|
 | **Card → branch → workspace** | Starting a card runs `worktree.create`: its own checkout, its own herdr workspace, its own agent. It forks from whichever of the local and remote base is more complete ([ADR 0015](../../.adr/0015-a-card-forks-from-the-more-complete-base.md)). One tap, no keyboard. |
-| **Cards move themselves** | Reconciliation rides the snapshot poll Collie already runs. `working` → In progress, `blocked` → Needs you, `review` → To review. A pane that vanishes makes its card **orphaned** — relaunchable from its last handoff, never an error. |
+| **Cards move themselves** | Reconciliation rides the snapshot poll Herdwise already runs. `working` → In progress, `blocked` → Needs you, `review` → To review. A pane that vanishes makes its card **orphaned** — relaunchable from its last handoff, never an error. |
 | **Tag, and repo scope** | One tag per card, its colour computed from its name and stored nowhere ([ADR 0005](../../.adr/0005-one-tag-per-card-its-colour-derived-from-its-name.md)). Filter by tag and by repo; the repo scope is remembered between visits ([ADR 0006](../../.adr/0006-the-board-scopes-by-repo-and-remembers-it.md)). |
 | **Dependencies** | `dependsOn` makes a card start*able* once its predecessor is done — a gate, never a trigger. |
 | **Diff, scoped by construction** | 1 card = 1 branch, so the card's diff is its checkout against its fork point. `--stat` first on a phone; tap a file for the patch. Working tree, not just commits — agents often leave nothing committed, and one button sends the card's agent a fixed instruction to commit it (no push). |
 | **Merge · PR · resolve · cleanup · discard** | Five taps that end a branch, in `bridge/integrate.ts`. `merge --no-ff` into the base in the main checkout, or push + `gh pr create`; a conflict is handed back to the card's own agent to settle **on its own branch** ([ADR 0014](../../.adr/0014-a-conflicting-pr-does-not-file-the-card.md)). Four of the five refuse before they act. `discard` is the one destructive gesture and is a separate word, never a `force` flag. **Open PRs** lists every card whose PR is still open, and asks GitHub which ones still merge. |
-| **Context gauge** | Read from the agent's own session (Claude transcript, OpenCode session db), graded against that model's own window (static table → models.dev → `COLLIE_BOARD_CTX_WINDOW`), and pushed back to herdr with `pane.report_metadata`, so it also shows as `$ctx` in the TUI's Agents sidebar. No verified transcript format, no gauge. |
+| **Context gauge** | Read from the agent's own session (Claude transcript, OpenCode session db), graded against that model's own window (static table → models.dev → `HERDWISE_CTX_WINDOW`), and pushed back to herdr with `pane.report_metadata`, so it also shows as `$ctx` in the TUI's Agents sidebar. No verified transcript format, no gauge. |
 | **Usage gauge** | How much of your Claude quota is left, from `claude -p "/usage"` — rendered locally, no model turn spent ([ADR 0009](../../.adr/0009-the-usage-gauge-shells-out-to-the-cli-not-the-copilot.md)). |
 | **Handoff** | Context running out mid-task: the outgoing agent writes `.board/handoff.md`, the pane is replaced in the same worktree, the incoming agent opens on that note plus the original spec. Sessions chain on the card. With **auto handoff** on, the note is written just before the prompt cache goes cold, and the pane offers a fresh session from it when you come back — replacing the agent is still always a tap. |
 | **Wrap-up** | Filing a card Done asks its agent for one last note (`.board/wrapup.md`) — what it did, what it dropped — because the diff shows which lines moved, not which acceptance criterion that satisfied. That note is what the review reads. |
@@ -55,13 +55,13 @@ and the cards it proposes, not on a diff. There is no global autopilot switch: c
 the next planned lot itself. Its launch is a `curl` in its pane, so Claude Code asks you to confirm
 each one unless you allow it once, in `permissions.allow` of the repo's `.claude/settings.json` or of
 `~/.claude/settings.json` (the setting shows the line, copiable; adjust the port if you set
-`COLLIE_BOARD_PORT`):
+`HERDWISE_PORT`):
 
 ```
 Bash(curl -s -X POST http://127.0.0.1:8788/api/runs/*/launch*)
 ```
 
-The call must carry `x-collie-pane` — that header is what makes the bridge check the autonomy and
+The call must carry `x-herdwise-pane` — that header is what makes the bridge check the autonomy and
 its bounds; a call without it would pass for your own tap. The board never writes your Claude Code
 settings.
 
@@ -69,27 +69,27 @@ settings.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `COLLIE_BOARD_AGENT_KIND` | `claude` | Agent kind launched for a card that doesn't name its own. |
-| `COLLIE_BOARD_MAX_AGENTS` | `3` | How many cards may run at once — a **quota** guard, not a performance one. Adjustable in Settings. |
-| `COLLIE_BOARD_BRANCH_PREFIX` | `board/` | Prefix for branches the board creates. |
-| `COLLIE_BOARD_CTX_WINDOW` | `200000` | Fallback window for the context gauge, when a pane's model doesn't resolve to its own. |
-| `COLLIE_BOARD_OPENCODE_DB` | `~/.local/share/opencode/opencode.db` | OpenCode session database, read-only, for the gauge and reading mode of `opencode` panes. Missing file = no gauge, never an error. |
-| `COLLIE_BOARD_MODELS_DEV` | `on` | Let per-model window resolution consult models.dev for unknown slugs (cached, best-effort). `off` = static table + default only. |
-| `COLLIE_BOARD_HANDOFF_PCT` | `70` | Context percentage past which the Handoff button goes prominent. Advisory only. |
-| `COLLIE_BOARD_COPILOT` | `off` | Enable the copilot. **Off by default** — it is a second agent on the same subscription. |
-| `COLLIE_BOARD_COPILOT_KIND` | *(same as workers)* | Let the copilot run a cheaper agent. |
-| `COLLIE_BOARD_COPILOT_CLEAR` | *(from the adapter)* | Override its context-reset command. |
-| `COLLIE_BOARD_COPILOT_WORKSPACE` | `board` | Name of the copilot's workspace. Cosmetic — it is found by directory. |
-| `COLLIE_BOARD_REPO_ROOTS` | *(empty)* | Extra directories to scan for repos in the new-card picker. Rarely needed — see below. |
-| `COLLIE_BOARD_UPDATE_REPO` | *(empty)* | `owner/name` the in-app update banner checks. Empty = the GitHub `origin` of the plugin checkout (what `herdr plugin install` cloned); `off` = check off. |
+| `HERDWISE_AGENT_KIND` | `claude` | Agent kind launched for a card that doesn't name its own. |
+| `HERDWISE_MAX_AGENTS` | `3` | How many cards may run at once — a **quota** guard, not a performance one. Adjustable in Settings. |
+| `HERDWISE_BRANCH_PREFIX` | `board/` | Prefix for branches the board creates. |
+| `HERDWISE_CTX_WINDOW` | `200000` | Fallback window for the context gauge, when a pane's model doesn't resolve to its own. |
+| `HERDWISE_OPENCODE_DB` | `~/.local/share/opencode/opencode.db` | OpenCode session database, read-only, for the gauge and reading mode of `opencode` panes. Missing file = no gauge, never an error. |
+| `HERDWISE_MODELS_DEV` | `on` | Let per-model window resolution consult models.dev for unknown slugs (cached, best-effort). `off` = static table + default only. |
+| `HERDWISE_HANDOFF_PCT` | `70` | Context percentage past which the Handoff button goes prominent. Advisory only. |
+| `HERDWISE_COPILOT` | `off` | Enable the copilot. **Off by default** — it is a second agent on the same subscription. |
+| `HERDWISE_COPILOT_KIND` | *(same as workers)* | Let the copilot run a cheaper agent. |
+| `HERDWISE_COPILOT_CLEAR` | *(from the adapter)* | Override its context-reset command. |
+| `HERDWISE_COPILOT_WORKSPACE` | `board` | Name of the copilot's workspace. Cosmetic — it is found by directory. |
+| `HERDWISE_REPO_ROOTS` | *(empty)* | Extra directories to scan for repos in the new-card picker. Rarely needed — see below. |
+| `HERDWISE_UPDATE_REPO` | *(empty)* | `owner/name` the in-app update banner checks. Empty = the GitHub `origin` of the plugin checkout (what `herdr plugin install` cloned); `off` = check off. |
 
 Follow-up cards (on/off and which categories), auto handoff and agents-at-once live in **Settings**,
 not in `.env`. Per-agent divergence lives in [`adapters/agents.toml`](../../adapters/agents.toml) —
-merged per field from `~/.config/collie-board/agents.toml`.
+merged per field from `~/.config/herdwise/agents.toml`.
 
 **Picking a repo** is a list, not a text field — typing `/home/you/code/project` on a phone is the
 pain this project exists to remove. The list is **derived** from every repo you have carded, every
-repo open in the herd, and a scan of `COLLIE_BOARD_REPO_ROOTS` (or the conventional `~/git`,
+repo open in the herd, and a scan of `HERDWISE_REPO_ROOTS` (or the conventional `~/git`,
 `~/code`, `~/dev`, …) — that last one is what makes the very first card possible on a fresh install.
 The repo's default branch pre-fills the base ref. The one thing stored is what can't be derived:
 **long-press a repo to hide it**.
@@ -134,7 +134,7 @@ POST   /api/backup/restore              read one back — safety-exports the cur
 Every write goes through the same `guard()` as typing into a pane, and is audited. The board is
 bound to the **primary** herdr session: a pane id means nothing in another server.
 
-**`POST /api/cards` takes one header: `x-collie-pane`.** An agent filing a card mid-turn sends its
+**`POST /api/cards` takes one header: `x-herdwise-pane`.** An agent filing a card mid-turn sends its
 own `HERDR_PANE_ID` there, and the card comes back marked `origin: "agent"`, linked to whatever card
 that pane is working in. `origin` and `originCardId` are refused in the body, so provenance is
 derived, never claimed ([ADR 0010](../../.adr/0010-an-agent-filed-card-is-traced-on-the-card.md)).
@@ -152,23 +152,23 @@ board's guards apply as for `curl` ([ADR 0039](../../.adr/0039-the-mcp-server-is
 stdio only: the client launches it **on the bridge's machine**.
 
 ```bash
-claude mcp add collie-board -- bun run /path/to/collie-board/bridge/mcp.ts
+claude mcp add herdwise -- bun run /path/to/herdwise/bridge/mcp.ts
 # a deployment with the device gate:
-claude mcp add collie-board -e COLLIE_BOARD_DEVICE_HEADER=x-device -e COLLIE_BOARD_DEVICE=laptop -- bun run /path/to/collie-board/bridge/mcp.ts
+claude mcp add herdwise -e HERDWISE_DEVICE_HEADER=x-device -e HERDWISE_DEVICE=laptop -- bun run /path/to/herdwise/bridge/mcp.ts
 ```
 
 | env | meaning |
 |---|---|
-| `COLLIE_BOARD_URL` | the bridge, default `http://127.0.0.1:$COLLIE_BOARD_PORT` (8788) |
-| `COLLIE_BOARD_DEVICE_HEADER` + `COLLIE_BOARD_DEVICE` | the device header name and value, if the deployment has `COLLIE_BOARD_DEVICE_HEADER` — without it writes answer 403 |
-| `HERDR_PANE_ID` | inherited from the client, sent as `x-collie-pane` on every call: a client launched from a herdr pane is an **agent** (lot launch and phase validation refused). Unset (a client outside herdr): the operator's call. A convention, not an authentication |
+| `HERDWISE_URL` | the bridge, default `http://127.0.0.1:$HERDWISE_PORT` (8788) |
+| `HERDWISE_DEVICE_HEADER` + `HERDWISE_DEVICE` | the device header name and value, if the deployment has `HERDWISE_DEVICE_HEADER` — without it writes answer 403 |
+| `HERDR_PANE_ID` | inherited from the client, sent as `x-herdwise-pane` on every call: a client launched from a herdr pane is an **agent** (lot launch and phase validation refused). Unset (a client outside herdr): the operator's call. A convention, not an authentication |
 
 Read tools: `list_projects`, `project_status`, `get_card`, `whats_blocking`, `recent_notifications`. Action
 tools (not read-only): `reply_to_agent`, `create_card`, `launch_lot`, `finish_card` (mode `pr` | `merge` | `done`, the card screen's three finishing taps), `notify` (needs a pane).
 
 ## What is deliberately NOT built
 
-- **No headless bridge driven by a central server.** Multi-machine is a central Collie calling
+- **No headless bridge driven by a central server.** Multi-machine is a central Herdwise calling
   *nodes* — each a full bridge with its own herdr and its own `tailscale serve` — never a herdr socket
   carried over the network. [ADR 0046](../../.adr/0046-multi-machine-un-collie-central-et-des-noeuds.md).
   Two Collies pair from **Settings → Peers**, never by editing `node.toml`: *Invite a peer* on the
@@ -181,7 +181,7 @@ tools (not read-only): `reply_to_agent`, `create_card`, `launch_lot`, `finish_ca
   the peer's version, panes, environments and how it sees this machine, or why it can't.
   A paired peer reads; it may launch only where it was allowed (`launch = [...]`).
   [ADR 0049](../../.adr/0049-appairage-de-pairs-par-code-depuis-l-ui.md).
-- **No event sourcing.** State is the snapshot poll, as in Collie. Nothing to resync.
+- **No event sourcing.** State is the snapshot poll, as in Herdwise. Nothing to resync.
   A repo's board shared over git (opt-in, [ADR 0048](../../.adr/0048-board-partage-par-git-pair-a-pair-multi-utilisateur.md))
   is the exception: an append-only journal on an orphan `collie-board` branch. **Protect that branch
   on the remote** (GitHub: block deletion and force-pushes) — a force-push to an older state drops

@@ -1,4 +1,4 @@
-# Per-agent divergence for collie-board. See bridge/adapters.ts for what each field means and why
+# Per-agent divergence for Herdwise. See bridge/adapters.ts for what each field means and why
 # there are only five of them.
 #
 # Herdr already normalises agent DETECTION and STATE for 22 agents with no configuration, so almost
@@ -6,7 +6,7 @@
 # cannot know for us.
 #
 # Override any single field by dropping a file with the same shape at:
-#   ~/.config/collie-board/agents.toml
+#   ~/.config/herdwise/agents.toml
 # Values are merged per field, so changing one line does not mean restating the table.
 #
 #   clear      the command that resets the agent's context ("" when it has none)

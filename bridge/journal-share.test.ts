@@ -170,7 +170,7 @@ describe("/api/repos/share — the operator's route", () => {
 
     const pb = install(b, B, clock);
     const stateDir = mkdtempSync(join(root, "state-"));
-    const pane = await call(pb.db, stateDir, "POST", "/api/repos/share", { path: b, remote: "origin" }, { "x-collie-pane": "p1" });
+    const pane = await call(pb.db, stateDir, "POST", "/api/repos/share", { path: b, remote: "origin" }, { "x-herdwise-pane": "p1" });
     expect(pane.status).toBe(403);
     expect(pb.db.repoShare(b)).toBeNull();
 
@@ -215,7 +215,7 @@ describe("/api/repos/share — the operator's route", () => {
     expect(branchOf(bare)).toBe(old);
 
     const route = (headers: Record<string, string> = {}) => call(pa.db, stateDir, "POST", "/api/repos/share/resend", { path: a }, headers);
-    expect((await route({ "x-collie-pane": "p1" })).status).toBe(403);
+    expect((await route({ "x-herdwise-pane": "p1" })).status).toBe(403);
     expect(branchOf(bare)).toBe(old);
     const r = await route();
     expect(r).toMatchObject({ status: 200, body: { ok: true } });

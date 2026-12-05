@@ -95,3 +95,4 @@ A superseded ADR is never deleted or edited into agreement with the present. Mar
 | [0073](./0073-everything-meant-for-the-public-is-written-in-english.md) | Everything meant for the public is written in English | Accepted |
 | [0074](./0074-une-version-par-jour-et-non-par-fusion.md) | Une version par jour, et non par fusion | Accepted — partially supersedes 0016 |
 | [0075](./0075-un-commit-lisible-par-carte-pose-par-le-board-et-fusion-en-rebase.md) | Un commit lisible par carte, posé par le board dans `foldIntoLot` ; la PR d'un lot de plusieurs cartes fusionnée en rebase | Accepted — amends 0041 |
+| [0076](./0076-collie-board-devient-herdwise-anciens-noms-acceptes.md) | Collie Board devient Herdwise ; `COLLIE_BOARD_*`, `x-collie-pane` et l'ancien script restent acceptés, la mise à jour migre l'install | Accepted |

@@ -21,7 +21,7 @@ import {
 } from "./ctl.ts";
 
 // ctl.ts is the argv every Herdr action runs on every platform (ADR 0050). On Linux/macOS it must be
-// a transparent hand-off to collie-board-ctl.sh; on Windows it must say the same things the shell
+// a transparent hand-off to herdwise-ctl.sh; on Windows it must say the same things the shell
 // script says. Both halves are pinned here, on whatever platform the suite runs on.
 
 const ROOT = join(import.meta.dir, "..");
@@ -54,9 +54,9 @@ describe("parseEnv", () => {
       [
         "# a comment",
         "",
-        "COLLIE_BOARD_TRUSTED_USER=me@example.com",
-        "export COLLIE_BOARD_PORT=8790",
-        'COLLIE_BOARD_PUBLIC_HOSTS="host.tail.ts.net"',
+        "HERDWISE_TRUSTED_USER=me@example.com",
+        "export HERDWISE_PORT=8790",
+        'HERDWISE_PUBLIC_HOSTS="host.tail.ts.net"',
         "SINGLE='a b'",
         "INLINE=value # trailing comment",
         "HASH_IN_VALUE=a#b",
@@ -65,9 +65,9 @@ describe("parseEnv", () => {
       ].join("\n"),
     );
     expect(env).toEqual({
-      COLLIE_BOARD_TRUSTED_USER: "me@example.com",
-      COLLIE_BOARD_PORT: "8790",
-      COLLIE_BOARD_PUBLIC_HOSTS: "host.tail.ts.net",
+      HERDWISE_TRUSTED_USER: "me@example.com",
+      HERDWISE_PORT: "8790",
+      HERDWISE_PUBLIC_HOSTS: "host.tail.ts.net",
       SINGLE: "a b",
       INLINE: "value",
       HASH_IN_VALUE: "a#b",
@@ -109,8 +109,8 @@ describe("resolveConfigDir", () => {
     ).toBe(win);
   });
 
-  it("falls back to ~/.config/collie-board, like the shell script", () => {
-    expect(resolveConfigDir(base)).toBe(join("/home/me", ".config", "collie-board"));
+  it("falls back to ~/.config/herdwise, like the shell script", () => {
+    expect(resolveConfigDir(base)).toBe(join("/home/me", ".config", "herdwise"));
   });
 });
 
@@ -152,12 +152,12 @@ describe("collieVersion", () => {
   });
 
   // Same fixture through both implementations, where bash exists: the two must never disagree.
-  it.skipIf(!Bun.which("bash"))("says exactly what collie-board-ctl.sh version says", () => {
+  it.skipIf(!Bun.which("bash"))("says exactly what herdwise-ctl.sh version says", () => {
     for (const v of [{ toml: "2.0.0", buildInfo: JSON.stringify({ version: "2.0.1", sha: "f00" }) }, { toml: "2.0.0" }]) {
       const root = fakeRoot(v);
       mkdirSync(join(root, "scripts"));
-      cpSync(join(ROOT, "scripts", "collie-board-ctl.sh"), join(root, "scripts", "collie-board-ctl.sh"));
-      const sh = Bun.spawnSync(["bash", join(root, "scripts", "collie-board-ctl.sh"), "version"], {
+      cpSync(join(ROOT, "scripts", "herdwise-ctl.sh"), join(root, "scripts", "herdwise-ctl.sh"));
+      const sh = Bun.spawnSync(["bash", join(root, "scripts", "herdwise-ctl.sh"), "version"], {
         env: { ...process.env, HERDR_PLUGIN_CONFIG_DIR: tmp(), PATH: process.env.PATH ?? "" },
       });
       expect(sh.stdout.toString().trim()).toBe(collieVersion(root));
@@ -231,7 +231,7 @@ describe("statusBanner", () => {
   it("says the same lines as print_status_banner", () => {
     expect(statusBanner(b)).toEqual([
       "",
-      "  ✓ Collie is running  ·  v1.0.0+abc",
+      "  ✓ Herdwise is running  ·  v1.0.0+abc",
       "    service   svc",
       "    local     http://127.0.0.1:8788",
       "    tailnet   https://box",
@@ -241,7 +241,7 @@ describe("statusBanner", () => {
 
   it("warns when nothing answers, and shows the proxy instead of the tailnet when serve is skipped", () => {
     expect(statusBanner({ ...b, ready: false })[1]).toContain("isn't answering on :8788");
-    expect(statusBanner({ ...b, env: { COLLIE_BOARD_SKIP_SERVE: "1", COLLIE_BOARD_PUBLIC_URL: "https://p" } })[4]).toBe(
+    expect(statusBanner({ ...b, env: { HERDWISE_SKIP_SERVE: "1", HERDWISE_PUBLIC_URL: "https://p" } })[4]).toBe(
       "    proxy     https://p",
     );
   });
@@ -286,7 +286,7 @@ describe("main — the routing", () => {
     };
   };
 
-  it("hands every command, untouched, to collie-board-ctl.sh on Linux and macOS", async () => {
+  it("hands every command, untouched, to herdwise-ctl.sh on Linux and macOS", async () => {
     for (const platform of ["linux", "darwin"] as const) {
       const { calls, d } = deps(platform);
       expect(await main(["logs", "200"], d)).toBe(7);
@@ -344,7 +344,7 @@ describe("herdr-plugin.toml", () => {
         expect(a.command).toEqual(["bun", "scripts/ctl.ts", a.id]);
         expect(["setup", "serve", "unserve"]).not.toContain(a.id);
       } else {
-        expect(a.command).toEqual(["bash", "scripts/collie-board-ctl.sh", a.id]);
+        expect(a.command).toEqual(["bash", "scripts/herdwise-ctl.sh", a.id]);
       }
     }
   });

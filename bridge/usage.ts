@@ -73,7 +73,7 @@ export function parseUsage(out: string): UsageLimit[] {
  * A PATH hit wins when there is one — an operator who put `claude` on the service's PATH meant that
  * one. The rest are the published install locations, and being wrong is cheap: a candidate that
  * isn't there is one failed stat, once per TTL. Same shape as `resolve_bun()` in
- * `scripts/collie-board-ctl.sh`, which learned this for bun under a herdr plugin action.
+ * `scripts/herdwise-ctl.sh`, which learned this for bun under a herdr plugin action.
  */
 export function claudeCandidates(
   home: string,

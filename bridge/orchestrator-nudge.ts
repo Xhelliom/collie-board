@@ -44,7 +44,7 @@ export function lotMessage(name: string | null, cards: Card[], blocked: Set<stri
       : []),
     ...(auto?.go
       ? [
-          `L'opérateur t'a accordé l'autonomie : tu peux lancer UN lot, le prochain planifié « ${auto.next.name ?? "sans nom"} » (POST /api/runs/${auto.next.id}/launch, avec ton x-collie-pane) — si tu juges le bilan ci-dessus assez bon. Ne valide jamais une phase toi-même.`,
+          `L'opérateur t'a accordé l'autonomie : tu peux lancer UN lot, le prochain planifié « ${auto.next.name ?? "sans nom"} » (POST /api/runs/${auto.next.id}/launch, avec ton x-herdwise-pane) — si tu juges le bilan ci-dessus assez bon. Ne valide jamais une phase toi-même.`,
         ]
       : auto
         ? [`Autonomie arrêtée : ${auto.why} — le bridge te refusera un lancement ; l'opérateur a été prévenu et reprend la main.`, "Ne valide rien toi-même."]
@@ -55,7 +55,7 @@ export function lotMessage(name: string | null, cards: Card[], blocked: Set<stri
                 // Nothing planned yet is the usual case under autonomy: the next lot is cut just in time, after this bilan.
                 "Aucun lot planifié : prépare le suivant.",
                 autonomy.startWhenIdle
-                  ? "Dès qu'il est planifié et que rien ne tourne, lance-le toi-même (POST /api/runs/<id>/launch avec ton x-collie-pane). Ne valide aucune phase toi-même."
+                  ? "Dès qu'il est planifié et que rien ne tourne, lance-le toi-même (POST /api/runs/<id>/launch avec ton x-herdwise-pane). Ne valide aucune phase toi-même."
                   : "Puis propose-le à l'opérateur : c'est lui qui le lance. Ne valide rien toi-même.",
               ]
             : ["L'autonomie est coupée sur ce dépôt : le bridge te refusera un lancement. Propose le lot suivant à l'opérateur — ou l'autonomie, s'il veut que tu enchaînes. Ne valide rien toi-même."]),
@@ -76,7 +76,7 @@ export function goalLines(g: GoalWake, repoPath: string, plan: boolean): string[
   return [
     ...(plan ? [`Objectif pas atteint : relis les critères, planifie et lance la suite.`] : []),
     `Objectif « ${g.text} » — critères : ${g.criteria.map((c) => `« ${c} »`).join(", ")}.`,
-    `Tu peux créer cartes, lots et phases dans ${repoPath} et lancer UN lot à la fois (POST /api/runs/<id>/launch, avec ton x-collie-pane). Ne valide aucune phase : la validation de l'objectif les clôt.`,
+    `Tu peux créer cartes, lots et phases dans ${repoPath} et lancer UN lot à la fois (POST /api/runs/<id>/launch, avec ton x-herdwise-pane). Ne valide aucune phase : la validation de l'objectif les clôt.`,
     ...(g.waiting.length
       ? [`Décisions qui attendent l'opérateur — elles ne bloquent que leur branche, avance sur le reste : ${g.waiting.map((d) => `« ${d} »`).join(", ")}.`]
       : []),
@@ -95,7 +95,7 @@ export function cardMessage(card: Card, why: string, runId = "<id>"): string {
 
 /** What the orchestrator may do about a stop: shared by an unmerged card and a halted lot (halted-wake.ts). Pure. */
 export const resumeAdvice = (runId: string) =>
-  `Si l'arrêt est mécanique (PR en retard sur sa base, pre-push rouge, lead muet, travail non commité, démarrage raté) et que l'autonomie ou un objectif est actif, corrige la cause si elle est à toi puis reprends le lot (POST /api/runs/${runId}/resume avec ton x-collie-pane) ; le bridge te refuse un arrêt qui est une décision. Sinon, dis à l'opérateur pourquoi et ce que tu proposes.`;
+  `Si l'arrêt est mécanique (PR en retard sur sa base, pre-push rouge, lead muet, travail non commité, démarrage raté) et que l'autonomie ou un objectif est actif, corrige la cause si elle est à toi puis reprends le lot (POST /api/runs/${runId}/resume avec ton x-herdwise-pane) ; le bridge te refuse un arrêt qui est une décision. Sinon, dis à l'opérateur pourquoi et ce que tu proposes.`;
 
 /** The message for commits that reached a merged card's branch after the merge (late-commits.ts). Pure. */
 export function lateMessage(card: Card, count: number, branch: string, base: string): string {

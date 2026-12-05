@@ -1,7 +1,7 @@
 // The board's tools — ONE catalog for two callers (ADR 0042): `bridge/mcp.ts` lists and runs them for
 // an MCP client, and the orchestrator's `collie-buttons` (components/action-buttons.tsx) run the very
 // same `run` from the browser. Each tool is a thin translator over the bridge's loopback HTTP API, so
-// every guard of the API (launch, phase validation, x-collie-pane, device gate) applies unchanged, and
+// every guard of the API (launch, phase validation, x-herdwise-pane, device gate) applies unchanged, and
 // a tool added here is a button the orchestrator can offer with no other work.
 //
 // Shared code: no Bun, no DOM beyond `fetch`, and no TS-only syntax (web's erasableSyntaxOnly).
@@ -44,7 +44,7 @@ export function boardApi(fetchFn: typeof fetch, base: string, headers: Record<st
     try {
       res = await fetchFn(`${base}${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
     } catch {
-      throw new Refusal("Le board est injoignable : le service collie-board est-il démarré ?");
+      throw new Refusal("Le board est injoignable : le service herdwise est-il démarré ?");
     }
     const text = await res.text();
     if (!res.ok) throw refusal(res.status, `${method} ${path.split("?")[0]}`, text);

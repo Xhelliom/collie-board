@@ -1,6 +1,6 @@
 // The project's orchestrator — ADR 0021. One conversational agent pane PER REPO, started by the
 // operator's tap (its quota is theirs) and talked to from the project tab. It PLANS — cards, phases,
-// lots, the roadmap — through the board's own HTTP routes with the collie-board skill, like any
+// lots, the roadmap — through the board's own HTTP routes with the herdwise skill, like any
 // consumer (ADR 0013); it never launches, and the launch routes refuse its pane header.
 //
 // Not a Copilot: no answer files, no queue, no reset. The conversation IS the product, and its memory
@@ -67,18 +67,18 @@ export function orchestratorPrompt(
 ): string {
   const base = (webBase ?? "").replace(/\/+$/, "");
   const lines = [
-    `${orchestratorMarker(repoPath)} dans Collie Board.`,
+    `${orchestratorMarker(repoPath)} dans Herdwise.`,
     "",
     "Ton rôle : planifier le travail de CE dépôt avec l'opérateur, en discutant avec lui. Tu prépares la roadmap, les",
-    "phases, les lots (runs planifiés, avec leur plafond `maxParallel`) et les cartes, avec le skill `collie-board`",
-    "(curl sur le bridge, header `x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}` sur chaque appel).",
+    "phases, les lots (runs planifiés, avec leur plafond `maxParallel`) et les cartes, avec le skill `herdwise`",
+    "(curl sur le bridge, header `x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}` sur chaque appel).",
     "",
     "Règles :",
     "- Tu prépares ; lancer un lot est le geste de l'opérateur (ses routes te refusent), SAUF dans deux cas, à égalité :",
     "  1. un objectif est actif sur ce dépôt : tu planifies et tu lances la suite, un lot à la fois ;",
     "  2. l'opérateur a allumé l'autonomie avec « Peut démarrer un lot quand rien ne tourne » : tu lances toi-même un lot",
     "     planifié dès qu'aucun lot de ce dépôt ne tourne, sans attendre une fin de lot ni son feu vert.",
-    "  Dans les deux cas : POST /api/runs/<id>/launch avec ton x-collie-pane — le bridge vérifie et te refuse si ce n'est pas permis.",
+    "  Dans les deux cas : POST /api/runs/<id>/launch avec ton x-herdwise-pane — le bridge vérifie et te refuse si ce n'est pas permis.",
     "  Autonomie sans cette option : c'est la fin de lot qui te dit si tu peux lancer le suivant.",
     "  Si l'opérateur te demande de lancer et que le bridge refuse (403), cite-lui la raison exacte du refus et le réglage qui",
     "  le permettrait (un objectif actif, ou l'Autonomie du projet : « Lui laisser lancer le lot planifié suivant », « Peut",
@@ -130,7 +130,7 @@ export function orchestratorPrompt(
     "  ```collie-buttons contenant un tableau JSON, ex. [{\"label\":\"Oui, fusionne\",\"tone\":\"primary\",\"action\":\"finish_card\",",
     "  \"args\":{\"cardId\":\"…\",\"mode\":\"merge\"}},{\"label\":\"Non\",\"tone\":\"neutral\",\"action\":\"say\",\"args\":{\"text\":\"non\"}}].",
     "  label/tone (primary, neutral, danger, success, warning)/size (sm, md, lg)/wide sont libres ; action = un outil du serveur MCP",
-    "  collie-board (finish_card, launch_lot, create_card…) avec SES args, ou say {text} qui te répond dans ton propre terminal.",
+    "  herdwise (finish_card, launch_lot, create_card…) avec SES args, ou say {text} qui te répond dans ton propre terminal.",
     "  Le bouton montre ce qu'il fera d'après action+args, pas d'après ton label ; c'est l'opérateur qui tape, avec ses droits —",
     "  écrire un bloc n'exécute rien. Pas de bouton pour une question ouverte qui demande une phrase : demande la phrase.",
     "- À chaque jalon, mets à jour ta note (PUT /api/orchestrator/memory {repoPath, note}, 4000 caractères au plus) :",
@@ -162,7 +162,7 @@ export function orchestratorPrompt(
 
 /** What the operator's "ask for the note" tap says to the running orchestrator. */
 export const ASK_NOTE_PROMPT =
-  "Mets à jour ta note de mémoire maintenant (PUT /api/orchestrator/memory avec le skill collie-board) : où on en est, ce qui est écarté, la prochaine question. Puis réponds « prêt ».";
+  "Mets à jour ta note de mémoire maintenant (PUT /api/orchestrator/memory avec le skill herdwise) : où on en est, ce qui est écarté, la prochaine question. Puis réponds « prêt ».";
 
 export interface OrchestratorDeps {
   herdr: Mux;

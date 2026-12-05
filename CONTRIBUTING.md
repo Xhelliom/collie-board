@@ -1,6 +1,6 @@
 # Contributing
 
-Collie Board is a Bun/TypeScript bridge (`bridge/`) and a React PWA (`web/`).
+Herdwise is a Bun/TypeScript bridge (`bridge/`) and a React PWA (`web/`).
 How it is built: [`ARCHITECTURE.md`](ARCHITECTURE.md) (its [glossary](ARCHITECTURE.md#10-glossary)
 explains the French domain words). Repo rules and traps: [`CLAUDE.md`](CLAUDE.md).
 

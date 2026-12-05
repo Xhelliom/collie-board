@@ -7,31 +7,31 @@ import { defaultSocketPath, hcSocketPath, loadConfig, unreachableHerdrMessage } 
 // process.env + homedir), so we drive it by mutating the environment and restoring it after.
 
 const KEYS = [
-  "COLLIE_BOARD_PORT",
-  "COLLIE_BOARD_HOST",
-  "COLLIE_BOARD_POLL_MS",
-  "COLLIE_BOARD_POLL_IDLE_MS",
-  "COLLIE_BOARD_NOTIFY_DELAY_MS",
-  "COLLIE_BOARD_READ_LINES",
-  "COLLIE_BOARD_TRANSCRIPT",
-  "COLLIE_BOARD_TRANSCRIPT_ROOT",
-  "COLLIE_BOARD_SUBMIT_KEYS",
-  "COLLIE_BOARD_TRUSTED_USER",
-  "COLLIE_BOARD_DEVICE_HEADER",
-  "COLLIE_BOARD_DEVICE_ALLOWLIST",
-  "COLLIE_BOARD_ALLOWED_ORIGINS",
-  "COLLIE_BOARD_PUBLIC_HOSTS",
-  "COLLIE_BOARD_VAPID_PUBLIC",
-  "COLLIE_BOARD_VAPID_PRIVATE",
-  "COLLIE_BOARD_VAPID_SUBJECT",
-  "COLLIE_BOARD_STATE_DIR",
-  "COLLIE_BOARD_MULTI_SESSION",
-  "COLLIE_BOARD_SKIP_SERVE",
+  "HERDWISE_PORT",
+  "HERDWISE_HOST",
+  "HERDWISE_POLL_MS",
+  "HERDWISE_POLL_IDLE_MS",
+  "HERDWISE_NOTIFY_DELAY_MS",
+  "HERDWISE_READ_LINES",
+  "HERDWISE_TRANSCRIPT",
+  "HERDWISE_TRANSCRIPT_ROOT",
+  "HERDWISE_SUBMIT_KEYS",
+  "HERDWISE_TRUSTED_USER",
+  "HERDWISE_DEVICE_HEADER",
+  "HERDWISE_DEVICE_ALLOWLIST",
+  "HERDWISE_ALLOWED_ORIGINS",
+  "HERDWISE_PUBLIC_HOSTS",
+  "HERDWISE_VAPID_PUBLIC",
+  "HERDWISE_VAPID_PRIVATE",
+  "HERDWISE_VAPID_SUBJECT",
+  "HERDWISE_STATE_DIR",
+  "HERDWISE_MULTI_SESSION",
+  "HERDWISE_SKIP_SERVE",
   "HERDR_SOCKET_PATH",
   "HERDR_PLUGIN_STATE_DIR",
-  "COLLIE_BOARD_HERDR_DIAL",
-  "COLLIE_BOARD_MUX",
-  "COLLIE_BOARD_HC_SOCKET",
+  "HERDWISE_HERDR_DIAL",
+  "HERDWISE_MUX",
+  "HERDWISE_HC_SOCKET",
   "XDG_RUNTIME_DIR",
 ];
 
@@ -79,109 +79,109 @@ describe("loadConfig", () => {
     expect(cfg.skipServe).toBe(false);
   });
 
-  test("parses COLLIE_BOARD_MULTI_SESSION as a boolean toggle (default on)", () => {
+  test("parses HERDWISE_MULTI_SESSION as a boolean toggle (default on)", () => {
     // Falsey spellings turn it off (pin to the primary session only).
     for (const off of ["off", "0", "false", "no", "OFF", " False "]) {
-      process.env.COLLIE_BOARD_MULTI_SESSION = off;
+      process.env.HERDWISE_MULTI_SESSION = off;
       expect(loadConfig().multiSession).toBe(false);
     }
     // Truthy spellings keep it on.
     for (const on of ["on", "1", "true", "yes", "ON", " True "]) {
-      process.env.COLLIE_BOARD_MULTI_SESSION = on;
+      process.env.HERDWISE_MULTI_SESSION = on;
       expect(loadConfig().multiSession).toBe(true);
     }
     // Garbage and empty fall back to the default (on).
-    process.env.COLLIE_BOARD_MULTI_SESSION = "banana";
+    process.env.HERDWISE_MULTI_SESSION = "banana";
     expect(loadConfig().multiSession).toBe(true);
-    process.env.COLLIE_BOARD_MULTI_SESSION = "";
+    process.env.HERDWISE_MULTI_SESSION = "";
     expect(loadConfig().multiSession).toBe(true);
   });
 
-  test("parses COLLIE_BOARD_SKIP_SERVE as a boolean toggle (default off)", () => {
+  test("parses HERDWISE_SKIP_SERVE as a boolean toggle (default off)", () => {
     // Truthy spellings turn it on (reverse-proxy mode; bypass tailscale serve).
     for (const on of ["on", "1", "true", "yes", "ON", " True "]) {
-      process.env.COLLIE_BOARD_SKIP_SERVE = on;
+      process.env.HERDWISE_SKIP_SERVE = on;
       expect(loadConfig().skipServe).toBe(true);
     }
     // Falsey spellings keep it off (the default tailscale serve path).
     for (const off of ["off", "0", "false", "no", "OFF", " False "]) {
-      process.env.COLLIE_BOARD_SKIP_SERVE = off;
+      process.env.HERDWISE_SKIP_SERVE = off;
       expect(loadConfig().skipServe).toBe(false);
     }
     // Garbage and empty fall back to the default (off).
-    process.env.COLLIE_BOARD_SKIP_SERVE = "banana";
+    process.env.HERDWISE_SKIP_SERVE = "banana";
     expect(loadConfig().skipServe).toBe(false);
-    process.env.COLLIE_BOARD_SKIP_SERVE = "";
+    process.env.HERDWISE_SKIP_SERVE = "";
     expect(loadConfig().skipServe).toBe(false);
   });
 
-  test("parses COLLIE_BOARD_TRANSCRIPT as a boolean toggle (default ON)", () => {
+  test("parses HERDWISE_TRANSCRIPT as a boolean toggle (default ON)", () => {
     for (const off of ["off", "0", "false", "no", "OFF"]) {
-      process.env.COLLIE_BOARD_TRANSCRIPT = off;
+      process.env.HERDWISE_TRANSCRIPT = off;
       expect(loadConfig().transcript).toBe(false);
     }
     for (const on of ["on", "1", "true", "yes"]) {
-      process.env.COLLIE_BOARD_TRANSCRIPT = on;
+      process.env.HERDWISE_TRANSCRIPT = on;
       expect(loadConfig().transcript).toBe(true);
     }
     // Garbage falls back to the default — a typo must not silently remove the only scrollback a
     // Claude pane has.
-    process.env.COLLIE_BOARD_TRANSCRIPT = "banana";
+    process.env.HERDWISE_TRANSCRIPT = "banana";
     expect(loadConfig().transcript).toBe(true);
   });
 
-  test("COLLIE_BOARD_TRANSCRIPT_ROOT relocates the transcript root", () => {
-    process.env.COLLIE_BOARD_TRANSCRIPT_ROOT = "/srv/claude/projects";
+  test("HERDWISE_TRANSCRIPT_ROOT relocates the transcript root", () => {
+    process.env.HERDWISE_TRANSCRIPT_ROOT = "/srv/claude/projects";
     expect(loadConfig().transcriptRoot).toBe("/srv/claude/projects");
   });
 
   test("reads the per-device auth header and allowlist", () => {
-    process.env.COLLIE_BOARD_DEVICE_HEADER = "  X-Device-Id  ";
-    process.env.COLLIE_BOARD_DEVICE_ALLOWLIST = " phone , laptop ,";
+    process.env.HERDWISE_DEVICE_HEADER = "  X-Device-Id  ";
+    process.env.HERDWISE_DEVICE_ALLOWLIST = " phone , laptop ,";
     const cfg = loadConfig();
     expect(cfg.deviceHeader).toBe("X-Device-Id");
     expect(cfg.deviceAllowlist).toEqual(["phone", "laptop"]);
   });
 
   test("parses integer env vars and falls back to the default on garbage", () => {
-    process.env.COLLIE_BOARD_PORT = "9999";
+    process.env.HERDWISE_PORT = "9999";
     expect(loadConfig().port).toBe(9999);
-    process.env.COLLIE_BOARD_PORT = "not-a-number";
+    process.env.HERDWISE_PORT = "not-a-number";
     expect(loadConfig().port).toBe(8788);
   });
 
   test("rejects trailing-garbage integers (parseInt would have accepted '8080abc')", () => {
-    process.env.COLLIE_BOARD_PORT = "8080abc";
+    process.env.HERDWISE_PORT = "8080abc";
     expect(loadConfig().port).toBe(8788);
     // Surrounding whitespace is still fine.
-    process.env.COLLIE_BOARD_READ_LINES = "  120  ";
+    process.env.HERDWISE_READ_LINES = "  120  ";
     expect(loadConfig().readLines).toBe(120);
   });
 
   test("clamps out-of-range integers back to the default", () => {
-    process.env.COLLIE_BOARD_PORT = "0";
+    process.env.HERDWISE_PORT = "0";
     expect(loadConfig().port).toBe(8788);
-    process.env.COLLIE_BOARD_PORT = "70000";
+    process.env.HERDWISE_PORT = "70000";
     expect(loadConfig().port).toBe(8788);
-    process.env.COLLIE_BOARD_POLL_MS = "100"; // below the 250 floor
+    process.env.HERDWISE_POLL_MS = "100"; // below the 250 floor
     expect(loadConfig().pollMs).toBe(1500);
-    process.env.COLLIE_BOARD_POLL_IDLE_MS = "500"; // below the 1000 floor
+    process.env.HERDWISE_POLL_IDLE_MS = "500"; // below the 1000 floor
     expect(loadConfig().pollIdleMs).toBe(12_000);
-    process.env.COLLIE_BOARD_NOTIFY_DELAY_MS = "-5"; // below the 0 floor
+    process.env.HERDWISE_NOTIFY_DELAY_MS = "-5"; // below the 0 floor
     expect(loadConfig().notifyDelayMs).toBe(30_000);
   });
 
   test("accepts an in-range integer and a zero notify delay", () => {
-    process.env.COLLIE_BOARD_POLL_MS = "250";
+    process.env.HERDWISE_POLL_MS = "250";
     expect(loadConfig().pollMs).toBe(250);
-    process.env.COLLIE_BOARD_POLL_IDLE_MS = "30000";
+    process.env.HERDWISE_POLL_IDLE_MS = "30000";
     expect(loadConfig().pollIdleMs).toBe(30_000);
-    process.env.COLLIE_BOARD_NOTIFY_DELAY_MS = "0";
+    process.env.HERDWISE_NOTIFY_DELAY_MS = "0";
     expect(loadConfig().notifyDelayMs).toBe(0);
   });
 
   test("reads the public-hosts allowlist, trimming and dropping blanks", () => {
-    process.env.COLLIE_BOARD_PUBLIC_HOSTS = " collie.example.ts.net , collie.example.com:8443 ,";
+    process.env.HERDWISE_PUBLIC_HOSTS = " collie.example.ts.net , collie.example.com:8443 ,";
     expect(loadConfig().publicHosts).toEqual([
       "collie.example.ts.net",
       "collie.example.com:8443",
@@ -189,20 +189,20 @@ describe("loadConfig", () => {
   });
 
   test("splits comma lists, trimming whitespace and dropping blanks", () => {
-    process.env.COLLIE_BOARD_SUBMIT_KEYS = " ctrl+a , Enter ,";
+    process.env.HERDWISE_SUBMIT_KEYS = " ctrl+a , Enter ,";
     expect(loadConfig().submitKeys).toEqual(["ctrl+a", "Enter"]);
-    process.env.COLLIE_BOARD_ALLOWED_ORIGINS = "https://a.example.com, https://b.example.com";
+    process.env.HERDWISE_ALLOWED_ORIGINS = "https://a.example.com, https://b.example.com";
     expect(loadConfig().allowedOrigins).toEqual(["https://a.example.com", "https://b.example.com"]);
   });
 
-  test("falls back to [Enter] when COLLIE_BOARD_SUBMIT_KEYS is empty", () => {
-    process.env.COLLIE_BOARD_SUBMIT_KEYS = "";
+  test("falls back to [Enter] when HERDWISE_SUBMIT_KEYS is empty", () => {
+    process.env.HERDWISE_SUBMIT_KEYS = "";
     expect(loadConfig().submitKeys).toEqual(["Enter"]);
   });
 
   test("honours an explicit trusted user and host override", () => {
-    process.env.COLLIE_BOARD_TRUSTED_USER = "me@example.com";
-    process.env.COLLIE_BOARD_HOST = "0.0.0.0";
+    process.env.HERDWISE_TRUSTED_USER = "me@example.com";
+    process.env.HERDWISE_HOST = "0.0.0.0";
     const cfg = loadConfig();
     expect(cfg.trustedUser).toBe("me@example.com");
     expect(cfg.host).toBe("0.0.0.0");
@@ -210,27 +210,27 @@ describe("loadConfig", () => {
 
   test("dial mode defaults to auto and accepts a forced dialer", () => {
     expect(loadConfig().dialMode).toBe("auto");
-    process.env.COLLIE_BOARD_HERDR_DIAL = "net";
+    process.env.HERDWISE_HERDR_DIAL = "net";
     expect(loadConfig().dialMode).toBe("net");
-    process.env.COLLIE_BOARD_HERDR_DIAL = "BUN"; // case-insensitive
+    process.env.HERDWISE_HERDR_DIAL = "BUN"; // case-insensitive
     expect(loadConfig().dialMode).toBe("bun");
   });
 
   test("an unrecognised dial mode falls back to auto rather than dialling nothing", () => {
-    process.env.COLLIE_BOARD_HERDR_DIAL = "carrier-pigeon";
+    process.env.HERDWISE_HERDR_DIAL = "carrier-pigeon";
     expect(loadConfig().dialMode).toBe("auto");
   });
 
   test("the mux defaults to auto (hc while it answers), and an unknown engine falls back to it", () => {
     expect(loadConfig().mux).toBe("auto");
-    process.env.COLLIE_BOARD_MUX = "tmux";
+    process.env.HERDWISE_MUX = "tmux";
     expect(loadConfig().mux).toBe("auto");
-    process.env.COLLIE_BOARD_MUX = "herdr09";
+    process.env.HERDWISE_MUX = "herdr09";
     expect(loadConfig().mux).toBe("herdr09");
   });
 
   test("mux=hc only picks where new panes launch: socketPath stays herdr 0.9's, hc has its own", () => {
-    process.env.COLLIE_BOARD_MUX = "hc";
+    process.env.HERDWISE_MUX = "hc";
     process.env.HERDR_SOCKET_PATH = "/x/herdr.sock";
     process.env.XDG_RUNTIME_DIR = "/run/user/7";
     const cfg = loadConfig();
@@ -239,7 +239,7 @@ describe("loadConfig", () => {
     // The XDG case, asked as Linux: on win32 the platform default is the named pipe just below.
     expect(hcSocketPath(process.env, "linux")).toBe(join("/run/user/7", "herdr-core", "default.sock"));
     expect(hcSocketPath({ USERNAME: "steph" }, "win32")).toBe("\\\\.\\pipe\\herdr-core-steph-default.sock");
-    process.env.COLLIE_BOARD_HC_SOCKET = "/y/hc.sock";
+    process.env.HERDWISE_HC_SOCKET = "/y/hc.sock";
     expect(hcSocketPath()).toBe("/y/hc.sock");
   });
 });

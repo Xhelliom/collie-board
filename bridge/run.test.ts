@@ -588,7 +588,7 @@ describe("RunCoordinator (ADR 0017)", () => {
     await flush();
     expect(w.calls).toEqual([]);
     expect(events(db, a, "run.halted").map((e) => (e.payload as { reason: string }).reason)).toEqual([
-      "its agent's pane is gone (Collie, Herdr or the machine stopped) before the lead judged its work — relaunch the card",
+      "its agent's pane is gone (Herdwise, Herdr or the machine stopped) before the lead judged its work — relaunch the card",
     ]);
     expect(runState(run, [{ card: db.getCard(a.id)!, events: db.listEvents(a.id) }])).toBe("halted");
   });

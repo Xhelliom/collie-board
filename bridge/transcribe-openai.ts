@@ -10,7 +10,7 @@ import { DEFAULT_CAP_MIN } from "./voice-calls.ts";
 
 type Ctx = Pick<BoardContext, "guard" | "json" | "text" | "cfg">;
 const URL_ = "wss://api.openai.com/v1/realtime?intent=transcription";
-const model = () => process.env.COLLIE_BOARD_OPENAI_TRANSCRIBE_MODEL || "gpt-live-transcribe";
+const model = () => process.env.HERDWISE_OPENAI_TRANSCRIBE_MODEL || "gpt-live-transcribe";
 const MAX_CHUNK = 1024 * 1024;
 const COMMIT_WAIT_MS = 8000;
 const IDLE_MS = 5 * 60_000;

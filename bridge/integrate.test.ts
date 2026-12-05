@@ -387,7 +387,7 @@ describe("ensureBoardExcluded", () => {
     const text = await Bun.file(join(dir, ".git", "info", "exclude")).text();
     expect(text.split("\n").filter((l) => l.trim() === ".board/")).toHaveLength(1);
     // The line has to explain itself: someone will find it in a repo of theirs one day.
-    expect(text).toContain("Collie Board");
+    expect(text).toContain("Herdwise");
     await rm(dir, { recursive: true, force: true });
   });
 

@@ -164,7 +164,7 @@ describe("« En main » (ADR 0058)", () => {
       const res = await handleBoardRoute(path, new Request(`http://x${path}`, { method, headers, ...(body ? { body: JSON.stringify(body) } : {}) }), ctx);
       return { status: res!.status, body: (await res!.json().catch(() => null)) as { kind?: string; card?: { held: unknown } } | null };
     };
-    const agent = { "x-collie-pane": "o1" };
+    const agent = { "x-herdwise-pane": "o1" };
 
     expect((await call("POST", "hold", agent)).status).toBe(403);
     const taken = await call("POST", "hold");
@@ -188,12 +188,12 @@ describe("writerOf", () => {
   const w = (h: Record<string, string>) => writerOf(new Headers(h));
   it("is the operator only from the app: an Origin and no pane header", () => {
     expect(w({ origin: "https://host.ts.net" })).toBe("operator");
-    expect(w({ origin: "https://host.ts.net", "x-collie-pane": "   " })).toBe("operator");
+    expect(w({ origin: "https://host.ts.net", "x-herdwise-pane": "   " })).toBe("operator");
   });
   it("is an agent without Origin, pane header or not", () => {
     expect(w({})).toBe("agent");
-    expect(w({ "x-collie-pane": "" })).toBe("agent");
-    expect(w({ "x-collie-pane": "p1" })).toBe("agent");
-    expect(w({ origin: "https://host.ts.net", "x-collie-pane": "p1" })).toBe("agent");
+    expect(w({ "x-herdwise-pane": "" })).toBe("agent");
+    expect(w({ "x-herdwise-pane": "p1" })).toBe("agent");
+    expect(w({ origin: "https://host.ts.net", "x-herdwise-pane": "p1" })).toBe("agent");
   });
 });

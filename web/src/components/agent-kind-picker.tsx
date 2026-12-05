@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { AgentIcon } from "@/components/agent-icon";
 
 // The harnesses a card can launch. `null` = the bridge default
-// (`COLLIE_BOARD_AGENT_KIND`, `bridge/config.ts:290`). The four are the ones
+// (`HERDWISE_AGENT_KIND`, `bridge/config.ts:290`). The four are the ones
 // with a slash-command catalog and a brand icon in the UI; anything else
 // stays reachable via the API (`agentKind` in `bridge/board-routes.ts:149`).
 export const AGENT_KIND_OPTIONS = ["claude", "codex", "cursor", "opencode"] as const;

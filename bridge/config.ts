@@ -1,6 +1,9 @@
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
+import "./legacy-env.ts"; // old COLLIE_BOARD_* names → HERDWISE_*, with one warning (ADR 0076)
+import { stateDirIn } from "./legacy-names.ts";
 import type { DialMode } from "./dial.ts";
 import { defaultOpenCodeDbPath } from "./opencode-usage.ts";
 
@@ -83,7 +86,7 @@ export interface Config {
    * Which dialer opens that socket. `auto` (the default) is correct everywhere: `node:net` on
    * Windows, where herdr's socket is a named pipe, and Bun's native transport elsewhere. Forcing
    * `net` on Linux/macOS exercises the Windows dial path against the real socket — the only way to
-   * run that code without a Windows box. Set via `COLLIE_BOARD_HERDR_DIAL`.
+   * run that code without a Windows box. Set via `HERDWISE_HERDR_DIAL`.
    *
    * Optional so it stays out of unrelated test fixtures: `loadConfig` always resolves it, and an
    * absent value means the same thing as `auto` at the one place it's consumed.
@@ -92,7 +95,7 @@ export interface Config {
   /**
    * The engine NEW panes are launched on (`bridge/mux/`, ADR 0052 §4.2): `auto` (hc while it answers,
    * else herdr 0.9 — phase 4), or `herdr09` / `hc` pinned. Both are read at once whatever this says.
-   * Set via `COLLIE_BOARD_MUX`. Optional for the same reason as {@link dialMode}: absent = `auto`.
+   * Set via `HERDWISE_MUX`. Optional for the same reason as {@link dialMode}: absent = `auto`.
    * {@link socketPath} stays herdr 0.9's; hc's is `hcSocketPath()`.
    */
   mux?: "auto" | "herdr09" | "hc";
@@ -165,7 +168,7 @@ export interface Config {
    * tailnet name read at startup; {@link anyHost} turns the check off.
    */
   publicHosts: string[];
-  /** COLLIE_BOARD_ANY_HOST: turn the Host allowlist off (DNS rebinding no longer blocked). */
+  /** HERDWISE_ANY_HOST: turn the Host allowlist off (DNS rebinding no longer blocked). */
   anyHost: boolean;
   /** Web Push (VAPID). All three required to enable push; otherwise push is disabled. */
   vapidPublic: string;
@@ -182,7 +185,7 @@ export interface Config {
    */
   multiSession: boolean;
   /**
-   * Whether `tailscale serve` is bypassed (COLLIE_BOARD_SKIP_SERVE=1) because an operator-run reverse
+   * Whether `tailscale serve` is bypassed (HERDWISE_SKIP_SERVE=1) because an operator-run reverse
    * proxy (Caddy/Nginx) fronts the loopback bridge instead. The bridge itself handles every request
    * identically either way — this flag only informs the startup warnings: without `tailscale serve`
    * in front, the `Tailscale-User-Login` header is never injected, so {@link trustedUser} is inert
@@ -236,7 +239,7 @@ export interface Config {
   boardModelsDev: boolean;
   /**
    * The copilot (reformulation + post-`done` review). ON for a new install — `.env.example`, which
-   * `setup` copies, sets `COLLIE_BOARD_COPILOT=on` — but the code default stays `false`, so an
+   * `setup` copies, sets `HERDWISE_COPILOT=on` — but the code default stays `false`, so an
    * existing `.env` without the line keeps it off across an upgrade: no update starts spending
    * someone's quota. ADR 0062.
    */
@@ -288,11 +291,11 @@ export function defaultSocketPath(
 }
 
 /**
- * herdr-core's socket: `COLLIE_BOARD_HC_SOCKET`, else `$XDG_RUNTIME_DIR/herdr-core/default.sock`
+ * herdr-core's socket: `HERDWISE_HC_SOCKET`, else `$XDG_RUNTIME_DIR/herdr-core/default.sock`
  * (measured on Linux, HERDR_CORE_API.md §0), or the named pipe on Windows (measured there, §7).
  */
 export function hcSocketPath(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): string {
-  if (env.COLLIE_BOARD_HC_SOCKET) return env.COLLIE_BOARD_HC_SOCKET;
+  if (env.HERDWISE_HC_SOCKET) return env.HERDWISE_HC_SOCKET;
   // Measured (HERDR_CORE_API.md, Windows): `\\.\pipe\herdr-core-<user>-<instance>.sock`.
   if (platform === "win32") return `\\\\.\\pipe\\herdr-core-${env.USERNAME ?? ""}-default.sock`;
   const runtime = env.XDG_RUNTIME_DIR ?? join("/run/user", String(process.getuid?.() ?? 0));
@@ -305,66 +308,66 @@ export const unreachableHerdrMessage = (hcSocket: string, herdr09Socket: string)
   `will keep retrying on the poll loop. Start it with \`hc server start\`.`;
 
 /** `cfg.boardBranchPrefix`, readable where no `Config` is threaded through (`baseOf` in git.ts). */
-export const boardBranchPrefix = (): string => process.env.COLLIE_BOARD_BRANCH_PREFIX ?? "board/";
+export const boardBranchPrefix = (): string => process.env.HERDWISE_BRANCH_PREFIX ?? "board/";
 
 export function loadConfig(): Config {
   const stateDir =
     process.env.HERDR_PLUGIN_STATE_DIR ??
-    process.env.COLLIE_BOARD_STATE_DIR ??
-    join(homedir(), ".local", "state", "collie-board");
+    process.env.HERDWISE_STATE_DIR ??
+    stateDirIn(join(homedir(), ".local", "state"), existsSync);
 
-  const submitKeys = envList("COLLIE_BOARD_SUBMIT_KEYS");
+  const submitKeys = envList("HERDWISE_SUBMIT_KEYS");
 
-  const mux = envEnum("COLLIE_BOARD_MUX", ["auto", "herdr09", "hc"] as const, "auto");
+  const mux = envEnum("HERDWISE_MUX", ["auto", "herdr09", "hc"] as const, "auto");
 
   return {
     // herdr 0.9's, always: hc is read beside it, on its own socket (hcSocketPath, ADR 0052 §4.2).
     socketPath: process.env.HERDR_SOCKET_PATH ?? defaultSocketPath(),
-    dialMode: envEnum("COLLIE_BOARD_HERDR_DIAL", ["auto", "net", "bun"] as const, "auto"),
+    dialMode: envEnum("HERDWISE_HERDR_DIAL", ["auto", "net", "bun"] as const, "auto"),
     mux,
-    port: envInt("COLLIE_BOARD_PORT", 8788, { min: 1, max: 65535 }),
-    host: process.env.COLLIE_BOARD_HOST ?? "127.0.0.1",
-    pollMs: envInt("COLLIE_BOARD_POLL_MS", 1500, { min: 250 }),
-    pollIdleMs: envInt("COLLIE_BOARD_POLL_IDLE_MS", 12_000, { min: 1000 }),
-    notifyDelayMs: envInt("COLLIE_BOARD_NOTIFY_DELAY_MS", 30_000, { min: 0 }),
-    readLines: envInt("COLLIE_BOARD_READ_LINES", 200, { min: 1 }),
-    transcript: envBool("COLLIE_BOARD_TRANSCRIPT", true),
+    port: envInt("HERDWISE_PORT", 8788, { min: 1, max: 65535 }),
+    host: process.env.HERDWISE_HOST ?? "127.0.0.1",
+    pollMs: envInt("HERDWISE_POLL_MS", 1500, { min: 250 }),
+    pollIdleMs: envInt("HERDWISE_POLL_IDLE_MS", 12_000, { min: 1000 }),
+    notifyDelayMs: envInt("HERDWISE_NOTIFY_DELAY_MS", 30_000, { min: 0 }),
+    readLines: envInt("HERDWISE_READ_LINES", 200, { min: 1 }),
+    transcript: envBool("HERDWISE_TRANSCRIPT", true),
     transcriptRoot:
-      process.env.COLLIE_BOARD_TRANSCRIPT_ROOT ?? join(homedir(), ".claude", "projects"),
+      process.env.HERDWISE_TRANSCRIPT_ROOT ?? join(homedir(), ".claude", "projects"),
     submitKeys: submitKeys.length ? submitKeys : ["Enter"],
-    trustedUser: process.env.COLLIE_BOARD_TRUSTED_USER ?? "",
-    deviceHeader: (process.env.COLLIE_BOARD_DEVICE_HEADER ?? "").trim(),
-    deviceAllowlist: envList("COLLIE_BOARD_DEVICE_ALLOWLIST"),
-    allowedOrigins: envList("COLLIE_BOARD_ALLOWED_ORIGINS"),
-    publicHosts: envList("COLLIE_BOARD_PUBLIC_HOSTS"),
-    anyHost: envBool("COLLIE_BOARD_ANY_HOST", false),
-    vapidPublic: process.env.COLLIE_BOARD_VAPID_PUBLIC ?? "",
-    vapidPrivate: process.env.COLLIE_BOARD_VAPID_PRIVATE ?? "",
-    vapidSubject: process.env.COLLIE_BOARD_VAPID_SUBJECT ?? "mailto:admin@example.com",
+    trustedUser: process.env.HERDWISE_TRUSTED_USER ?? "",
+    deviceHeader: (process.env.HERDWISE_DEVICE_HEADER ?? "").trim(),
+    deviceAllowlist: envList("HERDWISE_DEVICE_ALLOWLIST"),
+    allowedOrigins: envList("HERDWISE_ALLOWED_ORIGINS"),
+    publicHosts: envList("HERDWISE_PUBLIC_HOSTS"),
+    anyHost: envBool("HERDWISE_ANY_HOST", false),
+    vapidPublic: process.env.HERDWISE_VAPID_PUBLIC ?? "",
+    vapidPrivate: process.env.HERDWISE_VAPID_PRIVATE ?? "",
+    vapidSubject: process.env.HERDWISE_VAPID_SUBJECT ?? "mailto:admin@example.com",
     stateDir,
-    multiSession: envBool("COLLIE_BOARD_MULTI_SESSION", true),
-    skipServe: envBool("COLLIE_BOARD_SKIP_SERVE", false),
-    boardAgentKind: (process.env.COLLIE_BOARD_AGENT_KIND ?? "claude").trim() || "claude",
-    boardMaxAgents: envInt("COLLIE_BOARD_MAX_AGENTS", 3, { min: 0, max: 32 }),
+    multiSession: envBool("HERDWISE_MULTI_SESSION", true),
+    skipServe: envBool("HERDWISE_SKIP_SERVE", false),
+    boardAgentKind: (process.env.HERDWISE_AGENT_KIND ?? "claude").trim() || "claude",
+    boardMaxAgents: envInt("HERDWISE_MAX_AGENTS", 3, { min: 0, max: 32 }),
     boardBranchPrefix: boardBranchPrefix(),
-    boardHandoffPct: envInt("COLLIE_BOARD_HANDOFF_PCT", 70, { min: 1, max: 100 }),
-    boardCtxWindow: envInt("COLLIE_BOARD_CTX_WINDOW", 200_000, { min: 1000 }),
-    boardOpenCodeDb: expandHome(process.env.COLLIE_BOARD_OPENCODE_DB ?? defaultOpenCodeDbPath()),
-    boardModelsDev: envBool("COLLIE_BOARD_MODELS_DEV", true),
-    boardCopilot: envBool("COLLIE_BOARD_COPILOT", false),
-    boardCopilotKind: (process.env.COLLIE_BOARD_COPILOT_KIND ?? "").trim(),
-    helpModel: (process.env.COLLIE_BOARD_HELP_MODEL ?? "").trim() || "sonnet",
-    boardCopilotClear: (process.env.COLLIE_BOARD_COPILOT_CLEAR ?? "").trim(),
-    boardCopilotWorkspace: (process.env.COLLIE_BOARD_COPILOT_WORKSPACE ?? "").trim() || "board",
+    boardHandoffPct: envInt("HERDWISE_HANDOFF_PCT", 70, { min: 1, max: 100 }),
+    boardCtxWindow: envInt("HERDWISE_CTX_WINDOW", 200_000, { min: 1000 }),
+    boardOpenCodeDb: expandHome(process.env.HERDWISE_OPENCODE_DB ?? defaultOpenCodeDbPath()),
+    boardModelsDev: envBool("HERDWISE_MODELS_DEV", true),
+    boardCopilot: envBool("HERDWISE_COPILOT", false),
+    boardCopilotKind: (process.env.HERDWISE_COPILOT_KIND ?? "").trim(),
+    helpModel: (process.env.HERDWISE_HELP_MODEL ?? "").trim() || "sonnet",
+    boardCopilotClear: (process.env.HERDWISE_COPILOT_CLEAR ?? "").trim(),
+    boardCopilotWorkspace: (process.env.HERDWISE_COPILOT_WORKSPACE ?? "").trim() || "board",
     // `~` is what an operator types in a .env and what nothing else expands there.
-    boardRepoRoots: envList("COLLIE_BOARD_REPO_ROOTS").map((p) =>
+    boardRepoRoots: envList("HERDWISE_REPO_ROOTS").map((p) =>
       p.startsWith("~/") ? join(homedir(), p.slice(2)) : p,
     ),
     adapterPaths: [
       // Shipped defaults, then the operator's. `bridge/` sits one level under the plugin root.
       join(import.meta.dir, "..", "adapters", "agents.toml"),
       join(
-        process.env.HERDR_PLUGIN_CONFIG_DIR ?? join(homedir(), ".config", "collie-board"),
+        process.env.HERDR_PLUGIN_CONFIG_DIR ?? join(homedir(), ".config", "herdwise"),
         "agents.toml",
       ),
     ],

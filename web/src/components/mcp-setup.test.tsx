@@ -6,7 +6,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/setup";
 import { McpSetupCard } from "./mcp-setup";
 
-const COMMAND = "claude mcp add collie-board -- bun run /home/me/collie-board/bridge/mcp.ts";
+const COMMAND = "claude mcp add herdwise -- bun run /home/me/collie-board/bridge/mcp.ts";
 const tools = [
   { name: "list_projects", readOnly: true },
   { name: "get_card", readOnly: true },
@@ -41,7 +41,7 @@ describe("McpSetupCard", () => {
   });
 
   it("adds the device-header variant only when the deployment has one", async () => {
-    serve(`${COMMAND} -e COLLIE_BOARD_DEVICE_HEADER=x-device`);
+    serve(`${COMMAND} -e HERDWISE_DEVICE_HEADER=x-device`);
     render(<McpSetupCard />);
     expect(await screen.findByText(/device header/)).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^Copy command:/ })).toHaveLength(2);

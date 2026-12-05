@@ -11,7 +11,7 @@ import { isReadOnly } from "@/lib/types";
 import type { DeviceAuth } from "@/lib/types";
 import { boardErrorMessage } from "@/lib/board";
 
-// "Backup" — one file with everything Collie Board persists: the board's cards and their history,
+// "Backup" — one file with everything Herdwise persists: the board's cards and their history,
 // the server-side preferences, and this browser's own (see lib/backup.ts). Both directions live in
 // one card because they are one subject, and because the restore's first move is an export anyway.
 //
@@ -170,7 +170,7 @@ export function BackupControl({ device, restartCommand }: { device: DeviceAuth |
           </p>
           {restored.restartRequired && (
             <p>
-              <Rich id="settings.backup.restart" params={{ command: restartCommand ?? "herdr plugin action invoke restart --plugin herdr.collie-board" }} />
+              <Rich id="settings.backup.restart" params={{ command: restartCommand ?? "herdr plugin action invoke restart --plugin herdr.herdwise" }} />
             </p>
           )}
           <Button variant="outline" size="sm" onClick={() => location.reload()}>

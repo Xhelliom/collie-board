@@ -22,7 +22,7 @@ describe.skipIf(process.platform === "win32" || !Bun.which("bash"))("pre-push", 
     mkdirSync(join(repo, "web"));
     mkdirSync(bin);
     cpSync(join(import.meta.dir, "check-untracked.sh"), join(repo, "scripts/check-untracked.sh"));
-    writeFileSync(join(repo, "scripts/collie-board-ctl.test.sh"), "");
+    writeFileSync(join(repo, "scripts/herdwise-ctl.test.sh"), "");
     writeFileSync(join(repo, "web/.gitkeep"), "");
     const git = (...a: string[]) => Bun.spawnSync(["git", "-C", repo, ...a], { env: gitFreeEnv }).stdout.toString();
     git("init", "-q");

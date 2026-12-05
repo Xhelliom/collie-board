@@ -22,7 +22,7 @@ type Ctx = Pick<BoardContext, "guard" | "json" | "text" | "cfg" | "engine" | "he
 type Send = (herdr: BoardContext["herdr"], pane: string, text: string) => Promise<boolean>;
 
 const LIVE_URL = "https://api.openai.com/v1/live/sessions";
-const model = () => process.env.COLLIE_BOARD_OPENAI_LIVE_MODEL || "gpt-live-1.1";
+const model = () => process.env.HERDWISE_OPENAI_LIVE_MODEL || "gpt-live-1.1";
 /** One append is capped at 500 tokens by GPT-Live; ~4 characters a token in French. */
 const MAX_TEXT = 2000;
 const MAX_SDP = 64 * 1024;
@@ -32,7 +32,7 @@ export const VOCAL_MARK = "[vocal]";
 /** The typed line carries its own way back: an agent that never read the skill still answers the voice. */
 export const vocalLine = (text: string, port: number) =>
   `${VOCAL_MARK} ${text}${VOCAL_HOW} (say : 1 à 3 phrases orales, sans id, code ni liste ; apostrophes ’) : ` +
-  `curl -s -X POST "http://127.0.0.1:\${COLLIE_BOARD_PORT:-${port}}/api/voice/reply" -H "x-collie-pane: \${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -H 'content-type: application/json' -d '{"say":"…"}'`;
+  `curl -s -X POST "http://127.0.0.1:\${HERDWISE_PORT:-${port}}/api/voice/reply" -H "x-herdwise-pane: \${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -H 'content-type: application/json' -d '{"say":"…"}'`;
 /** The operator starts the conversation: no recap. */
 const OPENING = "dis seulement « Salut » — ce seul mot, sans prénom, sans phrase ni résumé —, puis tais-toi et écoute.";
 /** No personality yet: the call opens by offering to define one. */

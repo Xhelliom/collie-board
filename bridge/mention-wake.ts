@@ -49,7 +49,7 @@ export interface MentionDue extends MentionTold {
   from: string;
 }
 
-/** A person, for the loop guard: written from the app. A POST with no `Origin` (curl, a script, an agent that forgot `x-collie-pane`) is not. */
+/** A person, for the loop guard: written from the app. A POST with no `Origin` (curl, a script, an agent that forgot `x-herdwise-pane`) is not. */
 const byPerson = (c: Comment) => c.as === "person" && !c.scripted;
 
 /** Who wrote it, as the notice says: a person by profile name, else the orchestrator or the card's agent. */
@@ -88,7 +88,7 @@ export function mentionDelivery(where: { open: boolean; held: boolean; status?: 
 
 export function mentionNotice(cardId: string, from: string): string {
   // The header is what marks the answer `agent` — without it the loop guard would read a person.
-  return `[fil] ${from} t'a mentionné — lis le fil : GET /api/cards/${cardId}/comments · réponds-y : POST /api/cards/${cardId}/comments -H "x-collie-pane: \${HERDR_PANE_ID:-\$HC_TERMINAL_ID}" {"text":"…"}`;
+  return `[fil] ${from} t'a mentionné — lis le fil : GET /api/cards/${cardId}/comments · réponds-y : POST /api/cards/${cardId}/comments -H "x-herdwise-pane: \${HERDR_PANE_ID:-\$HC_TERMINAL_ID}" {"text":"…"}`;
 }
 
 type Db = Pick<BoardDb, "listEventsOf" | "recordEvent" | "getCard" | "identities">;
@@ -107,7 +107,7 @@ export function recordMentionTold(db: Db, cardId: string, due: MentionDue): void
 
 export function projectMentionNotice(repoPath: string, from: string): string {
   const url = `/api/project/comments?repo=${encodeURIComponent(repoPath)}`;
-  return `[fil projet] ${from} t'a mentionné — lis le fil : GET ${url} · réponds-y : POST ${url} -H "x-collie-pane: \${HERDR_PANE_ID:-\$HC_TERMINAL_ID}" {"text":"…"}`;
+  return `[fil projet] ${from} t'a mentionné — lis le fil : GET ${url} · réponds-y : POST ${url} -H "x-herdwise-pane: \${HERDR_PANE_ID:-\$HC_TERMINAL_ID}" {"text":"…"}`;
 }
 
 /** `@orchestrateur` owed in the repo's project thread, out of the journal. */

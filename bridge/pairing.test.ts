@@ -126,7 +126,7 @@ describe("POST /api/node/pair", () => {
 describe("the operator's routes", () => {
   it("are refused to an agent pane, reads included", async () => {
     const b = machine("b", new Map());
-    const pane = { "x-collie-pane": "w1:p1" };
+    const pane = { "x-herdwise-pane": "w1:p1" };
     for (const [path, method] of [["/api/peers", "GET"], ["/api/peers/invite", "POST"], ["/api/peers/invite", "DELETE"], ["/api/peers/add", "POST"], ["/api/peers/revoke", "POST"], ["/api/peers/forget", "POST"], ["/api/peers/test", "POST"], ["/api/peers/environments", "POST"]] as const) {
       expect((await call(b.d, path, method, method === "POST" ? {} : undefined, pane)).status).toBe(403);
     }

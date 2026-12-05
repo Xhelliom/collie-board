@@ -10,7 +10,7 @@ import { OrchestratorNudger } from "./orchestrator-nudge.ts";
 import { NotifyLog } from "./notify-log.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 
-const PANE = { "x-collie-pane": "o1" };
+const PANE = { "x-herdwise-pane": "o1" };
 const repo = mkdtempSync(join(tmpdir(), "collie-auto-"));
 mkdirSync(join(repo, ".git"));
 
@@ -76,7 +76,7 @@ describe("orchestrator autonomy (ADR 0030)", () => {
     expect(w.db.getRun(w.lot2.id)!.launchedAt).toBeNull();
   });
 
-  it("only the operator changes the setting: the write route refuses x-collie-pane", async () => {
+  it("only the operator changes the setting: the write route refuses x-herdwise-pane", async () => {
     const w = world();
     expect((await call(w.db, "PUT", "/api/orchestrator/autonomy", { repoPath: repo, enabled: true }, PANE)).status).toBe(403);
     expect(w.db.autonomyOf(repo).enabled).toBe(false);

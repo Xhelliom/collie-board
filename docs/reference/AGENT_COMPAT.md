@@ -3,7 +3,7 @@
 > Document en français : c'est la langue de la demande, comme [`UI_AUDIT.md`](../ui-audit/UI_AUDIT.md).
 > Le reste du dépôt reste en anglais.
 > Rédigé le 2026-08-24 sur la branche `board/audit-isofonctionnalite-cursor-codex`, contre
-> Collie Board 0.113.1 et herdr 0.8.0.
+> Herdwise 0.113.1 et herdr 0.8.0.
 >
 > **Ce document n'implémente rien et ne modifie aucun code applicatif.** C'est un constat :
 > où collie-board sait quel agent il pilote, ce que Cursor et Codex offrent en face, et ce qui
@@ -45,7 +45,7 @@ Sont donc agnostiques par construction, pour Cursor comme pour Codex, sans une l
 - le tri « NEEDS YOU » et tout le cycle idle/working/blocked/done ;
 - les notifications push et leur regroupement (`bridge/notifications.ts`) ;
 - `pane.send_keys` et le bandeau de touches spéciales (`web/src/components/nav-tray.tsx:164-180`) ;
-- l'envoi de texte libre et la touche de soumission (`COLLIE_BOARD_SUBMIT_KEYS`, défaut `Enter`,
+- l'envoi de texte libre et la touche de soumission (`HERDWISE_SUBMIT_KEYS`, défaut `Enter`,
   `bridge/config.ts:278`) ;
 - tout `bridge/git.ts` : diff, branche, worktree, merge, PR, nettoyage ;
 - le modèle de carte, les dépendances, les conteneurs, le stockage SQLite ;
@@ -118,7 +118,7 @@ annoncée.
 (`adapterFor(this.adapters, pane.agent).context`), table dans `adapters/agents.toml`.
 
 **Ce qui en dépend.** Le pourcentage sur la carte, le `$ctx` repoussé dans la sidebar herdr via
-`pane.report_metadata`, et le seuil qui *suggère* un handoff (`COLLIE_BOARD_HANDOFF_PCT`, défaut
+`pane.report_metadata`, et le seuil qui *suggère* un handoff (`HERDWISE_HANDOFF_PCT`, défaut
 70). `latestUsage` exige une ligne `type:"assistant"` portant
 `message.usage.{input_tokens, cache_creation_input_tokens, cache_read_input_tokens}`.
 
@@ -146,7 +146,7 @@ peut se tromper est pire que pas de jauge » est respectée dans les deux cas.
 ### 4. La lecture du transcript — l'historique de pane
 
 **Où.** `bridge/transcript.ts`. Racine unique `~/.claude/projects` (`bridge/config.ts:277`,
-surchargeable par `COLLIE_BOARD_TRANSCRIPT_ROOT`), mangling `cwd.replace(/[^A-Za-z0-9]/g, "-")`
+surchargeable par `HERDWISE_TRANSCRIPT_ROOT`), mangling `cwd.replace(/[^A-Za-z0-9]/g, "-")`
 (`bridge/transcript.ts:145`), fichier `<uuid>.jsonl`, et un parseur qui **exige**
 `row.type === "user" | "assistant"` (`bridge/transcript.ts:332`).
 
@@ -166,7 +166,7 @@ alterné, qui n'a **aucun** scrollback, donc le transcript disque est la seule m
 | Fin de tour | (implicite) | `{"type":"turn_ended","status":"success"}` |
 | Usage tokens | `message.usage` | absent |
 
-Concrètement : `COLLIE_BOARD_TRANSCRIPT_ROOT` ne suffit pas, parce que la **profondeur** du chemin
+Concrètement : `HERDWISE_TRANSCRIPT_ROOT` ne suffit pas, parce que la **profondeur** du chemin
 diffère (un dossier `agent-transcripts/<uuid>/` de plus) et que le mangling n'est pas le même. Et
 même avec le bon fichier, `parseTranscript` sauterait **toutes** les lignes faute de champ `type`,
 et rendrait un historique vide. L'adaptation est petite — le modèle de contenu est le même — mais
@@ -281,7 +281,7 @@ commande de reset n'a pas été confirmée.
 
 **Conséquence si on ne fait rien.** Le copilote ne se réinitialise jamais et son contexte se
 remplit. C'est borné (chaque prompt du copilote est auto-suffisant) mais pas gratuit.
-`COLLIE_BOARD_COPILOT_CLEAR` permet déjà de contourner sans toucher au code.
+`HERDWISE_COPILOT_CLEAR` permet déjà de contourner sans toucher au code.
 
 ### 10. Le catalogue de commandes slash
 
@@ -334,7 +334,7 @@ qui dépend de la qualité de la détection herdr pour ces agents, pas de collie
 ### 13. Le lancement — `agent.start --kind`
 
 **Où.** `bridge/cards.ts:665` : `const kind = card.agentKind ?? cfg.boardAgentKind;` avec
-`boardAgentKind` défaut `"claude"` (`bridge/config.ts:290`, env `COLLIE_BOARD_AGENT_KIND`).
+`boardAgentKind` défaut `"claude"` (`bridge/config.ts:290`, env `HERDWISE_AGENT_KIND`).
 
 **Cursor et Codex.** Les deux `kind` sont acceptés par herdr 0.8.0 **[vérifié]**. Iso.
 
@@ -417,7 +417,7 @@ galerie d'images (§7).
 **Cas particulier, et la meilleure nouvelle du dossier :** la jauge de contexte est **techniquement
 faisable** pour Codex là où elle est impossible pour Cursor. Les tokens sont dans le rollout
 (`token_count`, `total_token_usage`, `model_context_window` **[documenté]**), et `model_context_window`
-donnerait même la taille de fenêtre réelle plutôt que le `COLLIE_BOARD_CTX_WINDOW` codé à 200 000.
+donnerait même la taille de fenêtre réelle plutôt que le `HERDWISE_CTX_WINDOW` codé à 200 000.
 Ce qui manque, c'est un lecteur pour un format entièrement différent — et d'abord le §5, sans quoi
 on ne sait pas *quel* fichier lire.
 

@@ -171,7 +171,7 @@ export interface SessionSummary {
  * bridge (or a response from before the feature existed) simply reads as "not enforced".
  */
 export interface DeviceAuth {
-  /** Whether per-device authorisation is enforced at all (COLLIE_BOARD_DEVICE_HEADER is set). */
+  /** Whether per-device authorisation is enforced at all (HERDWISE_DEVICE_HEADER is set). */
   enforced: boolean;
   /** The opaque device identifier from the trusted header, or null if absent / feature off. */
   device: string | null;
@@ -227,7 +227,7 @@ export interface UpdateStatus {
   latestUrl: string | null;
   /** `latest` is strictly newer than `current`. */
   releaseAvailable: boolean;
-  /** The running process is behind the on-disk bridge source — needs `systemctl --user restart collie-board`. */
+  /** The running process is behind the on-disk bridge source — needs `systemctl --user restart herdwise`. */
   bridgeStale: boolean;
   /** The restart command to show: the Herdr action, or the ctl script under herdr-core (bridge/ctl-command.ts). */
   restartCommand?: string;

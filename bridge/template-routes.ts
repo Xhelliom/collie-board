@@ -146,7 +146,7 @@ export async function handleTemplateRoute(pathname: string, req: Request, ctx: B
     if (b.baseOn !== undefined && b.baseOn !== null && (typeof b.baseOn !== "string" || !db.getTemplate(b.baseOn)))
       return ctx.text("baseOn: no such template", 400);
     if (!ctx.cfg.boardCopilot)
-      return ctx.json({ ok: false, error: "the copilot is off (COLLIE_BOARD_COPILOT)", kind: "disabled" }, 409);
+      return ctx.json({ ok: false, error: "the copilot is off (HERDWISE_COPILOT)", kind: "disabled" }, 409);
     const base = typeof b.baseOn === "string" ? db.getTemplate(b.baseOn)!.brief : null;
     const raw = await ctx.copilot.ask((outPath) => draftPrompt({ description: b.description as string, baseOn: base, outPath }));
     audit("template.draft", { ok: raw !== null });

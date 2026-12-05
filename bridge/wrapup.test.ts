@@ -130,7 +130,7 @@ describe("WrapupCoordinator", () => {
     const calm = snapshot([pane("w2:p9", "idle")]);
     const expired = () => store.listEvents(card.id).some((e) => e.type === "wrapup.expired");
 
-    const pollMs = 12_000; // the idle cadence (`COLLIE_BOARD_POLL_IDLE_MS`)
+    const pollMs = 12_000; // the idle cadence (`HERDWISE_POLL_IDLE_MS`)
     for (; now - 10_000_000 <= WRAPUP_DEADLINE_MS; now += pollMs) coordinator.update(calm);
     expect(expired()).toBe(false);
 

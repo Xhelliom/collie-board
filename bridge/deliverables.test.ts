@@ -87,7 +87,7 @@ describe("servedAs", () => {
 describe("the routes", () => {
   test("publish, list, serve — with the provenance derived from the pane header", async () => {
     const card = db.createCard({ title: "c" });
-    let res = await publish(card.id, "shot.png", new Uint8Array([1, 2, 3]), { "x-collie-pane": "p1" });
+    let res = await publish(card.id, "shot.png", new Uint8Array([1, 2, 3]), { "x-herdwise-pane": "p1" });
     expect(await res.json()).toMatchObject({ ok: true, name: "shot.png", size: 3 });
     res = await publish(card.id, "shot.png", new Uint8Array([4]));
     expect((await res.json()).name).toBe("shot-2.png");
