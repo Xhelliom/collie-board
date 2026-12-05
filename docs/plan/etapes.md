@@ -74,85 +74,205 @@
 - **Reprise autonome fiable** — validated 2026-12-02, 2 steps
 - **Conversation vocale en direct (GPT Live)** — validated 2026-12-05, 17 steps
 - **Refonte des notifications** — validated 2026-12-05, 6 steps
+- **Revue avant publication** — validated 2026-12-05, 4 steps
 
-## Phase 69 — Revue avant publication
+## Phase 70 — Prêt à montrer
 
-Avant d en parler publiquement : une revue sans complaisance du code (qualité, tests, sécurité vue de l extérieur, données perso dans le dépôt, première impression), puis les corrections choisies par l opérateur.
+Ce qu un visiteur voit à la première visite : un README refait autour des fonctions phares, une CI qui prouve, le serveur testé par de vraies requêtes, une langue publique (anglais), une version par jour et un historique lisible. Lots 4 à 6 de docs/dev/revue-publication-2026-12.md + demandes de l opérateur du 05/12.
 
-### Lot — Revue · audit avant publication (launched)
+### Lot — Prêt · vitrine (launched)
 
-- **Audit avant publication : ce qui sera critiqué** — done
+- **Langue publique en anglais : ADR et guide d'usage traduit** — backlog
+  - after: Ranger la racine du dépôt, CONTRIBUTING et glossaire
 
-  But : l'opérateur veut parler publiquement de Collie Board. Avant, une revue de code sans complaisance, du point de vue d'un développeur expérimenté qui découvre le dépôt sur GitHub et cherche ce qui sera critiqué (HN, Reddit, issues).
+  Décision de l'opérateur du 05/12 (revue avant publication, constat I3) : tout ce qui est destiné au public est en anglais — README, docs/usage/, notes de version (fragments changes/), skill du board ; les docs internes (docs/dev/, docs/plan/, audits) peuvent rester en français.
+  1. Écrire l'ADR (numéro suivant dans .adr/, format .adr/README.md) qui pose cette règle, en anglais.
+  2. Traduire en anglais docs/usage/guide/ (13 fichiers, aujourd'hui en français) et tout autre fichier en français sous docs/usage/. Garder les noms de boutons tels que l'app les affiche en anglais (lire web/src/i18n/messages/ pour les libellés exacts).
+  3. Dans changes/README.md : les fragments s'écrivent désormais en anglais.
+  4. Relire skills/collie-board/SKILL.md et traduire les passages restés en français, sans changer le sens d'aucune règle.
+  Le CHANGELOG existant n'est pas touché ici (une autre carte l'archive). Pas de fragment changes/ si seul du Markdown bouge.
+
+  - [ ] ADR de langue écrit et indexé
+  - [ ] plus aucun fichier en français sous docs/usage/
+  - [ ] changes/README.md demande des fragments en anglais
+  - [ ] bun run test passe (le test du skill vérifie les routes documentées)
+- **Ranger la racine du dépôt, CONTRIBUTING et glossaire** — review
+  - after: Refaire le README autour des fonctions phares
+
+  Revue avant publication, constats I4 et Q7 (docs/dev/revue-publication-2026-12.md). À la racine ne restent que README, LICENSE, CHANGELOG, ARCHITECTURE, SECURITY, CONTRIBUTING et le fichier d'instructions des agents.
   
-  Tu es libre de t'organiser : tu peux lancer des sous-agents (Haiku pour balayer, Sonnet pour analyser) et garder pour toi la synthèse et le jugement. AUCUNE modification de code : le livrable est un document.
+  1. Déplacer NOTIFY_AUDIT.md, HERDR_API.md, HARNESS_CONTRIBUTING.md et UPSTREAM.md sous docs/ en suivant docs/conventions/DOC_CONVENTION.md (références sous docs/reference/, audits sous docs/dev/ ou docs/archive/). git mv, puis mettre à jour TOUS les liens qui pointent vers eux (grep dans tout le dépôt, code et tests compris : un test peut lire un de ces chemins).
+  2. Écrire CONTRIBUTING.md en anglais, court : lancer le projet, lancer les tests, le fragment changes/ obligatoire, quand écrire un ADR, comment le projet est développé (cartes et agents du board).
+  3. Ajouter à ARCHITECTURE.md un glossaire des mots français gardés dans le code anglais : lot (batch), recette (manual checks), fiche, phase, carte. Ne rien renommer dans le code.
+  Pas de fragment changes/ si seul du Markdown bouge.
+
+  - [ ] la racine ne contient plus que README, LICENSE, CHANGELOG, ARCHITECTURE, SECURITY, CONTRIBUTING et le fichier d instructions des agents (plus les fichiers de config)
+  - [ ] aucun lien cassé vers les fichiers déplacés (grep des anciens chemins vide)
+  - [ ] CONTRIBUTING.md en anglais
+  - [ ] glossaire dans ARCHITECTURE.md
+  - [ ] bun run test et cd web && bun run test passent
+- **Refaire le README autour des fonctions phares** — done
+
+  Le README.md actuel (320 lignes) mélange installation, histoire du fork et sécurité, et la démo n'est pas en haut ; l'opérateur le trouve « en bazar ». Le réécrire EN ANGLAIS pour un visiteur qui découvre le projet (décision du 05/12 : tout ce qui est public est en anglais).
   
-  Axes :
-  1. Qualité du code : fichiers géants (bridge/server.ts, bridge/index.ts, gros composants web), code mort, duplication, cohérence bridge/web, abstractions superflues ou manquantes, mélange anglais/français dans le code et les commentaires, commentaires trop longs ou datés.
-  2. Tests : couverture réelle des chemins risqués, tests fragiles ou qui testent l'implémentation.
-  3. Sécurité vue de l'extérieur : surface « shell à distance » (le bridge tape dans de vrais terminaux), CSP, gate d'origine, dépendances, exécution de commandes (bridge/git.ts, transcribe.ts, gate.ts).
-  4. Données personnelles et secrets dans le dépôt ET son historique git : noms de machines, adresses tailnet, chemins /home/<user>, adresses e-mail, clés. Les citer par fichier et motif, sans recopier la valeur en entier.
-  5. Première impression : README, installation, licence, ADR (.adr/), CHANGELOG, lisibilité de l'historique, docs internes en français pour un public anglophone, artefacts d'origine fork (AltanS/collie).
+  Structure, dans cet ordre :
+  1. Une phrase d'accroche, idée : « You talk to an orchestrator — even out loud, live. It splits your project into phases and batches, agents carry them out on their own, and you follow everything from your phone, across your machines, as a team. »
+  2. La démo : un repère <!-- demo --> où l'opérateur mettra une vidéo/GIF de 20-30 s ; en attendant une capture déjà présente dans le dépôt.
+  3. Les sept fonctions phares, DANS CET ORDRE, une ligne chacune (+ une capture seulement si elle existe déjà dans le dépôt) : l'orchestrateur ; le projet (roadmap, phases) ; GPT Live (conversation vocale en direct avec l'orchestrateur et les agents) ; l'autonomie ; les lots ; la collaboration (board partagé à plusieurs) ; le multi-machines. Lire le code et docs/usage/ pour décrire juste, sans promettre ce qui n'existe pas.
+  4. Ce qu'il faut (Herdr, Bun, git, Tailscale) en cinq lignes, puis l'installation rapide.
+  5. Un paragraphe franc « How this project is built » : construit par des agents pilotés par ce board, avec ADR (.adr/), tests et CI comme garde-fous.
+  6. Sécurité en trois lignes + lien vers SECURITY.md.
+  7. Tout le reste (configuration, commandes, variantes de déploiement, Windows, Web Push, dépannage, architecture, développer le plugin) en liens vers docs/usage/ : ce qui n'y est pas encore y est déplacé, rien n'est perdu.
+  8. L'histoire du fork en une ligne en bas, avec le lien vers l'ADR 0059.
   
-  Livrable : docs/dev/revue-publication-2026-12.md (PR docs), en français, court en tête : les 10 critiques qu'on lirait en premier, puis chaque constat avec fichier(s), gravité (bloquant avant publication / gênant / cosmétique), coût estimé (S/M/L) et correction proposée. Termine par une proposition de lots de correction (titres, contenu, fichiers disjoints autant que possible, ordre). Publie aussi le rapport en livrable de la carte.
+  Interdits : aucune adresse e-mail, aucun nom de machine ni nom tailnet, aucune capture prise sur le board réel (projets privés). Pas de fragment changes/ (doc seule).
 
-  - [x] docs/dev/revue-publication-2026-12.md mergé, les 10 critiques en tête
-  - [x] Chaque constat a fichiers, gravité, coût et correction proposée
-  - [x] Section données perso / secrets couvrant aussi l'historique git, sans recopier les valeurs
-  - [x] Proposition de lots de correction ordonnée
-  - [x] Aucun fichier de code modifié
+  - [x] README.md en anglais, moins de 130 lignes
+  - [x] les sept fonctions phares apparaissent dans l ordre donné, avant l installation
+  - [x] chaque section retirée a un lien vers son nouvel emplacement sous docs/usage/ — aucun contenu perdu
+  - [x] tous les liens relatifs du README pointent vers un fichier qui existe
+  - [x] aucune adresse e-mail ni nom de machine
 
-### Lot — Revue · sécurité par défaut (launched)
+### Lot — Prêt · une CI qui prouve (launched)
 
-- **Sécurité par défaut : hôte inconnu refusé, gate fermée aux agents, react-router à jour** — done
+- **Une version par jour au lieu d'une par fusion** — backlog
+  - after: Brancher ESLint avec la règle des hooks React
 
-  Source : docs/dev/revue-publication-2026-12.md (lire les sections citées en entier avant de coder).
-  Lot 1 de la revue avant publication. Sections S1, S2 (partie S seulement), S4, S6 (react-router seulement), S9.
-  1. S1 — DNS rebinding : le bridge refuse par défaut tout `Host` qui n'est ni loopback ni un hôte connu (bridge/server.ts ~l. 1468-1490, bridge/config.ts ~l. 339). À l'installation, scripts/collie-board-ctl.sh écrit le nom MagicDNS détecté dans `.env` (comme il le fait pour TRUSTED_USER) ; .env.example documente. Une variable permet de DÉSACTIVER le refus, pas de l'activer. Une install existante sans `COLLIE_BOARD_PUBLIC_HOSTS` ne doit pas se retrouver coupée du téléphone : à la mise à jour, renseigner le nom détecté, ou accepter le nom MagicDNS de la machine lu au démarrage — choisir et l'écrire dans la PR.
-  2. S2 partie S — la route qui fixe la commande de gate (bridge/board-routes.ts ~l. 644-662) refuse une requête portant x-collie-pane (403), comme les autres gestes de l'opérateur.
-  3. S4 — l'identité Tailscale : bloquer aussi l'absence d'en-tête d'identité quand TRUSTED_USER est réglé (voir la section pour le cas exact).
-  4. S9 — texte court tapé dans un terminal sans filtrage (bridge/paste.ts) : appliquer la correction de la section.
-  5. S6 — monter react-router à ≥ 7.18.2 (web/package.json + lockfile), vérifier le build.
-  Tests bridge pour 1-4 (hôte inconnu refusé, loopback accepté, hôte configuré accepté ; route gate 403 à un pane ; identité absente refusée). Fragment changes/<branche>.md, bump: minor (comportement par défaut changé, à dire dans ### Changed).
+  Décision de l'opérateur du 05/12 (revue avant publication, constat I2) : 398 versions en cinq mois se lisent comme du code généré à la chaîne. Désormais une fusion sur main ne publie plus de version : son fragment attend dans changes/. Une fois par jour la release regroupe tous les fragments en attente en UNE version.
+  1. .github/workflows/release.yml : déclenchement planifié une fois par jour (cron vers 04:00 UTC) + workflow_dispatch pour un correctif urgent, au lieu de workflow_run à chaque push. Ne publier que si la dernière CI de main est verte. Sans fragment en attente : ne rien faire (scripts/release.ts sait déjà s'arrêter).
+  2. Vérifier que scripts/release.ts regroupe bien plusieurs fragments (bump le plus fort gagne) et que l'entrée du CHANGELOG reste lisible avec beaucoup de lignes.
+  3. Archiver le CHANGELOG ancien : garder dans CHANGELOG.md les versions depuis 0.390.0, déplacer le reste dans docs/archive/CHANGELOG-before-0.390.md, avec un lien en bas. Vérifier que ce que lit l'app (notes de mise à jour, bannière) et les scripts qui lisent CHANGELOG.md fonctionnent encore.
+  4. Mettre à jour la section Versioning du fichier d'instructions des agents à la racine et écrire un ADR qui remplace en partie l'ADR 0016 (marquer 0016 « partly superseded », ne pas réécrire son texte).
+  5. La mise à jour de l'app suit main (git pull) : vérifier qu'elle n'attend pas de tag.
 
-  - [x] Un Host inconnu est refusé par défaut, loopback et nom configuré acceptés
-  - [x] Une installation existante reste joignable depuis le téléphone après mise à jour
-  - [x] La route qui fixe la gate répond 403 à un pane d'agent
-  - [x] Identité Tailscale absente refusée quand TRUSTED_USER est réglé ; S9 corrigé
-  - [x] react-router ≥ 7.18.2, build et tests verts
+  - [ ] release.yml tourne une fois par jour et à la demande, plus à chaque fusion
+  - [ ] un jour sans fragment ne crée ni commit ni tag
+  - [ ] CHANGELOG.md commence à 0.390.0, le reste est dans docs/archive/ avec un lien
+  - [ ] ADR écrit, 0016 marqué partly superseded
+  - [ ] bun run test passe
+- **Brancher ESLint avec la règle des hooks React** — review
+  - after: CI : construire l'app, mesurer la couverture, auditer les dépendances
 
-### Lot — Revue · nettoyer le dépôt (launched)
+  Revue avant publication, constat Q5. web/eslint.config.mjs se dit « ASPIRATIONAL » : ESLint n'est pas installé, et 12 directives eslint-disable dans web/src désactivent des règles qui ne tournent jamais. Décision de l'opérateur : ESLint + typescript-eslint + eslint-plugin-react-hooks.
+  1. Installer ces paquets dans web/, rendre web/eslint.config.mjs réel, ajouter un script lint dans web/package.json, et une étape lint dans .github/workflows/ci.yml.
+  2. Corriger ce que le linter trouve. ATTENTION aux dépendances des hooks : si compléter un tableau de dépendances change le comportement (boucle, re-souscription, fetch répété), ne pas le modifier — mettre une directive eslint-disable-next-line avec la raison en une ligne. Retirer les directives devenues inutiles.
+  3. Le bridge n'est pas concerné dans cette carte.
+  Fragment changes/ en bump patch.
 
-- **Nettoyer le dépôt public : fixtures, traces de machine, fichier généré, .mailmap** — done
+  - [ ] cd web && bun run lint passe sans erreur
+  - [ ] la CI lance le lint
+  - [ ] chaque eslint-disable restant a une raison en une ligne
+  - [ ] cd web && bun run test passe et aucun comportement ne change
+- **CI : construire l'app, mesurer la couverture, auditer les dépendances** — done
 
-  Source : docs/dev/revue-publication-2026-12.md (lire les sections citées en entier avant de coder).
-  Lot 2 de la revue avant publication. Sections D2, D3, D4, D6, Q8 (gpui-kit.d.ts, tsbuildinfo), I4.
-  1. D3 — remplacer les données de tiers dans les fixtures (web/src/fixtures/panes/…) par des valeurs neutres (example.com), tests inchangés dans leur intention.
-  2. D4 — traces de la machine de l'opérateur dans docs/reference/herdr-core-api/ et ailleurs (noms d'hôte, tailnet, chemins /home/<user>) : remplacer par des exemples génériques. D6 — nom complet dans les tests (bridge/board.test.ts, bridge/comments.test.ts) : prénoms fictifs.
-  3. Q8 — herdr-app-mod/gpui-kit.d.ts (fichier généré de ~22 000 lignes) et les *.tsbuildinfo : sortir du suivi git (`git rm --cached`) et .gitignore, en gardant ce qui en a besoin fonctionnel (vérifier qui l'importe, régénération documentée).
-  4. D2 — ajouter un `.mailmap` qui rattache les commits `t <t@t>` et les autres alias à l'identité de l'auteur, SANS écrire d'adresse e-mail personnelle nouvelle dans le dépôt : utiliser l'adresse noreply GitHub du compte (lire `gh api user` → `<id>+<login>@users.noreply.github.com`).
-  5. I4 — onze fichiers Markdown à la racine : proposer et faire le rangement (docs/), en mettant à jour tous les liens (grep), sauf README, LICENSE, CHANGELOG, CLAUDE.md, AGENTS.md, SECURITY.md (un autre lot le crée) et ce que des outils lisent à la racine.
-  NE PAS supprimer de branche distante, NE PAS réécrire l'historique, NE PAS toucher README.md ni CLAUDE.md (autre lot). Lister dans la PR les branches `board/*` distantes déjà fusionnées (nombre + commande qui les supprimerait) : l'orchestrateur la fera valider à l'opérateur. Fragment changes/<branche>.md si du code bouge (bump: patch).
+  Revue avant publication, constats T5, T3 et S6 (docs/dev/revue-publication-2026-12.md). Dans .github/workflows/ci.yml :
+  - construire l'app web (le build réel, pas seulement le typage) ;
+  - mesurer la couverture : bun test --coverage à la racine, vitest --coverage dans web/ (ajouter le paquet de couverture de Vitest si absent) — mesurer et afficher, pas de seuil bloquant ;
+  - bun audit --prod (ou équivalent) : échoue sur une vulnérabilité de production ;
+  - permissions: contents: read au niveau du workflow ;
+  - épingler chaque action GitHub par SHA complet avec la version en commentaire, dans ci.yml ET .github/workflows/release.yml ;
+  - @types/bun : remplacer latest par une version fixe.
+  Vérifier que la CI passe sur la PR.
 
-  - [x] Plus aucune donnée de tiers ni trace de machine dans l'arbre
-  - [x] gpui-kit.d.ts et tsbuildinfo hors de git, build et tests verts
-  - [x] .mailmap sans adresse personnelle nouvelle
-  - [x] Racine rangée, liens à jour
-  - [x] Liste des branches board/* fusionnées dans la PR, aucune supprimée
+  - [x] la CI construit web/ et échoue si le build casse
+  - [x] la couverture des deux côtés apparaît dans le journal de la CI
+  - [x] audit des dépendances de production en CI
+  - [x] toutes les actions des deux workflows sont épinglées par SHA
+  - [x] ci.yml a permissions: contents: read
+  - [x] CI verte sur la PR
 
-### Lot — Revue · dire ce qu'on protège (launched)
+### Lot — Prêt · le serveur sous test (launched)
 
-- **SECURITY.md et modèle de menace : ce que Collie protège** — done
+- **Tester les deux frontières : masquage des secrets et affichage du terminal** — done
 
-  Source : docs/dev/revue-publication-2026-12.md (lire les sections citées en entier avant de coder).
-  Lot 3 de la revue avant publication. Sections S7, S8, D5, S5 (commentaire seulement).
-  1. S7 — écrire SECURITY.md (anglais) : comment signaler une faille (GitHub Security Advisories du dépôt, pas d'adresse e-mail), versions supportées, et le modèle de menace : ce que chaque barrière vaut (loopback, une seule porte d'entrée tailscale serve, gate d'origine et d'hôte, identité Tailscale, CSP, argv sans shell) et ce qui n'est qu'une convention (x-collie-pane : un agent local peut l'omettre ; tout processus local de l'utilisateur est administrateur). Honnête, court. Lien depuis README.md (section sécurité).
-  2. S8 — la règle « seuls git.ts, transcribe.ts, gate.ts lancent des commandes » est fausse : recenser les vrais appels (grep Bun.spawn / spawn / $`), corriger la règle dans CLAUDE.md et l'ADR concerné (nouvel ADR si la règle change, ne pas réécrire un ADR accepté).
-  3. D5 — le journal du board (refs/collie-board/*) n'est pas publié mais l'est à une commande près : le dire dans SECURITY.md (ce qu'il contient, comment éviter de le pousser).
-  4. S5 — le commentaire de bridge/git.ts sur le chemin client : le rendre exact (voir la section).
-  Pas de changement de comportement. Ne toucher à aucun code du bridge hors le commentaire de git.ts : la sécurité par défaut est un autre lot. Doc seule sauf le commentaire de git.ts (alors fragment bump: patch).
+  Revue avant publication, constat T3. Deux fichiers de frontière ne sont importés par aucun test :
+  1. bridge/scrub.ts (masquage des secrets) : nouveau bridge/scrub.test.ts qui couvre chaque format masqué, un texte sans secret laissé intact, et un secret au milieu d'une longue sortie.
+  2. web/src/components/ansi-output.tsx, la frontière XSS citée dans les règles du dépôt : nouveau test Vitest + Testing Library qui prouve qu'un texte comme <img src=x onerror=alert(1)> est rendu en texte et ne crée aucun élément, que les séquences ANSI ne donnent que des couleurs et des graisses, et qu'une séquence invalide ne casse pas le rendu.
+  Ne modifier ces deux fichiers que si un test révèle un vrai défaut (le dire dans la PR, fragment bump patch).
 
-  - [x] SECURITY.md (anglais) avec signalement, modèle de menace honnête et journal du board
-  - [x] README renvoie à SECURITY.md
-  - [x] Règle des fichiers qui lancent des commandes corrigée (CLAUDE.md + ADR)
-  - [x] Aucun changement de comportement
+  - [x] bridge/scrub.test.ts couvre chaque format masqué
+  - [x] le test d ansi-output prouve qu aucune balise HTML injectée ne devient un élément
+  - [x] bun run test et cd web && bun run test passent
+- **Tester le serveur HTTP par de vraies requêtes** — done
+
+  Revue avant publication, constats T1 et T2. checkAccess est testé en fonction pure mais rien ne prouve qu'une route l'appelle ; le test de CSP dans bridge/pages.test.ts compare un texte du code source.
+  1. Nouveau fichier de test sous bridge/ qui démarre le vrai serveur (startServer de bridge/server.ts) sur le port 0, avec une base en mémoire et un faux herdr (réutiliser un faux herdr existant des tests du bridge plutôt qu'en écrire un 16e). Cas : requête loopback sans Origin acceptée ; Origin étrangère refusée en écriture ; Host inconnu refusé (403) ; en-têtes de sécurité présents sur une vraie réponse (CSP, etc.) ; upload trop gros refusé ; une requête portant x-collie-pane refusée sur la route qui fixe la gate.
+  2. Exporter la constante de CSP de bridge/server.ts et faire vérifier par bridge/pages.test.ts l'en-tête d'une vraie réponse au lieu du texte du fichier.
+  Doit tourner sous bun run test à la racine. Si une partie de startServer empêche le port 0 ou une base en mémoire, rendre ce point injectable sans changer le comportement. Fragment changes/ bump patch si du code du bridge change.
+
+  - [x] un test démarre le serveur sur le port 0 et couvre les six cas
+  - [x] bridge/pages.test.ts ne lit plus le texte de server.ts pour la CSP
+  - [x] bun run test passe à la racine et en CI
+
+### Lot — Prêt · un historique lisible (planned)
+
+- **Un historique lisible : commits réorganisés et fusion qui les garde** — backlog
+
+  Demande de l'opérateur du 05/12 : que l'historique de main se lise comme celui d'un vrai logiciel. Aujourd'hui le board fusionne en squash (AUTO_MERGE_STRATEGY dans bridge/git.ts) : une PR de lot de cinq cartes devient un seul commit et le détail est perdu.
+  1. Avant d'ouvrir la PR d'un lot de plusieurs cartes, le lead réorganise les commits de la branche : un commit par étape logique (en général un par carte), message conventionnel écrit pour un humain (titre clair + corps : le pourquoi et le quoi en quelques lignes), chaque fragment changes/ dans le commit de sa fonctionnalité. Réécriture uniquement sur la branche, avant l'ouverture de la PR, puis push --force-with-lease. Trouver où le lead reçoit ses consignes de fin de lot (bridge/run.ts et ce qu'il appelle) et l'ajouter là.
+  2. Une PR de lot à plusieurs cartes est fusionnée en rebase pour garder ces commits ; une PR d'une seule carte reste en squash, mais le message du squash est un résumé humain (titre + quelques lignes), pas la liste des commits de travail.
+  3. Si le dépôt n'autorise pas la fusion en rebase (détection déjà dans bridge/git.ts), rester en squash et le signaler au lead, sans erreur : c'est un réglage du dépôt que seul l'opérateur change.
+  4. ADR qui pose ce choix. Tests purs pour le choix du mode de fusion. Fragment changes/ bump minor.
+
+  - [ ] un lot à plusieurs cartes est fusionné en rebase avec un commit lisible par étape
+  - [ ] une carte seule est fusionnée en squash avec un message humain
+  - [ ] sans fusion rebase autorisée : squash et un message, pas d échec
+  - [ ] ADR écrit, tests du choix du mode de fusion
+  - [ ] bun run test passe
+
+### Lot — Prêt · identité et vidéo (planned)
+
+- **Identité Herdwise : logo, icônes de l app, image de partage** — backlog
+  - after: Renommer Collie Board en Herdwise, noms internes compris
+
+  Le projet devient Herdwise (renommage fait par la carte dont celle-ci dépend). Il lui faut une identité avant l annonce et avant la vidéo de démo.
+  1. Charger le skill frontend-design. Proposer une direction : un signe simple sur le thème du troupeau mené avec intelligence (chien de berger, troupeau, chemin), lisible à 16 px, qui marche en clair et en sombre.
+  2. Produire le logo en SVG propre (vectoriel, dessiné ou retracé ; le skill gpt-image peut servir à explorer des pistes, pas comme livrable final) et le mot-symbole Herdwise.
+  3. Remplacer les icônes de la PWA (manifeste, favicon, icônes maskable et Apple) et le logo affiché dans l app.
+  4. Image de partage GitHub 1280×640 (PNG) : logo + accroche du README. L opérateur la déposera dans les réglages du dépôt : le dire dans la PR.
+  5. Publier sur la carte (publish_file) les pistes explorées et le résultat retenu, en PNG.
+  Fragment changes/ bump patch.
+
+  - [ ] logo SVG et mot-symbole sous docs/media/ ou web/public/
+  - [ ] icônes PWA et favicon remplacées, lisibles à 16 px, en clair et en sombre
+  - [ ] image de partage 1280×640 publiée sur la carte
+  - [ ] cd web && bun run test et le build passent
+- **Vidéo de démo du README (motion design, 30 s)** — backlog
+  - after: Identité Herdwise : logo, icônes de l app, image de partage
+
+  Le projet s appelle désormais HERDWISE (plus Collie Board) : la vidéo, les titres et l accroche portent ce nom ; elle démarre après le renommage.
+  
+  L opérateur veut une vidéo de démo en tête du README, faite par un agent. 20 à 30 secondes, en anglais, rythmée, qui montre les sept fonctions phares DANS CET ORDRE : l orchestrateur ; le projet (roadmap, phases) ; GPT Live (conversation vocale en direct) ; l autonomie ; les lots ; la collaboration (board partagé à plusieurs) ; le multi-machines. Accroche finale : la phrase du README.
+  
+  Matière : la VRAIE interface, jamais le board réel de l opérateur (projets privés). Lancer l app web avec de fausses données — les tests de web/ ont déjà MSW et des fixtures — sur des projets inventés crédibles, et capturer écrans et séquences (Playwright ou équivalent, format téléphone et bureau). Puis monter en motion design (Remotion, ou HTML/CSS animé rendu image par image puis ffmpeg) : transitions propres, zooms sur l action, un titre court par fonction. Charger le skill frontend-design avant de choisir le style des titres.
+  
+  Son : musique courte générée avec le skill gen-sfx (ElevenLabs Music), sans voix par défaut ; une voix seulement si elle apporte vraiment (alors ElevenLabs aussi). La vidéo doit se comprendre sans le son.
+  
+  Livrables : publier sur la carte (publish_file) la vidéo MP4 (< 10 Mo) et une version GIF ou WebP animée (< 8 Mo) pour l affichage direct sur GitHub, plus les sept images fixes une par fonction. Dans la PR : les fichiers sous docs/media/, le README mis à jour (repère <!-- demo --> remplacé, captures des sept fonctions), et le code source du montage dans un dossier à part (docs/media/demo-src/, avec son propre package.json, hors du build de l app et hors des workspaces). Aucune adresse e-mail, nom de machine, nom tailnet ou vrai nom de projet de l opérateur à l image. Pas de fragment changes/ si l app ne change pas.
+
+  - [ ] MP4 de 20 à 30 s et version animée légère publiées sur la carte
+  - [ ] les sept fonctions apparaissent dans l ordre donné
+  - [ ] uniquement des données inventées, aucune donnée personnelle à l image
+  - [ ] README mis à jour avec la démo et les sept captures
+  - [ ] le source du montage est hors du build et des workspaces
+
+### Lot — Prêt · s appeler Herdwise (planned)
+
+- **Renommer Collie Board en Herdwise, noms internes compris** — backlog
+
+  Décision de l opérateur du 05/12 : le projet s appelle désormais Herdwise. « Collie » est le nom du projet d origine (AltanS/collie) et « Board » réduit l outil à un kanban. Tant que l opérateur est le seul utilisateur, on renomme tout ce qu un utilisateur voit ou tape.
+  
+  1. Nom public : README, docs/usage/, titre et manifeste de la PWA, textes de l app (web/src/i18n/messages/), notes, SECURITY, CONTRIBUTING, ARCHITECTURE, le fichier d instructions des agents. Une ligne dans le README : « formerly Collie Board, born as a fork of AltanS/collie ». La LICENSE garde les deux mentions de copyright ; seul le libellé du fork change.
+  2. Variables d environnement : COLLIE_BOARD_* devient HERDWISE_* partout (code, .env.example, docs, tests). Compatibilité : au chargement de la config, si HERDWISE_X manque et que COLLIE_BOARD_X existe, prendre l ancienne valeur et écrire une fois dans le journal qu elle est dépréciée. Test pur de cette compatibilité.
+  3. Identifiants : identifiant du plugin (herdr.collie-board → herdr.herdwise), unité systemd, dossier de config du plugin, dossier de données s il porte le nom, nom du skill (skills/collie-board → skills/herdwise, et scripts/install-skill.sh), nom du serveur MCP, en-tête x-collie-pane → x-herdwise-pane EN ACCEPTANT ENCORE l ancien (agents déjà lancés, skills installés). Les commandes documentées deviennent herdr plugin action invoke update --plugin herdr.herdwise.
+  4. Migration de l install existante, faite par la mise à jour (scripts/ctl.ts update et le script d installation) : déplacer le dossier de config et le .env du plugin vers le nouveau nom, arrêter et désactiver l ancienne unité, installer et démarrer la nouvelle, réinstaller le plugin sous le nouvel identifiant, garder la base de données et les cartes. Idempotente, et réversible : laisser un lien ou une note qui dit comment revenir. Tester la migration à blanc sur un dossier temporaire.
+  5. Ne PAS renommer : les noms de tables et de colonnes de la base, le contenu de CHANGELOG.md et de docs/plan/ (historique), les ADR existants (texte historique ; un nouvel ADR pose le renommage).
+  6. Le dépôt GitHub sera renommé par l opérateur (Xhelliom/collie-board → herdwise) : utiliser des liens qui marchent avant et après (GitHub redirige), et lister dans la PR ce que l opérateur doit faire.
+  Fragment changes/ bump major (identifiants et variables changent, avec compatibilité).
+
+  - [ ] plus aucune mention « Collie Board » visible dans l app ni dans la doc publique, hors historique et mention du fork
+  - [ ] HERDWISE_* lu partout, COLLIE_BOARD_* encore accepté avec un avertissement, test de la compatibilité
+  - [ ] l ancien en-tête x-collie-pane encore accepté
+  - [ ] la mise à jour migre une install existante sans perdre cartes ni réglages, testée à blanc
+  - [ ] bun run test, cd web && bun run test et le build passent
+  - [ ] la PR liste les gestes de l opérateur (renommer le dépôt GitHub)
