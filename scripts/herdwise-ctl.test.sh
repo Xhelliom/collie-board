@@ -506,6 +506,7 @@ export HOME="$HOME_DIR"
 export HERDR_PLUGIN_CONFIG_DIR="$old"
 export PATH="$BIN_DIR:$BASE_PATH"
 source "$CTL"
+is_managed_checkout() { return 1; } # a linked install, whatever shape CI checked this repo out in
 migrate_herdwise >/dev/null
 echo "\$CONFIG_DIR|\$PORT|\$HERDR_PLUGIN_CONFIG_DIR"
 EOF
