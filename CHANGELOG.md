@@ -9,6 +9,12 @@ inherited from upstream Collie (AltanS/collie); the fork starts at 0.18.0. The f
 [`changes/`](./changes/) — a branch never cuts an entry here ([ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md)).
 See [`CLAUDE.md`](./CLAUDE.md) → *Versioning* for the bump policy.
 
+## [0.397.0] - 2026-12-05
+
+### Added
+
+- Visionneuse d’images : zoom par image (pincer, double-tap, molette, + / − / ajuster), flèches, vignettes, glisser vers le bas pour fermer, « Ouvrir l’original » (d8ac65c)
+
 ## [0.396.7] - 2026-12-04
 
 ### Fixed
