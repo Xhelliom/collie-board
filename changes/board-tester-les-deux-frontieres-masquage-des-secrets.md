@@ -1,9 +1,9 @@
 bump: patch
 
 ### Added
-- Tests des frontières : miroir (XSS), nettoyage HTML, variantes du masquage des secrets
+- Boundary tests: mirror (XSS), HTML sanitising, secret-masking variants
 
 ### Fixed
-- Nettoyage HTML : un guillemet isolé, `<!-->`, `--!>` ou `<-x` ne laissent plus passer un script
-- Nettoyage HTML : `<img/onerror=…>` perd son gestionnaire, le texte d'un attribut n'est plus altéré
-- Nettoyage HTML : un `<embed>` ou `<frame>` n'efface plus le reste de la page
+- HTML sanitising: a stray quote, `<!-->`, `--!>` or `<-x` no longer lets a script through
+- HTML sanitising: `<img/onerror=…>` loses its handler, attribute text is no longer altered
+- HTML sanitising: an `<embed>` or `<frame>` no longer erases the rest of the page

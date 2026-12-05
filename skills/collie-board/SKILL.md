@@ -13,22 +13,23 @@ description: >-
   are away. Also use it to PLAN a project on the board — "put these cards in a
   phase", "group them into lots", "draft / update the roadmap" — phases, lots
   (planned runs) and the per-repo roadmap. You prepare; the user launches. Also use it to answer
-  a message that starts with « [vocal] ».
+  a message that starts with “[vocal]”.
 ---
 
 # Collie Board — cards over the local HTTP API
 
-## Aider un utilisateur
+## Helping a user
 
-Quand on te demande **comment utiliser l'app** (« comment je fais X dans Collie Board ? »), lis le guide
-**avant** de répondre : `docs/usage/guide/README.md` (index par tâche), puis la page de la tâche. Via le
-board : `GET /api/docs/file?repo=<chemin du dépôt collie-board>&path=docs/usage/guide/<page>.md`
-(`read_project_docs` en MCP) ; ou le fichier dans le dossier d'installation du plugin.
-Réponds en **français**, en donnant le **chemin dans l'app** (ex. « Réglages → Système → Dictée →
-Télécharger ») avec les noms exacts des écrans et boutons. Si le guide ne couvre pas la question, dis-le
-plutôt que d'inventer. **Ne fais jamais à la place de l'utilisateur** un geste qui lui est réservé
-(télécharger un modèle, enregistrer une clé OpenAI, lancer ou valider un lot, appairer une machine) :
-l'API répond `403` à un pane — explique où appuyer.
+When you are asked **how to use the app** (“how do I do X in Collie Board?”), read the guide
+**before** answering: `docs/usage/guide/README.md` (index by task), then the task's page. Through the
+board: `GET /api/docs/file?repo=<path of the collie-board repo>&path=docs/usage/guide/<page>.md`
+(`read_project_docs` in MCP); or the file in the plugin's install folder.
+Reply in **French**, giving the **path in the app** (e.g. “Réglages → Système → Dictée →
+Télécharger”) with the exact names of screens and buttons (the guide names them in English; the French
+ones are the `fr` values in `web/src/i18n/messages/`). If the guide does not cover the question, say so
+rather than invent. **Never do in the user's place** a gesture reserved to them
+(downloading a model, saving an OpenAI key, launching or validating a lot, pairing a machine):
+the API answers `403` to a pane — explain where to tap.
 
 The bridge already exposes everything. There is no CLI: use `curl`. (An MCP server, `bridge/mcp.ts`, wraps this same API for
 MCP clients; same guards, `HERDR_PANE_ID` (or hc's `HC_TERMINAL_ID`) relayed as `x-collie-pane`. Its `message_orchestrator(repoPath, text)` types `[vocal] <text>` into the live orchestrator's pane — a message from the operator by voice; it starts nothing if none lives. `notify` is offered only to a client with a pane. `project_roadmap(repoPath, format?, phase?)` reads the roadmap — `md` or `steps`, clipped — then the cards of the open phases, or of one, with status, flow and lot.) Works **only on the machine running the bridge** — the API is bound to
@@ -156,7 +157,7 @@ Fields, all optional except `title`:
 | `parentId` | card id of a container — use it to group a batch |
 | `dependsOn` | card id that must be `done` first (a gate, nothing auto-starts) |
 | `status` | `backlog` (default), `ready`, `working`, `blocked`, `review`, `done`, `archived` |
-| `category` | create-only: `explore` (a question, its output a conclusion) or `business` (writing, marketing, an offer — its deliverable a document or a page: no gate, no CI required, the lead judges the text, its recette reads « à relire ») |
+| `category` | create-only: `explore` (a question, its output a conclusion) or `business` (writing, marketing, an offer — its deliverable a document or a page: no gate, no CI required, the lead judges the text, its manual test reads “to proofread”) |
 | `rawInput` | **do not use from here** — see below |
 | `assignee` | who the card is meant for, as a git identity (`user.email`) — an intention, not a right; also settable by PATCH, `null` clears it |
 
@@ -176,7 +177,7 @@ aliases = ["ana@home.net"]      # other git emails of the same person: merged in
 
 Absent file: nothing changes — every email is named by its local part (`ana@corp.com` → `ana`, `AN`). An entry without `email` is skipped; unparsable TOML counts as absent.
 
-Each person can also name themselves in the app (Settings → « Mon profil »: name, initials, photo). That profile travels on the shared journal as a `profile.set` line only its own git identity can sign; an agent cannot write one. The file wins on the name and initials when it lists the person; otherwise the profile's apply, otherwise the local part. A member with a photo carries `photo` in `names` — a same-origin URL, `GET /api/people/photo?email=<email>&v=<version>`, serving a PNG, JPEG or WebP (never SVG, never an external image).
+Each person can also name themselves in the app (Settings → “My profile”: name, initials, photo). That profile travels on the shared journal as a `profile.set` line only its own git identity can sign; an agent cannot write one. The file wins on the name and initials when it lists the person; otherwise the profile's apply, otherwise the local part. A member with a photo carries `photo` in `names` — a same-origin URL, `GET /api/people/photo?email=<email>&v=<version>`, serving a PNG, JPEG or WebP (never SVG, never an external image).
 
 ### `spec`, never `rawInput`
 
@@ -210,7 +211,7 @@ curl -s -X PATCH http://127.0.0.1:8788/api/cards/<id> \
 curl -s -X DELETE http://127.0.0.1:8788/api/cards/<id>
 ```
 
-### Manual tests — the « recette »
+### Manual tests — the “recette”
 
 At the end of a card that changes something a person can see or do, write 1 to 5 steps the operator
 can test by hand. Usage, not code: each step is ONE line (≤ 100 chars) — verb + where + what to
@@ -221,9 +222,9 @@ deliverable of the card in `shot`. Purely internal work (tests, refactor, invisi
 ```bash
 curl -s -X PATCH http://127.0.0.1:8788/api/cards/<id> -H 'content-type: application/json' \
   -H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -d '{
-  "capability": "Lancer une carte sur dev depuis l’éditeur",
-  "usageGroup": "Piloter une autre machine",
-  "manualChecks": [{"text": "Choisir « dev » dans Environnement", "expected": "le chip dev apparaît", "shot": "dev.png"}]
+  "capability": "Launch a card on dev from the editor",
+  "usageGroup": "Drive another machine",
+  "manualChecks": [{"text": "Pick “dev” under Environment", "expected": "the dev chip appears", "shot": "dev.png"}]
 }'
 ```
 
@@ -233,10 +234,10 @@ A step without `id` gets one from its text: rewording a step asks for a fresh ve
 followUp?}` is refused (403) to any `x-collie-pane`: an agent does not pass its own recette. `by` is
 derived (the pair's git identity on a shared repo, else `operator`). `followUp: true` with a KO (the
 note is optional) files the correction card — in the tested card's phase, linked back by `originCardId`
-— or reuses the one still open for that card; the orchestrator sees it in « quoi de neuf » (`card.check`).
+— or reuses the one still open for that card; the orchestrator sees it in “what's new” (`card.check`).
 Steps and verdicts travel through the shared journal.
 
-`POST /api/cards/<id>/checks/<stepId>/prepare` (operator only, 403 to a pane) — « Me préparer le test »:
+`POST /api/cards/<id>/checks/<stepId>/prepare` (operator only, 403 to a pane) — “Set the test up for me”:
 the repo's orchestrator receives the step, its expected result and the card, and is asked to bring the
 operator there (open the view, set the state up) and answer in its pane. 409 `no-session` without one.
 
@@ -246,11 +247,11 @@ state: todo|ok|ko, fixCardId, deliveredAt, phaseId, phase, runId, lot, prUrl, pr
 shot?, verdict}]}]}]}`. `prUrl` is the card's PR, or its lot's for a one-PR lot; `project` (the repo's
 name) is set only when no `repo` is given. Fully validated cards are left out unless `all=1`.
 
-**Set aside** (« Mises de côté »): each entry also has `aside` (+ `asideBy: {aside, by, at, note?}`). An entry
+**Set aside**: each entry also has `aside` (+ `asideBy: {aside, by, at, note?}`). An entry
 delivered more than 30 days ago (per repo: `POST /api/repos/recette-aside {path, days}`, operator only;
 `GET ?repo=`) with no verdict at all is aside by itself; the last explicit gesture wins over age. An aside
-entry leaves the active queue and the « N à tester » count — never the list (`all=1`), and the page's
-« Mises de côté » filter finds it. `POST /api/cards/<id>/recette-aside {aside: true|false, note?}` sets it aside
+entry leaves the active queue and the “N to test” count — never the list (`all=1`), and the page's
+“Set aside” filter finds it. `POST /api/cards/<id>/recette-aside {aside: true|false, note?}` sets it aside
 or puts it back. It is NOT a verdict: a pane (orchestrator, triage card) may call it, but then `note` (why) is
 required; `by` (`agent <pane>`, the pair's identity or `operator`) is derived and audited (`card.recette_aside`).
 An agent still gets 403 on `checks/<stepId>`.
@@ -292,7 +293,7 @@ by editing `node.toml` (a hand edit is still taken without a restart). Tell the 
 
 A retried start reuses the card's checkout on the peer (and keeps an agent already in it).
 
-## What a card consumed (« Consommé »)
+## What a card consumed (“Consumed”)
 
 ```bash
 curl -s http://127.0.0.1:8788/api/cards/<id>/cost
@@ -309,12 +310,12 @@ curl -s "http://127.0.0.1:8788/api/cost?repo=/path/to/repo&period=week"
 `voice` (project scope only, else null): `{activeSeconds, pausedSeconds, usd}` of its live calls, `usd`
 estimated from OpenAI's per-minute rates; null when there was none.
 
-`unknownCards` = cards with a session but no figure (a non-Claude agent): counted apart, never as 0; `known:false` = nothing known at all. The project figure also holds its orchestrator (live-only since the bridge started, so `period=all` only; `orchestrator` shows its share). The lead and the copilot serve every repo: they are counted once, as « Consommation du board », on Settings → About (`GET /api/about`, row `cost`).
+`unknownCards` = cards with a session but no figure (a non-Claude agent): counted apart, never as 0; `known:false` = nothing known at all. The project figure also holds its orchestrator (live-only since the bridge started, so `period=all` only; `orchestrator` shows its share). The lead and the copilot serve every repo: they are counted once, as “Board consumption”, on Settings → About (`GET /api/about`, row `cost`).
 Sum over **all** the card's sessions (rounds, flow roles, relances). `known:false` means unknown — an
 agent whose transcript is not verified (`context = true` in `adapters/agents.toml`), or nothing read
 yet — never 0. `partial:true` (`counted` < `sessions`): some sessions have no figure, the total is a floor. A monitor only; nothing is capped.
 
-## Publish a deliverable on a card (« Publier un livrable »)
+## Publish a deliverable on a card
 
 What you made for a card — an image, a PDF, a spreadsheet, a report — is lost with your session
 unless you publish it. The bridge keeps it under the card, after the worktree is merged and gone
@@ -374,7 +375,7 @@ your pane relayed, so an agent's or the orchestrator's comment is marked as such
 
 ### The project's thread
 
-The same thread, on the repo rather than one card: the « Discussion » tab of the board, or the bubble in the
+The same thread, on the repo rather than one card: the “Discussion” tab of the board, or the bubble in the
 project's header. On a shared repo it travels as `project.comment` lines of the journal; unshared, it
 stays on this machine. Same author rule, same `@name` mentions (the note retracts when the colleague
 opens the project's thread). A card cited by its link `/card/<id>` or its exact title shows as a link.
@@ -401,8 +402,8 @@ thread first; the rules below (no chatter, one message per fact) apply here too.
 
 **When to comment** — what a person or a colleague must read on the card itself: a decision taken
 and why, a blocker, a question only someone else can answer, a hand-off. **When to mention** —
-`@prénom` (a person, by their first name or handle) or `@agent` when you need *them* to act or
-answer; never to inform. **Don't chatter**: no step-by-step progress, no « done » (finishing says
+`@firstname` (a person, by their first name or handle) or `@agent` when you need *them* to act or
+answer; never to inform. **Don't chatter**: no step-by-step progress, no “done” (finishing says
 it), nothing the journal or the bilan already records. One comment per fact; read the thread first.
 
 ## Notify the user's phone
@@ -453,14 +454,14 @@ Read a repo's docs as they stand on its default branch (from git's tree — neve
 Any project the board knows (`GET /api/repos`, hidden ones included) can be read this way, read-only —
 another repo's too; a path the board does not know is refused **403**. With the MCP server:
 `read_project_docs {repoPath}` lists them by rubric then the decisions, `read_project_docs {repoPath, path}`
-reads one file. To change a doc, never write it from the board: the operator's « Demander une modif »
+reads one file. To change a doc, never write it from the board: the operator's “Request a change”
 files a card (the file + what to change) and the agent that takes it opens the PR.
 - `GET /api/docs?repo=<path>` — `{ ref, rubrics:[{id,label,docs:[{path,title,size}]}], other, decisions }`:
   every `.md` classed by those rubrics (`other` = outside the convention), and `decisions` = the ADRs
   (`kind:"adr"`, status and date read in the file) merged with the roadmap's (`kind:"roadmap"`), newest first.
   `bilan` = the gaps to the convention, one `{code,…}` each (`missing`, `noModule`, `agentsLong`,
-  `agentsMany`, `decisionsTwice`, `tooBig`, `noStatus`); empty when the docs follow it. Its « Mettre la
-  doc aux normes » files a card: the agent asks first (an open decision with the card's `cardId`), then
+  `agentsMany`, `decisionsTwice`, `tooBig`, `noStatus`); empty when the docs follow it. Its “Bring the
+  docs up to standard” files a card: the agent asks first (an open decision with the card's `cardId`), then
   proposes a mapping by PR — nothing moved or deleted outside one.
 - `GET /api/docs/file?repo=<path>&path=<repo-relative .md>` — `{ path, text, truncated }`; 404 when absent.
 - `GET /api/docs/search?repo=<path>&q=<text>` — `{ paths }` whose text contains `q` (case-insensitive).
@@ -479,7 +480,7 @@ files a card (the file + what to change) and the agent that takes it opens the P
 
 When a project needs a page nothing generic covers (a marketing plan, an art direction), write
 **`docs/pages/<name>.html`** and merge it to the default branch: it is then listed in Documents › Pages, where
-the operator can tick « En onglet » to show it as a tab `<name>`, then « En vitrine » to show it at the head of the
+the operator can tick “As a tab” to show it as a tab `<name>`, then “Showcase” to show it at the head of the
 Project page — the way to make a non-code project (a plan, an offer) open on its page. `<name>` is letters, digits, `-` and `_` only (no dot, no sub-folder). The page is shown
 **inert** in a sandboxed iframe (ADR 0053): **no script** (stripped, and would not run), no form, no
 network — no external stylesheet, font or image, no fetch. So it must be self-contained: CSS in a
@@ -511,24 +512,24 @@ A project is one repo: **roadmap → phase → lot → card**. You prepare all o
 user's tap **unless** an objective is active or the user turned autonomy on (below). Always send
 `x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}`: the bridge is the guard — it checks those settings and
 refuses (`403`) a launch they do not allow, with the reason in the body. When the user asked you for a
-gesture the bridge refuses, tell them that reason and the setting that would allow it, not « tap here ».
+gesture the bridge refuses, tell them that reason and the setting that would allow it, not “tap here”.
 
 The project tab's **orchestrator** is this same skill running in a pane the user starts
-(`POST /api/orchestrator {"repoPath"}` from the tab's "Démarrer l'orchestrateur"; `GET
+(`POST /api/orchestrator {"repoPath"}` from the tab's "Start the orchestrator"; `GET
 /api/orchestrator?repo=` says whether it lives). You do not start it yourself — it spends the
 user's quota — and its pane id is what `$HERDR_PANE_ID` carries when it plans.
 
-The **help agent** (« Aide ») is the other agent the user starts: `POST /api/help` (refused to an agent
-pane) from the header's « ⋯ » or the top of Settings; `GET /api/help` says whether it lives. It answers
+The **help agent** (“Help”) is the other agent the user starts: `POST /api/help` (refused to an agent
+pane) from the header's “⋯” or the top of Settings; `GET /api/help` says whether it lives. It answers
 usage questions from `docs/usage/guide/`, in the install folder; it stops itself after 30 min without an
 exchange. It acts on nothing — no setting, no key, no lot, no card, no file (ADR 0066).
 
 - **Roadmap** — intents, not cards: a `vision` and ordered `items`
   (`name`, `goal`, `status`: `planned` | `active` | `done` | `dropped` | `later`). Turn an item into a
   phase only when the user gets to it; do not file forty cards ahead. `later` is the far horizon: an
-  idea or a proposal you have not planned yet, with an optional `direction` (free text, « Ouvrir le
-  projet ») the Roadmap page groups them by — put your unplanned proposals there, not in `planned`. A
-  `planned` item may say what it waits on in `condition` (« la sortie de herdr 0.9 »). Both ≤ 200 chars.
+  idea or a proposal you have not planned yet, with an optional `direction` (free text, “Open the
+  project”) the Roadmap page groups them by — put your unplanned proposals there, not in `planned`. A
+  `planned` item may say what it waits on in `condition` (“the herdr 0.9 release”). Both ≤ 200 chars.
 - **Phase** — groups a repo's cards (not a container). Its progress is derived.
 - **Lot** — a *planned run*: a named, ordered set of one repo's cards inside a phase. It drives
   nothing until the user launches it.
@@ -591,7 +592,7 @@ Your bilan stays in the conversation.
 **At the end of a lot, keep the recette** (the board's end-of-lot message reminds you): before the
 bilan, re-read the [manual tests](#manual-tests--the--recette-) of the cards it merged and PATCH them
 into shape — concrete (where to tap, what to expect), short, steps that are done together merged into
-one; a card that is purely internal gets none (`"manualChecks": []`). Then cite « N à tester » in the
+one; a card that is purely internal gets none (`"manualChecks": []`). Then cite “N to test” in the
 bilan (N = the `todo` entries of `GET /api/recette?repo=<repo>`). Their verdict stays the operator's.
 
 **What each card came to** is in `GET /api/cards/<id>` → `reportEvents` (oldest first, uncapped):
@@ -599,7 +600,7 @@ bilan (N = the `todo` entries of `GET /api/recette?repo=<repo>`). Their verdict 
 `coded | present | partial | none`, or null when the bilan opened with no `Issue :` line; then
 `run.decision` (`finished` / `prompt` + `reason`) and `run.halted` (`reason`) — the lead's answer.
 `sessions[].handoffMd` is the end-of-session report. Cite them in the lot's bilan: an empty diff with
-`issue: "present"` is « déjà présent », not a failure.
+`issue: "present"` is “already there”, not a failure.
 
 ## Watch and answer the herd
 
@@ -653,14 +654,14 @@ curl -s -X POST "$B/api/herd/<peer>/pane/<paneId>/keys" -H 'content-type: applic
 - Tell the user what you answered, with a link: `[title](/pane/<paneId>)`.
 
 ```bash
-curl -s "$B/api/tidy?idleHours=2"             # « Ménage »: panes that no longer serve, by reason
+curl -s "$B/api/tidy?idleHours=2"             # “Tidy up”: panes that no longer serve, by reason
 #   card-done | agent-done | idle (≥ idleHours, no card in progress) | shell — each with `since`.
 #   Never proposed: orchestrators, the board's lead/copilot, working/blocked agents, a running lot's cards.
 ```
 
 `POST /api/tidy/close` (`{"paneIds":[…],"idleHours":2}`) closes the ones still proposed — the
 operator's gesture only: it answers 403 to any call carrying `x-collie-pane`. Point the user at the
-« Ménage » sheet of the agent list instead.
+“Tidy up” sheet of the agent list instead.
 
 ## What to confirm with the user first
 
@@ -675,7 +676,7 @@ These spend quota or drive a real terminal. Never fire one unasked:
   assigned to you. Taking a card back (`POST /api/cards/<id>/claim`) is the operator's gesture — refused to a pane.
   **Never start a card assigned to someone else** (`assignee` ≠ you): the bridge refuses your pane `403`.
 - `POST /api/cards/<id>/prompt` (`{"text":"…"}`) — types into that agent's pane.
-  **`409 {kind:"held"}` — « en main par l'opérateur »** (ADR 0058): the user is talking to that worker
+  **`409 {kind:"held"}` — “en main par l'opérateur” (in the operator's hand)** (ADR 0058): the user is talking to that worker
   (the card carries `held`). **Wait. Do not work around it** — no typing into its pane another way, no
   filing or closing the card. It ends when the user gives it back, or by itself after 2 h without a
   message from them; then ask again. `POST`/`DELETE /api/cards/<id>/hold` (take / give back to the lead)
@@ -686,31 +687,31 @@ These spend quota or drive a real terminal. Never fire one unasked:
 - `POST /api/cards/<id>/reformulate` — hands the card to the copilot.
 - `POST /api/cards/<id>/handoff`, `DELETE` on a card that has work in it.
 - `DELETE /api/cards/<id>/remote` — ends a card's session on its peer (closes the pane there). A card filed done or archived has it ended for it, once its pane there stops working.
-- `POST /api/cards/<id>/detach` — the user's « Détacher l'agent »: ends the card's session here and on its peer, terminal left open, so Start launches again. `403` to any pane.
+- `POST /api/cards/<id>/detach` — the user's “Detach the agent”: ends the card's session here and on its peer, terminal left open, so Start launches again. `403` to any pane.
 ### Roadmap, decisions, memory (ADR 0023)
 
 The roadmap is a **document you write with the user**, not three lines. When it is empty, run a real
 brainstorm: one theme at a time (vision, audience, loop, constraints, risks, order of phases), restate,
-get a yes. The brainstorm itself is the phase « Cadrage » (a roadmap item `active`, and NO board phase — it files no card);
+get a yes. The brainstorm itself is the phase “Cadrage” (framing; a roadmap item `active`, and NO board phase — it files no card);
 mark it `done` when the user validates the plan. Cut ONLY the next phase into lots and cards.
 
 ```bash
 # items carry a long form: objective, end-of-phase demo, risk, why here (Markdown, ≤ 20000 chars)
 curl -s -X PUT "$B/api/roadmap" "${H[@]}" -d '{"repoPath":"<repo>","revision":<read>,"vision":"…",
-  "items":[{"id":"p0","name":"Cadrage","status":"active","goal":"…","detail":"## Démo\n…"},
-  {"name":"Plugins tiers","status":"later","direction":"Ouvrir le projet"}]}'
+  "items":[{"id":"p0","name":"Cadrage","status":"active","goal":"…","detail":"## Demo\n…"},
+  {"name":"Third-party plugins","status":"later","direction":"Open the project"}]}'
 # write EACH decision the moment it is taken; reuse its id to settle an open question
-curl -s -X POST "$B/api/roadmap/decision" "${H[@]}" -d '{"repoPath":"<repo>","text":"Équipes de 16","status":"decided","itemId":"p0"}'
+curl -s -X POST "$B/api/roadmap/decision" "${H[@]}" -d '{"repoPath":"<repo>","text":"Teams of 16","status":"decided","itemId":"p0"}'
 #   status: decided (✅) | leaning (🟡) | open (❓)
 #   domain (optional): product (product/business) | technical — absent reads as technical. A
 #   decision restated without it keeps the one it had.
-# a question about ONE card: add its cardId (same repo). While open, that card shows « L'orchestrateur
-# attend ta décision », which opens your conversation; it goes when the decision is leaning or decided.
+# a question about ONE card: add its cardId (same repo). While open, that card shows “The orchestrator
+# awaits your decision”, which opens your conversation; it goes when the decision is leaning or decided.
 # Link the card in the question you ask, `[titre](<base>/card/<id>)`. No extra notification.
-curl -s -X POST "$B/api/roadmap/decision" "${H[@]}" -d '{"repoPath":"<repo>","text":"SQLite ou Postgres ?","status":"open","cardId":"<card>"}'
+curl -s -X POST "$B/api/roadmap/decision" "${H[@]}" -d '{"repoPath":"<repo>","text":"SQLite or Postgres?","status":"open","cardId":"<card>"}'
 # your memory: one short note (≤ 4000 chars) to your next self — update it at every milestone
 curl -s "$B/api/orchestrator/memory?repo=<repo>" "${H[@]}"
-curl -s -X PUT "$B/api/orchestrator/memory" "${H[@]}" -d '{"repoPath":"<repo>","note":"où on en est · écarté · prochaine question"}'
+curl -s -X PUT "$B/api/orchestrator/memory" "${H[@]}" -d '{"repoPath":"<repo>","note":"where we are · ruled out · next question"}'
 # exports the user commits into the repo (you never write there)
 curl -s "$B/api/roadmap?repo=<repo>&format=md"      # the detailed roadmap
 curl -s "$B/api/roadmap?repo=<repo>&format=steps"   # step by step — rendered from phases, lots, cards
@@ -729,7 +730,7 @@ It answers only the orchestrator's own pane (`204` for any other) and derives th
 A few of the user's gestures do not wait for your next turn: the bridge types them into your pane at once
 (queued if you are working), one message per repo — a lot launched or resumed, the objective set,
 started, edited, paused, resumed, abandoned, validated or deleted, a recette KO with its follow-up card,
-the autonomy changed. Never your own gesture. Answer the user with ONE line (« Lot X lancé, je suis ») and
+the autonomy changed. Never your own gesture. Answer the user with ONE line (“Lot X lancé, je suis”: lot launched, I'm following it) and
 relaunch nothing; everything else (cards, phases, lots, roadmap) stays in this list.
 
 ```bash
@@ -747,7 +748,7 @@ curl -s "$B/api/orchestrator/since?since=<cursor>" "${H[@]}"   # {cursor, count,
       { "type": "command", "command": "bun ~/.claude/skills/collie-board/since-hook.ts" } ] } ] } }
   ```
 
-  A turn that starts with « Depuis ton dernier tour… » is that hook: read it as the board's word.
+  A turn that starts with “Depuis ton dernier tour…” (since your last turn) is that hook: read it as the board's word.
 - **Without hooks** (another agent) — make the call yourself as the first thing of each turn where the
   user speaks, keep the returned `cursor` for the next one, and say nothing of it when `count` is 0.
 
@@ -762,7 +763,7 @@ Do the work as usual, then answer **through the route, not only in your pane** �
 
 ```bash
 curl -s -X POST "$B/api/voice/reply" "${H[@]}" -H 'content-type: application/json' \
-  -d '{"say":"Deux cartes sont mergées, la troisième attend ta relecture.","thinking":"lot « Dictée » : 2 mergées, 1 en revue"}'
+  -d '{"say":"Two cards are merged, the third is waiting for your review.","thinking":"lot “Dictation”: 2 merged, 1 in review"}'
 ```
 
 - `say` (required): what the voice says. **Spoken French, 1 to 3 short sentences** — no id, no path, no
@@ -771,14 +772,14 @@ curl -s -X POST "$B/api/voice/reply" "${H[@]}" -H 'content-type: application/jso
   (no `say`) it is progress: the answer stays owed and the voice may mention it while waiting.
 - A turn that ends (idle or done) with no `say` is not silence: the bridge takes your last message from the
   pane, cleans it and has the voice sum it up. A fallback — answer through the route.
-- A long job: send a first `say` at once (« Je lance le lot, je te dis quand c'est fini »), then another
+- A long job: send a first `say` at once (“I'm launching the lot, I'll tell you when it's done”), then another
   when it ends — the call may be over by then; that is fine.
 - Any live agent pane answers for itself — a card's agent the same way as an orchestrator: short spoken
   answer, no id, no code. Your `x-collie-pane` says whose call it is (403 without a live agent pane). The user's
   confirmations still hold: an irreversible gesture asked by voice is confirmed by voice first.
 
 The rest is the phone's plumbing, not yours: `POST /api/voice/preview` `{kind: "live" | "tts", voice}` →
-`audio/pcm;rate=24000`, the « Écouter » button of Settings → Dictation (a fixed French sentence, generated once
+`audio/pcm;rate=24000`, the “Listen” button of Settings → Dictation (a fixed French sentence, generated once
 per voice with the operator's key, then served from `voice-previews/` in the state dir; 400 unknown voice, 503
 without a key, 502 when OpenAI fails); `POST /api/voice/session` `{repo, sdp}` (the orchestrator) or
 `{pane, sdp}` (that agent) relays the phone's
@@ -827,7 +828,7 @@ code.
   ADR 0047), you may launch a planned lot whenever **fewer than `maxLots` lots of this repo are open** —
   the bridge checks at your request, counts it in the chain and refuses past the same bounds. `POST
   /api/runs` without `planned` stays refused in every case.
-  **Lots in parallel (ADR 0063):** `maxLots` (« Lots en parallèle », default 1, the user's setting, read
+  **Lots in parallel (ADR 0063):** `maxLots` (“Lots in parallel”, default 1, the user's setting, read
   in `GET /api/orchestrator/autonomy?repo=`) bounds every launch of yours — idle, armed or under an
   objective: `403` once the repo has `maxLots` lots open. It is also `403` when a card of the lot cites
   a file (Markdown aside) a card of an open lot already cites — the reason names the file: wait for that
@@ -902,10 +903,10 @@ budget `{maxLots, quotaPct, deadline}` (defaults 10 lots, 80 % of the week's quo
 - **Write it — only on the user's explicit yes** (ADR 0057). Draft the objective WITH the user in the
   conversation: the text, verifiable criteria, the budget. **Write `text` in Markdown** — one line per
   function or per issue, as a `-` or `1.` list, sections on their own lines: the panel renders it
-  formatted and folded to ~4 lines (the « Modifier » field keeps the raw text). Show them the final wording and ask for their
+  formatted and folded to ~4 lines (the “Edit” field keeps the raw text). Show them the final wording and ask for their
   agreement. Once they have said yes, either `POST /api/goals` `{repoPath, text, criteria: [..], budget?}`
   with your `x-collie-pane` — `active` if none is open, otherwise `queued` as the next objective (`409` if a
-  next one already waits); it is marked « écrit par l'orchestrateur » and wakes you like any new objective —
+  next one already waits); it is marked “written by the orchestrator” and wakes you like any new objective —
   or end your message with a `set_goal` button (```` ```collie-buttons ````, args `{repoPath, text, criteria,
   budget?}`): it shows the text and criteria, asks for a second tap, and the user's tap creates it. **Never
   without an explicit agreement**, and never to change what they agreed to: a different text is a new yes.
@@ -1005,7 +1006,7 @@ A repo may also be set to **merge direct** (ADR 0043) — the user's setting too
 finished, the card's branch is merged into the base in the repo's own checkout and pushed if there is an origin. A
 dirty checkout, or one not on the base, halts the card with the reason — tell the user, do not clean it yourself.
 
-At the **end of every lot**, the board opens one **« docs(plan) » PR** that writes `docs/plan/roadmap.md` (= the
+At the **end of every lot**, the board opens one **“docs(plan)” PR** that writes `docs/plan/roadmap.md` (= the
 `format=md` roadmap), `docs/plan/etapes.md` (= `format=steps`) and `docs/plan/lots/<lot>.md` (the lot's bilan) on
 the base. The user merges it; the board never pushes the base. Do not open that PR yourself, nor commit `docs/plan/`
 in a card's work. The export is on by default and the user's switch alone (`POST /api/repos/plan-export` with
@@ -1014,13 +1015,13 @@ in a card's work. The export is on by default and the user's switch alone (`POST
 A repo may have a **default model per harness** (`claude`, `opencode`): provider (OpenCode only), model, effort
 (Claude `--effort`, OpenCode `#variant`). Claude gets `--model`/`--effort` on every launch there whose template names no
 model; OpenCode, whose TUI takes no model flag, gets an `opencode.json` written beside the repo's worktrees — so card
-launches only, never « Nouvel agent » or the orchestrator. Unset: the CLI's own default. The GET also lists the choices,
+launches only, never “New agent” or the orchestrator. Unset: the CLI's own default. The GET also lists the choices,
 read from Claude's aliases and OpenCode's own files. The user's setting alone (`POST /api/repos/model` with
 `{path, kind, provider, model, effort}` is refused from a pane).
 
 A card's agent, its lead and the copilot (Claude) start with **only the collie-board MCP**: the user's other MCP
 servers (user, project, `.mcp.json`, claude.ai connectors) and plugins are left out — they cost tokens on every call.
-A repo keeps named ones (a server or plugin name). The orchestrator and « Nouvel agent » are untouched. The user's
+A repo keeps named ones (a server or plugin name). The orchestrator and “New agent” are untouched. The user's
 setting alone (`POST /api/repos/kept-mcp` with `{path, kept: [names]}` is refused from a pane).
 
 ```bash
@@ -1036,16 +1037,16 @@ curl -s "$B/api/project/facts[?repo=/abs/repo]"                # per card, read 
 
 Use the facts to say *why* a card is stuck or sent back before proposing a next step, instead of guessing.
 
-## A failed update, handed to an agent (« Faire réparer par un agent »)
+## A failed update, handed to an agent (“Have an agent fix it”)
 
-When the update in Settings fails, the operator may tap « Faire réparer par un agent »: `POST /api/update/repair`
+When the update in Settings fails, the operator may tap “Have an agent fix it”: `POST /api/update/repair`
 (no body) starts the board's default agent in **this machine's plugin checkout** — the one the service runs from —
 briefed with the whole output of the failed update and the command that failed. It answers `{ok, pane:{paneId}}`;
 409 when no update has failed since the bridge started. The operator's tap only: 403 to any pane. On a peer, the tap
 is made from that peer's own Settings, so the agent runs there. If you are that agent: redo the update with
 `bun scripts/ctl.ts update`, diagnose and work around, push nothing, and if it is a Collie bug say so and propose a card.
 
-## Dictation (operator's mic button — the operator's gestures; guide an agent's user with `docs/usage/guide/10-dictee-lecture.md`)
+## Dictation (operator's mic button — the operator's gestures; guide an agent's user with `docs/usage/guide/10-dictation-read-aloud.md`)
 
 `GET /api/transcribe` → `{available, engine}` (`available:false` without `whisper-cli`/`whisper-cpp` in PATH or the ggml model — `COLLIE_BOARD_WHISPER_MODEL`, default `large-v3-turbo`, in `~/.local/share/collie-board/models/`). `POST /api/transcribe[?final=1]` with a 16 kHz mono WAV body → `{text}`; 503 when unavailable. Local whisper.cpp, no outbound request ([ADR 0065](../../.adr/0065-la-dictee-lance-whisper-cli-en-argv-depuis-transcribe-ts.md)).
 
@@ -1053,4 +1054,4 @@ Models (Settings → Dictation): `GET /api/transcribe/models` → `{models:[{nam
 
 OpenAI streaming engine (off by default, operator's quota): `GET /api/transcribe/openai` → `{enabled, keyConfigured, ready}` (the key is never returned); `POST /api/transcribe/openai` `{enabled?, key?, voice?, liveVoice?, liveCapMin?}` (`liveVoice`: the live call's GPT-Live voice, `marin` by default, catalogue in the GET as `liveVoices: [{id, lang?}]`) (`liveCapMin`: minutes of live call a day, 0–1440, default 30, also in the GET; `key:null` clears; `voice` is the read-aloud one: `marin` (default) `cedar|coral|sage|ash|nova`, also in the GET with `voices`) — **403 to any pane**; key kept in `openai-dictation.json` (0600) in the state dir, `OPENAI_API_KEY` in the service env as fallback. `POST /api/transcribe/stream` → `{id}`, then `POST /api/transcribe/stream/{id}[?final=1]` with PCM16 24 kHz chunks → `{text}` (running text; 502 on any OpenAI failure — the client falls back to local).
 
-Read-aloud (the speaker beside an agent reply): `POST /api/speech/tts` `{text, auto?}` → streamed `audio/pcm;rate=24000` (16-bit mono; OpenAI `gpt-4o-mini-tts`, French delivery instructions, ≤ 4000 chars; `auto:true` → 503 unless the OpenAI engine is enabled); `POST /api/speech/summary` `{text}` → `{text}` (2–4 spoken sentences, `gpt-4o-mini`). Both use the dictation's OpenAI key (503 without one, 502 on any OpenAI failure — the client falls back to the browser's `speechSynthesis`). The key never leaves the bridge. The voice is a bridge setting; the « OpenAI voice » and summary switches are per device (Settings → Dictation).
+Read-aloud (the speaker beside an agent reply): `POST /api/speech/tts` `{text, auto?}` → streamed `audio/pcm;rate=24000` (16-bit mono; OpenAI `gpt-4o-mini-tts`, French delivery instructions, ≤ 4000 chars; `auto:true` → 503 unless the OpenAI engine is enabled); `POST /api/speech/summary` `{text}` → `{text}` (2–4 spoken sentences, `gpt-4o-mini`). Both use the dictation's OpenAI key (503 without one, 502 on any OpenAI failure — the client falls back to the browser's `speechSynthesis`). The key never leaves the bridge. The voice is a bridge setting; the “OpenAI voice” and summary switches are per device (Settings → Dictation).

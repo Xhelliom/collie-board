@@ -22,7 +22,7 @@ Collie Board is a phone-first Kanban for your [Herdr](https://herdr.dev) agents,
 7. **Multi-machine** — pair your machines with a one-time code, follow them from one app and launch cards on the repositories they offer.
 
 A card is one task: its own branch, a diff and a review on your phone, then merge or PR.
-More: [overview](docs/usage/00-overview.md) · [screens](docs/usage/01-screens.md) · [the board and runs](docs/usage/02-the-board.md) · [task-by-task guide (French)](docs/usage/guide/README.md).
+More: [overview](docs/usage/00-overview.md) · [screens](docs/usage/01-screens.md) · [the board and runs](docs/usage/02-the-board.md) · [task-by-task guide](docs/usage/guide/README.md).
 
 ## What you need
 

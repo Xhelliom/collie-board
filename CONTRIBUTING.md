@@ -30,7 +30,7 @@ A bare `bun test` at the root skips `web/`.
 ## Add a `changes/` fragment
 
 Any functional change (`bridge/`, `web/src/`, `scripts/`, the manifest) must ship a
-`changes/<branch-slug>.md` in the same commit ([format](changes/README.md)). The pre-commit hook
+`changes/<branch-slug>.md`, in English, in the same commit ([format](changes/README.md)). The pre-commit hook
 enforces it. Never bump the version or edit `CHANGELOG.md` on a branch: CI does that on `main`.
 Markdown-only changes need no fragment.
 

@@ -1,8 +1,8 @@
 # Install
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 **The short version** — from a checkout, one bootstrap then one start:
 

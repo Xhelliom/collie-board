@@ -1,8 +1,8 @@
 # Variant C — reverse proxy as the only front door (no Tailscale)
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 A reverse proxy (Caddy, Nginx, …) is the **sole ingress** — no Tailscale in the path. Choose this
 when the host isn't on a tailnet, or when you already run a TLS-terminating proxy with its own access

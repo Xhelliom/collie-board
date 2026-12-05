@@ -1,8 +1,8 @@
 # Variant D — off-host identity proxy over the tailnet
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 Choose this when you already run a **central ingress node** for your tailnet — one forward-auth/SSO
 layer, one wildcard cert, a row of services behind it — and you want Collie to be another entry in

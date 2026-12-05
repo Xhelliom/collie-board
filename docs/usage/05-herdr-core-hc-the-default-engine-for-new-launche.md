@@ -1,8 +1,8 @@
 # herdr-core (hc) — the default engine for new launches
 
-**Statut :** ✅ décidé — guide d'usage de Collie Board
+**Status:** ✅ decided — Collie Board usage guide
 
-Partie de [`README.md`](../../README.md), qui en est le sommaire.
+Part of [`README.md`](../../README.md), which is its table of contents.
 
 Collie Board reads **two engines at once**: herdr 0.9 (the plugin host above) and
 [herdr-core](../reference/HERDR_CORE_API.md) (`hc`, the engine behind **herdr-app**). Every pane stays on the

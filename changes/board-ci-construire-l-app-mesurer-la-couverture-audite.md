@@ -1,4 +1,4 @@
 bump: patch
 
 ### Changed
-- CI : build web, couverture des deux côtés (sans seuil), audit des dépendances de production, actions épinglées par SHA, `contents: read`
+- CI: web build, coverage on both sides (no threshold), production dependency audit, actions pinned by SHA, `contents: read`
