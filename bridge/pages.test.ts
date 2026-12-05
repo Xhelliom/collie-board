@@ -1,15 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gitFreeEnv } from "../scripts/test-env.ts";
 
 import type { BoardContext } from "./board-routes.ts";
-import type { Config } from "./config.ts";
 import { BoardDb } from "./db.ts";
 import { handleDocsRoute, PAGE_CSP } from "./docs.ts";
 import { isSafePageName, parsePageTree } from "./git.ts";
-import { checkAccess } from "./server.ts";
+import { startTestServer } from "./test-server.ts";
 
 // Custom project pages (docs/pages/<name>.html on main) — ADR 0053: served scrubbed under their OWN
 // sandbox CSP; the board's CSP and checkAccess stay exactly as they were.
@@ -95,15 +94,17 @@ describe("custom pages", () => {
     }
   });
 
-  test("the board's CSP is unchanged, and a request from the sandbox's opaque origin is refused", () => {
-    const server = readFileSync(join(import.meta.dir, "server.ts"), "utf8");
-    expect(server).toContain(
-      `"default-src 'self'; connect-src 'self'; img-src 'self' data:; " +\n  "style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; " +\n  "manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'"`,
-    );
-    // Only the fields checkAccess reads, pinned — loadConfig() would pick up the host's .env (public hosts…).
-    const cfg = { publicHosts: ["h"], allowedOrigins: [], port: 8788, trustedUser: "" } as unknown as Config;
-    const req = (origin?: string) => new Request("http://h/api/cards", { headers: { host: "h", ...(origin ? { origin } : {}) } });
-    expect(checkAccess(req("null"), cfg).ok).toBe(false);
-    expect(checkAccess(req("http://h"), cfg).ok).toBe(true);
+  test("the board's CSP is unchanged, and a request from the sandbox's opaque origin is refused", async () => {
+    const server = startTestServer();
+    try {
+      expect((await fetch(server.url)).headers.get("content-security-policy")).toBe(
+        "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; " +
+          "script-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+      );
+      expect((await fetch(`${server.url}/api/snapshot`, { headers: { origin: "null" } })).status).toBe(403);
+      expect((await fetch(`${server.url}/api/snapshot`, { headers: { origin: server.url } })).status).toBe(200);
+    } finally {
+      server.stop();
+    }
   });
 });
