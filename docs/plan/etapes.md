@@ -104,7 +104,7 @@ Avant d en parler publiquement : une revue sans complaisance du code (qualité, 
 
 ### Lot — Revue · sécurité par défaut (launched)
 
-- **Sécurité par défaut : hôte inconnu refusé, gate fermée aux agents, react-router à jour** — review
+- **Sécurité par défaut : hôte inconnu refusé, gate fermée aux agents, react-router à jour** — done
 
   Source : docs/dev/revue-publication-2026-12.md (lire les sections citées en entier avant de coder).
   Lot 1 de la revue avant publication. Sections S1, S2 (partie S seulement), S4, S6 (react-router seulement), S9.
@@ -115,15 +115,15 @@ Avant d en parler publiquement : une revue sans complaisance du code (qualité, 
   5. S6 — monter react-router à ≥ 7.18.2 (web/package.json + lockfile), vérifier le build.
   Tests bridge pour 1-4 (hôte inconnu refusé, loopback accepté, hôte configuré accepté ; route gate 403 à un pane ; identité absente refusée). Fragment changes/<branche>.md, bump: minor (comportement par défaut changé, à dire dans ### Changed).
 
-  - [ ] Un Host inconnu est refusé par défaut, loopback et nom configuré acceptés
-  - [ ] Une installation existante reste joignable depuis le téléphone après mise à jour
-  - [ ] La route qui fixe la gate répond 403 à un pane d'agent
-  - [ ] Identité Tailscale absente refusée quand TRUSTED_USER est réglé ; S9 corrigé
-  - [ ] react-router ≥ 7.18.2, build et tests verts
+  - [x] Un Host inconnu est refusé par défaut, loopback et nom configuré acceptés
+  - [x] Une installation existante reste joignable depuis le téléphone après mise à jour
+  - [x] La route qui fixe la gate répond 403 à un pane d'agent
+  - [x] Identité Tailscale absente refusée quand TRUSTED_USER est réglé ; S9 corrigé
+  - [x] react-router ≥ 7.18.2, build et tests verts
 
 ### Lot — Revue · nettoyer le dépôt (launched)
 
-- **Nettoyer le dépôt public : fixtures, traces de machine, fichier généré, .mailmap** — working
+- **Nettoyer le dépôt public : fixtures, traces de machine, fichier généré, .mailmap** — done
 
   Source : docs/dev/revue-publication-2026-12.md (lire les sections citées en entier avant de coder).
   Lot 2 de la revue avant publication. Sections D2, D3, D4, D6, Q8 (gpui-kit.d.ts, tsbuildinfo), I4.
@@ -134,15 +134,15 @@ Avant d en parler publiquement : une revue sans complaisance du code (qualité, 
   5. I4 — onze fichiers Markdown à la racine : proposer et faire le rangement (docs/), en mettant à jour tous les liens (grep), sauf README, LICENSE, CHANGELOG, CLAUDE.md, AGENTS.md, SECURITY.md (un autre lot le crée) et ce que des outils lisent à la racine.
   NE PAS supprimer de branche distante, NE PAS réécrire l'historique, NE PAS toucher README.md ni CLAUDE.md (autre lot). Lister dans la PR les branches `board/*` distantes déjà fusionnées (nombre + commande qui les supprimerait) : l'orchestrateur la fera valider à l'opérateur. Fragment changes/<branche>.md si du code bouge (bump: patch).
 
-  - [ ] Plus aucune donnée de tiers ni trace de machine dans l'arbre
-  - [ ] gpui-kit.d.ts et tsbuildinfo hors de git, build et tests verts
-  - [ ] .mailmap sans adresse personnelle nouvelle
-  - [ ] Racine rangée, liens à jour
-  - [ ] Liste des branches board/* fusionnées dans la PR, aucune supprimée
+  - [x] Plus aucune donnée de tiers ni trace de machine dans l'arbre
+  - [x] gpui-kit.d.ts et tsbuildinfo hors de git, build et tests verts
+  - [x] .mailmap sans adresse personnelle nouvelle
+  - [x] Racine rangée, liens à jour
+  - [x] Liste des branches board/* fusionnées dans la PR, aucune supprimée
 
-### Lot — Revue · dire ce qu'on protège (planned)
+### Lot — Revue · dire ce qu'on protège (launched)
 
-- **SECURITY.md et modèle de menace : ce que Collie protège** — backlog
+- **SECURITY.md et modèle de menace : ce que Collie protège** — review
 
   Source : docs/dev/revue-publication-2026-12.md (lire les sections citées en entier avant de coder).
   Lot 3 de la revue avant publication. Sections S7, S8, D5, S5 (commentaire seulement).
@@ -150,7 +150,7 @@ Avant d en parler publiquement : une revue sans complaisance du code (qualité, 
   2. S8 — la règle « seuls git.ts, transcribe.ts, gate.ts lancent des commandes » est fausse : recenser les vrais appels (grep Bun.spawn / spawn / $`), corriger la règle dans CLAUDE.md et l'ADR concerné (nouvel ADR si la règle change, ne pas réécrire un ADR accepté).
   3. D5 — le journal du board (refs/collie-board/*) n'est pas publié mais l'est à une commande près : le dire dans SECURITY.md (ce qu'il contient, comment éviter de le pousser).
   4. S5 — le commentaire de bridge/git.ts sur le chemin client : le rendre exact (voir la section).
-  Pas de changement de comportement. NE PAS toucher bridge/server.ts, bridge/config.ts, bridge/board-routes.ts (autre lot). Doc seule sauf le commentaire de git.ts (alors fragment bump: patch).
+  Pas de changement de comportement. Ne toucher à aucun code du bridge hors le commentaire de git.ts : la sécurité par défaut est un autre lot. Doc seule sauf le commentaire de git.ts (alors fragment bump: patch).
 
   - [ ] SECURITY.md (anglais) avec signalement, modèle de menace honnête et journal du board
   - [ ] README renvoie à SECURITY.md
