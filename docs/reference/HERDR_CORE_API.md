@@ -1,7 +1,7 @@
 # HERDR_CORE_API.md — herdr-core (`hc`) vu depuis Collie Board
 
 Sonde du 2026-11-05. `hc 0.1.18`, `herdr-app 0.1.13`, Claude Code `2.1.318`, sur l'hôte de déploiement
-(Linux). Le contrat herdr 0.9.5 que le bridge parle aujourd'hui reste [`HERDR_API.md`](../../HERDR_API.md).
+(Linux). Le contrat herdr 0.9.5 que le bridge parle aujourd'hui reste [`HERDR_API.md`](HERDR_API.md).
 
 **Installer hc pour Collie Board (Linux, Windows) : [§8](#8-installer-et-démarrer-hc-pour-collie-board).**
 

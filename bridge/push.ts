@@ -67,7 +67,7 @@ export interface PushMessage {
   target?: "settings";
   /** The card to open on tap, for an alert that is about a card to READ (notify-content.ts's
    *  `notifyCardId`) — the pane it ran in is finished, so the terminal is the one place with nothing
-   *  left to do (NOTIFY_AUDIT.md §4.1). Absent on every other alert, so their payload is unchanged;
+   *  left to do (docs/dev/NOTIFY_AUDIT.md §4.1). Absent on every other alert, so their payload is unchanged;
    *  an older cached SW that predates the field simply ignores it and opens the pane. */
   cardId?: string;
   renotify?: boolean;

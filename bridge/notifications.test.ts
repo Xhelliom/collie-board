@@ -124,7 +124,7 @@ describe("NotificationCoordinator — debounce", () => {
     const { clock, sink, coord } = setup();
     coord.onTransition(
       // The pane rename is deliberately NOT in the push: the subject is the work, not the worker
-      // (NOTIFY_AUDIT.md §3.1). No surface names it — the alert no longer even carries it (§2.6).
+      // (docs/dev/NOTIFY_AUDIT.md §3.1). No surface names it — the alert no longer even carries it (§2.6).
       { ...agent("p1", "blocked"), paneLabel: "release branch", cardTitle: "Ship 0.86" },
       "working",
       "blocked",
@@ -375,7 +375,7 @@ describe("makeNotifySink", () => {
   });
 });
 
-// The subtitle hook is awaited between the debounce expiring and the render (NOTIFY_AUDIT.md §N10),
+// The subtitle hook is awaited between the debounce expiring and the render (docs/dev/NOTIFY_AUDIT.md §N10),
 // so the alert can now be handled DURING that wait — the one new race the await introduces.
 describe("NotificationCoordinator — the awaited subtitle hook", () => {
   function setupAwaiting(subtitleFor: () => Promise<string | null>) {
@@ -426,7 +426,7 @@ describe("NotificationCoordinator — the awaited subtitle hook", () => {
   });
 });
 
-// NOTIFY_AUDIT.md §4.1: a pane that finished on a card the board has since moved to `review` gets a
+// docs/dev/NOTIFY_AUDIT.md §4.1: a pane that finished on a card the board has since moved to `review` gets a
 // notification ABOUT THE CARD — marker, subject and destination. The card's status can only be read
 // once the debounce is up (§4.2), which is why it arrives through the same pre-fire hook as the
 // subtitle. §4.3's five edge cases: rows 1 and 2 are pure composition (notify-content.test.ts); the
@@ -531,7 +531,7 @@ describe("NotificationCoordinator — the card to read", () => {
 });
 
 // An alert the BOARD raised: keyed by card, no pane behind it, and retracted by its own predicate
-// rather than by a transition (bridge/board-notify.ts, NOTIFY_AUDIT.md §6.4).
+// rather than by a transition (bridge/board-notify.ts, docs/dev/NOTIFY_AUDIT.md §6.4).
 const stalled = (cardId: string, cardTitle: string): Alert => ({
   cwd: "/src/collie-board",
   status: "stalled",
@@ -600,7 +600,7 @@ describe("NotificationCoordinator — an alert that is not a pane", () => {
     // so they render one after another as the digest grows — the device shows one notification (the
     // slot is shared) but it costs one message per card to get there. That last part is a known
     // ceiling, stated at `emit`; what this pins down is the END STATE, which is what the operator
-    // sees: one digest counting the whole board, not four notifications (NOTIFY_AUDIT.md §6.3).
+    // sees: one digest counting the whole board, not four notifications (docs/dev/NOTIFY_AUDIT.md §6.3).
     const clock = new FakeClock();
     const sink = new RecordingSink();
     const coord = new NotificationCoordinator(clock, sink, 30_000, () => true, undefined, async () => ({}));

@@ -5,21 +5,21 @@ approvals, …) into native phone buttons. The per-agent knowledge that makes th
 **harness adapter**. Claude Code is the one verified adapter today; this is how you add another
 (codex, pi, opencode, …).
 
-Read first: [`ARCHITECTURE.md`](./ARCHITECTURE.md) (the interaction loop + security model),
-[`HERDR_API.md`](./HERDR_API.md) (the verified socket + `pane.send_keys` key grammar), and
-[`web/src/fixtures/panes/README.md`](./web/src/fixtures/panes/README.md) (the fixture corpus).
+Read first: [`ARCHITECTURE.md`](../../ARCHITECTURE.md) (the interaction loop + security model),
+[`HERDR_API.md`](HERDR_API.md) (the verified socket + `pane.send_keys` key grammar), and
+[`web/src/fixtures/panes/README.md`](../../web/src/fixtures/panes/README.md) (the fixture corpus).
 
 ## Architecture in one paragraph
 
-An adapter is a [`HarnessAdapter`](./web/src/lib/harness/types.ts) —
+An adapter is a [`HarnessAdapter`](../../web/src/lib/harness/types.ts) —
 `{ agent, buildBlocks, extractStatusLine, extractInputDraft }` — registered by its Herdr `agent`
-string in [`web/src/lib/harness/registry.ts`](./web/src/lib/harness/registry.ts). The registry is the
+string in [`web/src/lib/harness/registry.ts`](../../web/src/lib/harness/registry.ts). The registry is the
 single decision site for "which agents get grammars"; every agent absent from it keeps the universal
 raw terminal mirror. Claude is the reference adapter, under
-[`web/src/lib/harness/claude/`](./web/src/lib/harness/claude/): its detectors (prompt-select, wizard,
+[`web/src/lib/harness/claude/`](../../web/src/lib/harness/claude/): its detectors (prompt-select, wizard,
 preview-select, chrome, markers) are **pure functions over `StyledLine[]`** — no pane access, no
 network. Detection only says "this dialog is on screen"; the keystroke recipes and the race-guard
-that actually types live elsewhere. [`guard.ts`](./web/src/lib/harness/guard.ts) is the **only** module
+that actually types live elsewhere. [`guard.ts`](../../web/src/lib/harness/guard.ts) is the **only** module
 in `harness/` allowed to touch the network (it re-fetches the pane before a guarded keystroke) — a
 **capability fence** (see below) enforces that every other harness module stays I/O-pure, because a
 socket call types into a live terminal.
@@ -37,10 +37,10 @@ from screenshots. The loop:
    ```
    The capture is real terminal output and **this repo is public** — review every file for secrets
    before `git add` (`less -R`), per
-   [`web/src/fixtures/panes/README.md`](./web/src/fixtures/panes/README.md).
+   [`web/src/fixtures/panes/README.md`](../../web/src/fixtures/panes/README.md).
 3. Write a **pure detector** over `StyledLine[]` and test it against the fixture through the real
    `parseAnsi → splitLines` pipeline (copy the shape of
-   [`claude/prompt-select.test.ts`](./web/src/lib/harness/claude/prompt-select.test.ts)). Anchor
+   [`claude/prompt-select.test.ts`](../../web/src/lib/harness/claude/prompt-select.test.ts)). Anchor
    detection on the **buffer tail** — a dialog that has scrolled up (real output below it) must not
    match. That tail invariant is the core false-positive guard.
 
@@ -62,7 +62,7 @@ An adapter earns capability incrementally. Ship a lower tier first; each is inde
   into a real shell, so it requires **all** of:
   - a **dated fixture corpus** covering the dialog's states,
   - a **choreography notes file** documenting the verified keystroke recipe (à la
-    [`web/src/lib/grammar/WIZARD_NOTES.md`](./web/src/lib/grammar/WIZARD_NOTES.md)),
+    [`web/src/lib/grammar/WIZARD_NOTES.md`](../../web/src/lib/grammar/WIZARD_NOTES.md)),
   - a green **`describeAdapterConformance`** run (the CI gate, below), and
   - **maintainer live-verification against a real pane** before the send path is enabled.
 
@@ -76,20 +76,20 @@ a menu numbered past 9, whose option would need the unsendable key `"10"` — ba
 ## The two gates
 
 - **CI gate — the conformance suite.**
-  [`web/src/lib/harness/conformance.ts`](./web/src/lib/harness/conformance.ts) exports
+  [`web/src/lib/harness/conformance.ts`](../../web/src/lib/harness/conformance.ts) exports
   `describeAdapterConformance(adapter, { ownFixtures, foreignFixtures, neutralFixtures })`. Call it
   from your adapter's `*.test.ts` (see
-  [`conformance.test.ts`](./web/src/lib/harness/conformance.test.ts)). It asserts three invariants:
+  [`conformance.test.ts`](../../web/src/lib/harness/conformance.test.ts)). It asserts three invariants:
   conservative detection (raw-only on foreign + neutral buffers), tail-anchoring (a dialog lifts only
   at the tail), and key-grammar validity (every emittable keystroke passes `isValidHerdrKey` — the
   verified `pane.send_keys` grammar: single-digit only, `ctrl+c` not `C-c`, no
   `PageUp`/`Home`/`End`/`Delete`).
 - **Safety gate — the capability fence.** The live enforcement is
-  [`web/src/lib/harness/fence.test.ts`](./web/src/lib/harness/fence.test.ts): it fails the build if any
+  [`web/src/lib/harness/fence.test.ts`](../../web/src/lib/harness/fence.test.ts): it fails the build if any
   module under `harness/` except `guard.ts` imports the network API (`@/lib/api` or a relative
   `…/api`), matching the specifier anywhere in the file so a Prettier line-wrapped import can't slip
   through. It runs under `bun run test` (which the pre-push hook runs). The `no-restricted-imports`
-  rule in [`web/eslint.config.mjs`](./web/eslint.config.mjs) encodes the same fence but is
+  rule in [`web/eslint.config.mjs`](../../web/eslint.config.mjs) encodes the same fence but is
   **aspirational** — no ESLint runner is wired yet, so it does not execute; the test is the real gate.
 
 Run both — and the full suite — with `cd web && bun run test`; typecheck with `bunx tsc --noEmit`.

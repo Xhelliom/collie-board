@@ -136,7 +136,7 @@ describe("useAgentTransitions toasts", () => {
     const user = userEvent.setup();
     mount();
     // `reconcile()` moved the card to `review` on the same snapshot that reported the pane done, so
-    // the diff already sees it — no re-reading, unlike the push's 30s-later fire (NOTIFY_AUDIT.md §4.2).
+    // the diff already sees it — no re-reading, unlike the push's 30s-later fire (docs/dev/NOTIFY_AUDIT.md §4.2).
     advance("done", { cardId: "c1", cardStatus: "review" });
 
     expect(await screen.findByText("webapp · card ready for review")).toBeInTheDocument();

@@ -10,7 +10,7 @@ Tailscale. A mobile-first PWA (Vite + React + TS + Tailwind v4 + shadcn) plus a 
 talks to Herdr's Unix socket, letting you monitor and reply to agents from a phone. The Herdr
 plugin id is `herdr.collie-board` (manifest: `herdr-plugin.toml`). Orientation:
 [`README.md`](./README.md) · [`ARCHITECTURE.md`](./ARCHITECTURE.md) · verified API
-[`HERDR_API.md`](./HERDR_API.md) · decisions [`.adr/`](./.adr/).
+[`HERDR_API.md`](docs/reference/HERDR_API.md) · decisions [`.adr/`](./.adr/).
 
 ## Decision records — read before reopening a settled question
 
@@ -115,7 +115,7 @@ the unit name; the Herdr action runs from anywhere.
   from `virtual:pwa-register` in `main.tsx` (bundled = CSP-safe). Install/SW need a **secure
   context** — over plain HTTP they no-op silently (Chrome insecure-origin flag, or HTTPS, to test).
 
-## Herdr socket gotchas (see HERDR_API.md for the full, verified contract)
+## Herdr socket gotchas (see docs/reference/HERDR_API.md for the full, verified contract)
 
 - RPC is **one-shot**: one request per connection; the server closes after one reply. `id` must be
   a **string**. Only `events.subscribe` streams.
@@ -151,7 +151,7 @@ door** — [ADR 0001](./.adr/0001-one-managed-front-door.md).
   the board's to raise — the board's alerts are the ones no pane could send; `reconcile()` writing a
   column is the pane speaking, not the board.
   [ADR 0011](./.adr/0011-the-board-may-raise-an-alert-that-can-retract.md) (census and per-event
-  reasoning: [NOTIFY_AUDIT.md](./NOTIFY_AUDIT.md) §6).
+  reasoning: [NOTIFY_AUDIT.md](docs/dev/NOTIFY_AUDIT.md) §6).
 - **`card` durable, `session` ephemeral.** Never persist runtime state. If a fact can be read from
   the snapshot, read it from the snapshot.
 - **Provenance is derived, never declared.** A card an agent files on its own is marked `agent` from

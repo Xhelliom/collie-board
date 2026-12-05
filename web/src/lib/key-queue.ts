@@ -1,7 +1,7 @@
 // Pure model for the nav-tray key queue: compose a set of modifiers onto a base key, label a key
 // for a chip, flag danger keys, cycle a modifier's three-state mode, and normalise the one-char key
 // input. No React, no I/O — every string this produces is what goes on the wire to Herdr's
-// `pane.send_keys` (see HERDR_API.md).
+// `pane.send_keys` (see docs/reference/HERDR_API.md).
 
 // The modifiers Collie surfaces in the tray. Multi-modifier chords in ANY order — `ctrl+shift+p`,
 // the triple `ctrl+alt+shift+p`, `alt+Up` — are now LIVE-VERIFIED against Herdr (0.7.3 sandbox +

@@ -284,7 +284,7 @@ export function AgentChat({
   const dialogPresent = dialogBlock !== null;
   // A screen the transcript can't show holds the agent: herdr says `blocked` (folder trust, one repo
   // MCP server), or it says `idle` while the input box is gone (the multi-server MCP checklist) —
-  // HERDR_API.md § first-run screens. Reading mode shows it in a banner unless a grammar lifted it.
+  // docs/reference/HERDR_API.md § first-run screens. Reading mode shows it in a banner unless a grammar lifted it.
   const terminalScreenHolds = useMemo(() => {
     if (dialogBlock || !display) return false;
     if (agent?.status === "blocked") return true;
@@ -855,7 +855,7 @@ export function AgentChat({
             session={session}
             agent={agent?.agent}
             // The poll's own heartbeat, NOT the pane's `revision` — herdr 0.7.x returns 0 for every
-            // pane, always (HERDR_API.md), so a revision tick fires once at mount and never again.
+            // pane, always (docs/reference/HERDR_API.md), so a revision tick fires once at mount and never again.
             poll={revalidator.state}
             onUnavailable={markNoReading}
             orchestrator={orchestrator}

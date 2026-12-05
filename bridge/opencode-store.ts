@@ -349,7 +349,7 @@ export async function paneResolveOpts(
     cwd: pane.cwd,
     startedAt: proc ? await processStartedAt(proc.pid).catch(() => null) : null,
     shared: agents.some((a) => a.paneId !== pane.paneId && a.agent === pane.agent && a.cwd === pane.cwd),
-    // "ansi", not "text": the plain-text conversion takes seconds on an idle pane (HERDR_API.md).
+    // "ansi", not "text": the plain-text conversion takes seconds on an idle pane (docs/reference/HERDR_API.md).
     mirror: () => herdr.readPane(pane.paneId, "recent", 200, "ansi").then((r) => r.text, () => null),
   };
 }

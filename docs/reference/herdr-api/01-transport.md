@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — contrat du socket herdr 0.9 vérifié en direct
 
-Partie de [`HERDR_API.md`](../../../HERDR_API.md), qui en est le sommaire.
+Partie de [`HERDR_API.md`](../HERDR_API.md), qui en est le sommaire.
 
 - Unix domain socket at `$HERDR_SOCKET_PATH` (default `~/.config/herdr/herdr.sock`).
 - **Windows: a named pipe**, not AF_UNIX nor TCP (live-probed against 0.9.5, 2026-10). `herdr

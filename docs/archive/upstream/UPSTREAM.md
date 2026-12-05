@@ -1,13 +1,13 @@
 # Upstream — where this fork comes from
 
-**Statut :** ✅ décidé — le fork est indépendant ([ADR 0059](./.adr/0059-le-fork-est-independant-ni-briques-proposees-ni-rebase.md), 2026-11-10)
+**Statut :** ✅ décidé — le fork est indépendant ([ADR 0059](../../../.adr/0059-le-fork-est-independant-ni-briques-proposees-ni-rebase.md), 2026-11-10)
 
 ## Origin
 
 Collie Board was born as a fork of [`AltanS/collie`](https://github.com/AltanS/collie): the bridge,
 the security model, the PWA and the Herdr socket adapter all started there. The attribution stays:
-MIT licence, Altan Sarisin's copyright in [`LICENSE`](./LICENSE) with the fork's below it, and the
-[« A fork of Collie »](./docs/usage/15-fork-of-collie.md) page.
+MIT licence, Altan Sarisin's copyright in [`LICENSE`](../../../LICENSE) with the fork's below it, and the
+[« A fork of Collie »](../../usage/15-fork-of-collie.md) page.
 
 ## Point of divergence
 
@@ -27,6 +27,6 @@ either side is separate work: `git merge-base` against `AltanS/collie` still ans
 ## Archives
 
 - The ledger of bricks once meant for upstream, one file each:
-  [`docs/archive/upstream/`](./docs/archive/upstream/UPSTREAM_PRS.md).
+  [`docs/archive/upstream/`](UPSTREAM_PRS.md).
 - The former content of this page (the table of touched upstream files, the contact and marketplace
   notes): `git show 40f95d861:UPSTREAM.md`.

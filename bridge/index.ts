@@ -277,7 +277,7 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
     },
     // What the alert can only learn once the debounce is up: the card's status NOW. `reconcile()` has
     // run ~20 times since the transition armed this timer, so a finished pane's card reads `review`
-    // here where it still read `working` then (NOTIFY_AUDIT.md §4.2).
+    // here where it still read `working` then (docs/dev/NOTIFY_AUDIT.md §4.2).
     async (alert) => ({
       cardStatus: alert.cardId ? (board.getCard(alert.cardId)?.status ?? undefined) : undefined,
     }),
@@ -387,7 +387,7 @@ const makeSession: SessionFactory = (name, socketPath, isPrimary) => {
     // cursored in memory from the newest id at startup. The sixth onUpdate of the list, one range
     // scan on a primary key per tick. Two of the facts it tails go through the herd's own
     // coordinator — same slot, same digest, same snooze — because each carries the predicate that
-    // says when it stops being true; the rest only ever reach the bell (NOTIFY_AUDIT.md §6.6).
+    // says when it stops being true; the rest only ever reach the bell (docs/dev/NOTIFY_AUDIT.md §6.6).
     // « En main » (ADR 0058): its reminder and its expiry, read off `card.held` — before the notifier tails them.
     engine.onUpdate((snap) => void (snap.bridge !== "disconnected" && sweepHeld(board)), "held");
     // hc terminals whose agent was lost (a reboot): the ones at work resumed once, one recap (resume-lost.ts).

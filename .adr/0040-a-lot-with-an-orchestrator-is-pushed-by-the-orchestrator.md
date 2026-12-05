@@ -20,7 +20,7 @@ the lead left blocked); its brief says so, once each.
   coordinator): an orchestrator that dies mid-lot makes every *following* alert push again, and a
   `blocked` nobody resolves is never silent for ever. Alerts already held stay in the bell.
 - **Off without an orchestrator, and by one switch**: `NotifyPrefs.lots`, default on, next to
-  `done`/`blocked`. Not a preference per event ([NOTIFY_AUDIT.md](../NOTIFY_AUDIT.md) §6).
+  `done`/`blocked`. Not a preference per event ([NOTIFY_AUDIT.md](../docs/dev/NOTIFY_AUDIT.md) §6).
 - **No second channel.** A held alert is simply not in the herd's slot; the orchestrator's note is
   an ordinary `note` in it. A `note:` alert is never held.
 - Held alerts do not trigger the copilot's subtitle rephrase (nothing pushed to rephrase).

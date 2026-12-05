@@ -82,7 +82,7 @@ remonter, mais aucun détecteur écrit, aucune fixture capturée.
 **[documenté]**, rien n'est modélisé côté collie-board.
 
 **Ce qu'il faudrait.** Le chemin est déjà balisé et documenté :
-[`HARNESS_CONTRIBUTING.md`](../../HARNESS_CONTRIBUTING.md) décrit l'échelle Tier 0 → Tier 2, le
+[`HARNESS_CONTRIBUTING.md`](HARNESS_CONTRIBUTING.md) décrit l'échelle Tier 0 → Tier 2, le
 workflow fixtures-first (`scripts/capture-fixture.sh`), la barrière CI
 (`describeAdapterConformance`, `web/src/lib/harness/conformance.ts`) et la clôture de capacité
 (`web/src/lib/harness/fence.test.ts`). Le seuil Tier 2 — celui où les boutons tapent vraiment dans

@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit des notifications, règle reprise par l'ADR 0011
 
-Partie de [`NOTIFY_AUDIT.md`](../../NOTIFY_AUDIT.md), qui en est le sommaire.
+Partie de [`NOTIFY_AUDIT.md`](../dev/NOTIFY_AUDIT.md), qui en est le sommaire.
 
 > Déclencheur : le 07/11 à 20:43 la cloche a dit « Needs you · Fin de lot… PR open — auto-merge is
 > off for this repo; merge it yourself », et le lot a mergé la PR deux minutes plus tard. L'alerte

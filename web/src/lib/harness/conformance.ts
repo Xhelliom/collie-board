@@ -12,7 +12,7 @@
 //      and detection must fall back to raw-only. This is the false-positive guard every detector
 //      leans on (see the grammars' "the footer is the last non-blank line" invariant).
 //   3. KEY-GRAMMAR VALIDITY — every keystroke any interactive block can emit is a valid Herdr
-//      `pane.send_keys` key (HERDR_API.md §"send_keys key grammar"): a single literal char, a bare
+//      `pane.send_keys` key (docs/reference/HERDR_API.md §"send_keys key grammar"): a single literal char, a bare
 //      special key, or a `+`-joined modifier chord. Multi-char digit runs ("10") and the paging/edit
 //      keys (PageUp/Home/End/Delete) are rejected — Herdr answers those with `invalid_key`.
 //
@@ -64,7 +64,7 @@ function interactiveBlocks(blocks: Block[]): Block[] {
   return blocks.filter((b) => b.kind !== "raw");
 }
 
-// Herdr's verified pane.send_keys grammar (HERDR_API.md + project CLAUDE.md). Bare special keys are
+// Herdr's verified pane.send_keys grammar (docs/reference/HERDR_API.md + project CLAUDE.md). Bare special keys are
 // case-insensitive; a lone character is typed literally; modifiers join with `+`.
 const SPECIAL_KEYS = new Set([
   "up",

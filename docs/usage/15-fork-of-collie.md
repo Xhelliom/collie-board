@@ -37,5 +37,5 @@ herdr's sidebar, finding a pane's transcript without herdr's optional integratio
 OpenCode support, install fixes, two herdr launch races, the desktop layout, accessibility fixes —
 is generic. The fork is now independent: none of it is offered upstream and nothing is rebased on it
 ([ADR 0059](../../.adr/0059-le-fork-est-independant-ni-briques-proposees-ni-rebase.md)).
-[`UPSTREAM.md`](../../UPSTREAM.md) says where the fork diverged; the old ledger is archived under
+[`UPSTREAM.md`](../archive/upstream/UPSTREAM.md) says where the fork diverged; the old ledger is archived under
 [`docs/archive/upstream/`](../archive/upstream/UPSTREAM_PRS.md).

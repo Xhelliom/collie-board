@@ -16,7 +16,7 @@ rendered ten minutes after you stopped watching. Each of those is written to the
 the journal is only legible if you are already on the card — which is precisely where you are not.
 
 So: **is the board allowed to notify?** The question was put and answered in
-[`NOTIFY_AUDIT.md` §6](../NOTIFY_AUDIT.md) — a twelve-event census (B1…B12) with an arbitration
+[`NOTIFY_AUDIT.md` §6](../docs/dev/NOTIFY_AUDIT.md) — a twelve-event census (B1…B12) with an arbitration
 above it. Four forces shaped that answer, and they are why this is an architecture decision and not
 an implementation detail:
 

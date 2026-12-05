@@ -5,7 +5,7 @@
 
 The work in this fork that belongs to [`AltanS/collie`](https://github.com/AltanS/collie) rather
 than to the board, with the commits that carry it. Strategy and posture live in
-[`UPSTREAM.md`](../../../UPSTREAM.md); this file is the queue.
+[`UPSTREAM.md`](UPSTREAM.md); this file is the queue.
 
 **Keep it current.** A brick lands here in the same commit that introduces it — see
 [`CLAUDE.md`](../../../CLAUDE.md) → *The board*. A ledger updated afterwards is a ledger nobody trusts.

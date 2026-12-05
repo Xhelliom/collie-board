@@ -208,7 +208,7 @@ describe("NotificationBell", () => {
     await user.click(screen.getByRole("button", { name: /notifications/i }));
     // The pane's own names name nothing the operator doesn't already know, and are gone from every
     // surface since N9: the subject is the card. The rename ingredients no longer even reach the
-    // entry (NOTIFY_AUDIT.md §2.6) — `agent` is the last carried-but-unrendered one left.
+    // entry (docs/dev/NOTIFY_AUDIT.md §2.6) — `agent` is the last carried-but-unrendered one left.
     await user.click(await screen.findByText("collie · agent blocked"));
     expect(screen.getByText("side · Reply “Ship 0.86”")).toBeInTheDocument();
     expect(screen.queryByText(/claude/)).not.toBeInTheDocument();

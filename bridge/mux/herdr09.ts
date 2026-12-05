@@ -19,7 +19,7 @@ import type {
 // ─────────────────────────────────────────────────────────────────────────────
 // The herdr 0.9 engine behind `Mux` (mux.ts). THIS IS THE ONLY FILE that knows herdr's method
 // names and wire shapes. Everything else talks to the typed methods below, so a Herdr
-// API change is a one-file fix. Protocol facts are documented in HERDR_API.md.
+// API change is a one-file fix. Protocol facts are documented in docs/reference/HERDR_API.md.
 //
 // Key fact: RPC is ONE-SHOT — the server closes the connection after a single
 // response. So every request opens a fresh connection, reads one line, closes.
