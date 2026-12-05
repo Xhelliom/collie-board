@@ -84,6 +84,33 @@ describe("redact — each pattern family masks its placeholder", () => {
   });
 });
 
+describe("redact — every variant of a family", () => {
+  const prefixed: string[][] = [
+    ...["gho_", "ghu_", "ghs_", "ghr_"].map((p) => [p, "placeholder0000000000000000000000"]),
+    ...["xoxa-", "xoxp-", "xoxr-", "xoxs-"].map((p) => [p, "000000000-placeholder"]),
+    ["sk-proj-", "placeholder000000000000"],
+  ];
+  for (const [prefix = "", body = ""] of prefixed) {
+    test(`a ${prefix} key is masked, its first four characters kept`, () => {
+      const secret = prefix + body;
+      expect(redactText(`a ${secret} b`)).toBe(`a ${secret.slice(0, 4)}${MASK.repeat(secret.length - 4)} b`);
+    });
+  }
+
+  for (const name of ["passwd", "passphrase", "access_key", "access-key", "ACCESSKEY"]) {
+    test(`${name}= masks its value`, () => {
+      expect(redactText(`${name}=placeholder1`)).toBe(`${name}=${MASK.repeat(12)}`);
+    });
+  }
+
+  test("a secret in the middle of a long output: everything else stays intact", () => {
+    const half = "const value = compute(input, options); // ordinary output\n".repeat(2_000);
+    expect(redactText(`${half}key ${GITHUB}\n${half}`)).toBe(
+      `${half}key ghp_${MASK.repeat(GITHUB.length - 4)}\n${half}`,
+    );
+  });
+});
+
 describe("redact — ordinary text and code stay unchanged", () => {
   const untouched = [
     ["a 40-char hex git sha", "commit 3f786850e387550fdab836ed7e6dc881de23001b"],

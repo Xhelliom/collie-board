@@ -18,6 +18,15 @@ const SCRUB_BLOCK_TAGS = new Set([
   "noembed",
 ]);
 
+/** Block tags with no close tag: only the tag itself goes, or it would swallow the rest of the page. */
+const VOID_BLOCK_TAGS = new Set(["embed", "frame"]);
+
+/**
+ * One attribute, as a browser tokenizes it: a quote opens a value only right after `=` — anywhere
+ * else it is an ordinary character, and treating it as a quote would hide the tags that follow.
+ */
+const ATTRIBUTE = /[\s/]*[^\s/>][^\s/>=]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/y;
+
 /** Index just past the first `</tag>` close tag at/after `from`, or -1 when the block never closes. */
 function closeTagEnd(html: string, tag: string, from: number): number {
   // `g` is load-bearing: without it lastIndex is ignored and the match can land BEFORE `from`,
@@ -34,11 +43,6 @@ function isStylesheetLink(tag: string): boolean {
   if (m === null) return false;
   const rel = m[1]!.replace(/^["']|["']$/g, "").toLowerCase();
   return rel.split(/\s+/).includes("stylesheet");
-}
-
-/** Strip `onclick="…"`-style event-handler attributes from a surviving tag. */
-function scrubEventHandlers(tag: string): string {
-  return tag.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
 }
 
 /**
@@ -68,13 +72,12 @@ export function scrubHtml(html: string): string {
 
     // Comments stay whole; the doc keeps its annotations.
     if (html.startsWith("<!--", lt)) {
-      const end = html.indexOf("-->", lt + 4);
-      if (end === -1) {
-        out.push(html.slice(lt));
-        break;
-      }
-      out.push(html.slice(lt, end + 3));
-      i = end + 3;
+      // From `lt + 2`: a browser also ends a comment at `<!-->`, and at `--!>`.
+      const close = /--!?>/g;
+      close.lastIndex = lt + 2;
+      const end = close.exec(html) === null ? n : close.lastIndex;
+      out.push(html.slice(lt, end));
+      i = end;
       continue;
     }
 
@@ -106,34 +109,32 @@ export function scrubHtml(html: string): string {
       j++;
     }
     const lower = name.toLowerCase();
-    if (lower === "") {
+    if (!/^[a-z]/.test(lower)) {
       out.push("<"); // a stray `<` that isn't a tag — literal text
       i = lt + 1;
       continue;
     }
 
-    // Scan to the tag's `>`, honouring quoted attribute values so a `>` inside one doesn't end the
-    // tag early — and an attribute value can't smuggle a tag boundary.
+    // Walk the attributes to the tag's `>`, leaving the `on*` handlers out. A `>` inside a quoted
+    // value doesn't end the tag early — and a value can't smuggle a tag boundary.
+    let tagText = html.slice(lt, j);
     let k = j;
-    let quote = "";
-    while (k < n) {
-      const ch = html[k]!;
-      if (ch === '"' || ch === "'") {
-        if (quote === "") quote = ch;
-        else if (quote === ch) quote = "";
-      } else if (ch === ">" && quote === "") {
-        break;
-      }
-      k++;
+    ATTRIBUTE.lastIndex = k;
+    for (let m = ATTRIBUTE.exec(html); m !== null; m = ATTRIBUTE.exec(html)) {
+      if (!/^[\s/]*on[a-z]+\s*=/i.test(m[0])) tagText += m[0];
+      k = ATTRIBUTE.lastIndex;
     }
-    const tagText = html.slice(lt, k + 1);
+    const gt = html.indexOf(">", k);
+    const tail = gt === -1 ? html.slice(k) : html.slice(k, gt + 1);
+    tagText += tail;
+    k = gt === -1 ? n : gt;
     const selfClosing = tagText.endsWith("/>");
 
     if (SCRUB_BLOCK_TAGS.has(lower)) {
       // Drop the whole element. A self-closing one is just its tag; anything else goes through the
       // first matching close tag — content between is discarded untokenized.
       let next = k + 1;
-      if (!selfClosing) {
+      if (!selfClosing && !VOID_BLOCK_TAGS.has(lower)) {
         const end = closeTagEnd(html, lower, k + 1);
         next = end === -1 ? n : end;
       }
@@ -143,7 +144,7 @@ export function scrubHtml(html: string): string {
     }
 
     if (closing) {
-      out.push(scrubEventHandlers(tagText));
+      out.push(tagText);
       i = k + 1;
       continue;
     }
@@ -153,7 +154,7 @@ export function scrubHtml(html: string): string {
       continue;
     }
 
-    out.push(scrubEventHandlers(tagText));
+    out.push(tagText);
     i = k + 1;
   }
   return out.join("");
