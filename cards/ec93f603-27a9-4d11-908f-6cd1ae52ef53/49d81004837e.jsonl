@@ -2,3 +2,4 @@
 {"v":1,"hlc":"1796507479447.0004.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"phase_id":"5ecc5f60-cc8f-4fea-93f2-e4e3cc34b1ff"}}
 {"v":1,"hlc":"1796507479447.0005.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"template_id":"0971bbc3-7bd3-4786-9c53-ba347970f9d4"}}
 {"v":1,"hlc":"1796507479447.0006.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Tester le serveur HTTP par de vraies requêtes","status":"backlog"},"ts":1796507469707}}
+{"v":1,"hlc":"1796507503404.0004.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"240ce725-b700-4622-abec-aa9bb3e64cce"}}
