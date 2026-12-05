@@ -4,8 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
-  # By hand, for a push GitHub never ran (Actions disabled at the time). A dispatched run is not a
-  # push, so it cuts no release (release.yml) — push again for that.
+  # By hand, for a push GitHub never ran (Actions disabled at the time). release.yml reads this run
+  # too: it releases only a commit of main whose CI is green.
   workflow_dispatch:
 
 permissions:

@@ -1,25 +1,25 @@
 name: Release
 
-# Two ways a version ships (ADR 0016):
+# Two ways a version ships (ADR 0016, 0074):
 #
-# - `cut`: after a GREEN CI run on a push to main, fold the fragments in changes/ into a release —
-#   CHANGELOG entry, the three version files, the commit, the vX.Y.Z tag, the GitHub Release. No
-#   fragment, nothing to do. Branches never cut a version, so they never conflict over one.
+# - `cut`: once a day, or by hand (urgent fix: `gh workflow run release.yml`), fold every fragment
+#   waiting in changes/ into ONE release — CHANGELOG entry, the three version files, the commit, the
+#   vX.Y.Z tag, the GitHub Release. Only over a green CI of main. No fragment, nothing to do.
 # - `publish`: a vX.Y.Z tag pushed by hand still becomes a GitHub Release, as before.
 #
 # The GitHub Release is created here and not left to the tag: a tag pushed with GITHUB_TOKEN starts
 # no workflow, so `publish` would never see the ones `cut` pushes. Same notes either way
 # (scripts/release-notes.sh) — the in-app update banner links to that page.
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    branches: [main]
+  schedule:
+    - cron: "0 4 * * *" # UTC
+  workflow_dispatch:
   push:
     tags: ["v*.*.*"]
 
 permissions:
   contents: write # the release commit, the tag, the release
+  actions: read # the CI run of the commit being released
 
 # One release at a time, never cancelled half-way: a run stopped between the push and the release
 # would leave a tag with no page for the update banner to land on.
@@ -29,10 +29,7 @@ concurrency:
 
 jobs:
   cut:
-    if: >-
-      github.event_name == 'workflow_run' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -44,6 +41,19 @@ jobs:
       - name: Fold the fragments into a release
         id: cut
         run: echo "version=$(bun scripts/release.ts)" >> "$GITHUB_OUTPUT"
+
+      # A red, running or missing run fails the job: the fragments wait for the next one.
+      - name: Require a green CI on this commit
+        if: steps.cut.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ci="$(gh run list --workflow ci.yml --branch main --commit "$(git rev-parse HEAD)" --limit 1 --json conclusion --jq '.[0].conclusion')"
+          if [ "$ci" != success ]; then
+            echo "::error::CI on $(git rev-parse --short HEAD) is '${ci:-not finished or missing}', not releasing"
+            exit 1
+          fi
 
       - name: Commit, tag, push
         if: steps.cut.outputs.version != ''
@@ -58,7 +68,7 @@ jobs:
           git commit -m "chore(release): $VERSION"
           git tag -a "v$VERSION" -m "Collie $VERSION"
           # Atomic: the commit and its tag land together or not at all. A main that moved meanwhile
-          # refuses the push, and the next green run releases everything still waiting.
+          # refuses the push, and the next run releases everything still waiting.
           git push --atomic origin HEAD:main "v$VERSION"
 
       - name: Create GitHub release

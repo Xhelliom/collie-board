@@ -88,6 +88,9 @@ even when the update rewrites the script). Confirm via the footer build stamp. T
 Windows. On a Linux/macOS host whose Herdr doesn't see bun on its `PATH`, invoke `update-bash`
 instead — or tap **Update** in Settings → Updates, which uses it there (ADR 0054).
 
+`update` follows the tip of `main` and waits for no tag. Releases are cut at most once a day, so the
+checkout can be ahead of the version it shows.
+
 How it advances depends on how you installed, because `herdr plugin install` does **not** clone — it
 `git fetch --depth 1` + `checkout --detach`es, leaving a detached, shallow checkout:
 

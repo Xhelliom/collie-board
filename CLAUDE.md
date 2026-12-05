@@ -33,7 +33,9 @@ Everything meant for the public is in **English**: `README.md`, `docs/usage/`, `
 
 This plugin is **SemVer**ed, and the version is **enforced**, so it never silently drifts. It is
 **cut on `main` by CI, never on a branch**: two branches that each cut one edited the same four
-files and conflicted every time — [ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md).
+files and conflicted every time — [ADR 0016](./.adr/0016-the-version-is-cut-on-main-by-ci.md). It is
+cut **at most once a day, not on each merge** —
+[ADR 0074](./.adr/0074-une-version-par-jour-et-non-par-fusion.md).
 
 **The version lives in three files that must always agree, plus a matching CHANGELOG entry:**
 `herdr-plugin.toml` (canonical — Herdr reads it) · `package.json` · `web/package.json` ·
@@ -51,11 +53,15 @@ manifest) you MUST **add a fragment**, `changes/<branch-slug>.md` (format: [`cha
    change, no prose paragraphs. No commit hash: the release cites the commit the fragment came in
    with, which is why it lands with the feature and not after it.
 
-That is all a branch does. After a green CI on `main`, `.github/workflows/release.yml` runs
-`scripts/release.ts`: every waiting fragment becomes one CHANGELOG entry, the biggest bump wins, the
-three files are aligned, and it commits `chore(release): x.y.z`, pushes the annotated `vX.Y.Z` tag
-with it and creates the GitHub Release. **Pull `main` after it** — the release commit exists only on
-`origin` until you do (see ADR 0016 for what a local merge left unpushed does meanwhile).
+That is all a branch does. A merge releases nothing: the fragment waits in `changes/`. Once a day
+(04:00 UTC), or on demand for an urgent fix (`gh workflow run release.yml`),
+`.github/workflows/release.yml` runs `scripts/release.ts`, provided the CI of `main`'s head is green:
+all waiting fragments become one CHANGELOG entry, the biggest bump wins, the three files are aligned,
+and it commits `chore(release): x.y.z`, pushes the annotated `vX.Y.Z` tag with it and creates the
+GitHub Release. **Pull `main` after it** — the release commit exists only on `origin` until you do
+(see ADR 0016 for what a local merge left unpushed does meanwhile). The app's update follows `main`
+and waits for no tag; only the update banner does. `CHANGELOG.md` starts at 0.390.0, older entries
+are in `docs/archive/`.
 
 Doc-only changes (`*.md`) need no fragment. This is enforced, **but you are the first line**:
 

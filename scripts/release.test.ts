@@ -1,4 +1,7 @@
 import { describe, expect, it } from "bun:test";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { insertEntry, nextVersion, parseFragment, planRelease, setVersion } from "./release.ts";
 
@@ -36,6 +39,30 @@ describe("planRelease", () => {
     expect(entry).toBe(
       "## [0.146.0] - 2026-09-18\n\n### Added\n\n- a feature (bbbbbbb)\n\n### Fixed\n\n- a fix (aaaaaaa)\n- b fix (1234567)\n",
     );
+  });
+});
+
+describe("a day's worth of merges", () => {
+  it("makes one entry: one heading per section, one line per bullet, no blank line between them", () => {
+    const day = Array.from({ length: 30 }, (_, i) =>
+      frag(`${i}.md`, `bump: ${i === 17 ? "major" : "patch"}\n\n### Fixed\n- fix ${i}`),
+    );
+    const { version, entry } = planRelease("0.398.1", day, "2026-12-06", () => null);
+    expect(version).toBe("1.0.0");
+    expect(entry).toBe(`## [1.0.0] - 2026-12-06\n\n### Fixed\n\n${day.map((_, i) => `- fix ${i}`).join("\n")}\n`);
+  });
+
+  it("with no fragment waiting, prints no version and writes nothing", () => {
+    const root = mkdtempSync(join(tmpdir(), "release-"));
+    mkdirSync(join(root, "scripts"));
+    mkdirSync(join(root, "changes"));
+    writeFileSync(join(root, "changes/README.md"), "format");
+    copyFileSync(join(import.meta.dir, "release.ts"), join(root, "scripts/release.ts"));
+    const run = Bun.spawnSync([process.execPath, join(root, "scripts/release.ts")]);
+    expect(run.exitCode).toBe(0);
+    expect(run.stdout.toString()).toBe("");
+    expect(readdirSync(root).sort()).toEqual(["changes", "scripts"]);
+    rmSync(root, { recursive: true });
   });
 });
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
-// Cut a release from the fragments in `changes/` — ADR 0016.
+// Cut a release from the fragments in `changes/` — ADR 0016, 0074.
 //
 // A branch never touches the version: it drops `changes/<slug>.md` instead, a file of its own that no
-// other branch can conflict with. On `main`, CI runs this after a green build: it folds every
+// other branch can conflict with. Once a day (or on demand) CI runs this on `main`: it folds every
 // fragment into one CHANGELOG entry, takes the biggest bump any of them asked for, aligns the three
 // version files, and deletes the fragments. It prints the new version and does nothing else — the
 // commit, the tag and the push are the workflow's (.github/workflows/release.yml).

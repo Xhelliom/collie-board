@@ -1,6 +1,6 @@
 # 0016 — The version is cut on main by CI; a branch only drops a fragment
 
-**Status:** Accepted
+**Status:** Partly superseded by [0074](./0074-une-version-par-jour-et-non-par-fusion.md) — when a version is cut
 **Date:** 2026-09-18
 
 ## Context

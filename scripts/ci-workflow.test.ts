@@ -27,6 +27,19 @@ describe("CI workflows", () => {
     expect(ci).toContain("cd web && bun audit --prod");
   });
 
+  test("release.yml cuts once a day and on demand, never on each merge", () => {
+    expect(release).toContain('- cron: "0 4 * * *"');
+    expect(release).toMatch(/^  workflow_dispatch:$/m);
+    expect(release).not.toContain("workflow_run");
+  });
+
+  test("release.yml publishes only over a green CI of the commit it releases", () => {
+    expect(release).toMatch(/^  actions: read\b/m);
+    const gate = release.indexOf('gh run list --workflow ci.yml --branch main --commit "$(git rev-parse HEAD)"');
+    expect(gate).toBeGreaterThan(-1);
+    expect(gate).toBeLessThan(release.indexOf("git push --atomic"));
+  });
+
   test("@types/bun is a fixed version", () => {
     expect(JSON.parse(read("package.json")).devDependencies["@types/bun"]).toMatch(/^\d+\.\d+\.\d+$/);
   });
