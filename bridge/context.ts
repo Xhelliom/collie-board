@@ -47,7 +47,7 @@ const REFRESH_MS = 30_000;
 const METADATA_TTL_MS = 90_000;
 
 /** The `source` herdr attributes the metadata to (it namespaces reporters). */
-const METADATA_SOURCE = "collie-board";
+const METADATA_SOURCE = "herdwise";
 
 /** Round a ratio to a whole percent, clamped — a transcript can out-run a mis-set window size. */
 export function contextPercent(tokens: number, windowTokens: number): number | null {

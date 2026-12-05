@@ -694,7 +694,7 @@ describe("CopyPromptButton", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: /bbb-222/ }));
 
-    expect(writeText).toHaveBeenCalledWith("/collie-board card bbb-222");
+    expect(writeText).toHaveBeenCalledWith("/herdwise card bbb-222");
     expect(await screen.findByText("Copié")).toBeTruthy();
   });
 

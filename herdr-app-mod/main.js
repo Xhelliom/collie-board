@@ -1,6 +1,6 @@
-// Collie Board — panneau projet + orchestrateur pour herdr-app (ADR 0052 phase 4).
+// Herdwise — panneau projet + orchestrateur pour herdr-app (ADR 0052 phase 4).
 // Lecture : des GET vers le bridge. Une seule écriture, une route existante : POST /api/runs/<id>/launch,
-// le geste de l'opérateur — sans x-collie-pane, donc soumise aux mêmes règles que la PWA (lotOwnerRefusal…).
+// le geste de l'opérateur — sans x-herdwise-pane, donc soumise aux mêmes règles que la PWA (lotOwnerRefusal…).
 // checkAccess (bridge/server.ts) laisse passer une requête sans Origin vers un Host loopback ; rien n'est affaibli.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -224,7 +224,7 @@ export default class CollieBoard extends View {
     return v_flex().id("collie").size_full().min_h(0).p(10).gap(10).bg(t.chrome).text_color(t.foreground).text_size(13)
       .overflow_y_scrollbar()
       .child(h_flex().justify_between().items_center()
-        .child(div().font_semibold().child("Collie · projets"))
+        .child(div().font_semibold().child("Herdwise · projets"))
         .child(div().text_size(11).text_color(t.dim).child(this.loading ? "…" : "")))
       .child(chips)
       .child(body);

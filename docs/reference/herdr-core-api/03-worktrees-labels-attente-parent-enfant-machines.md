@@ -85,7 +85,7 @@ TERM_PROGRAM=ghostty    TERM=xterm-256color  COLORTERM=truecolor
 ```
 
 **Plus de `HERDR_PANE_ID`** (le programme reçoit l'environnement de la session, pas celui de
-l'appelant **[doc]**). Tout ce qui relaie `HERDR_PANE_ID` en `x-collie-pane` (MCP `bridge/mcp.ts`, skill,
+l'appelant **[doc]**). Tout ce qui relaie `HERDR_PANE_ID` en `x-herdwise-pane` (MCP `bridge/mcp.ts`, skill,
 `since-hook.ts`, le curl du prompt de carte) doit lire `HC_TERMINAL_ID` — sinon un agent devient
 `human` pour l'ADR 0010.
 

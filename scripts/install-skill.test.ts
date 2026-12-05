@@ -7,44 +7,51 @@ import { canSymlink } from "./test-env.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const SCRIPT = join(ROOT, "scripts/install-skill.sh");
-const SRC = join(ROOT, "skills/collie-board");
+const SRC = join(ROOT, "skills/herdwise");
 
 const run = (dir: string) => {
   const r = Bun.spawnSync(["bash", SCRIPT], { env: { ...process.env, CLAUDE_SKILLS_DIR: dir, CLAUDE_SKILLS_BACKUP_DIR: join(dir, "..", `${basename(dir)}-backup`) } });
   return { code: r.exitCode, out: r.stdout.toString() };
 };
-const fresh = () => mkdtempSync(join(tmpdir(), "collie-skill-"));
+const fresh = () => mkdtempSync(join(tmpdir(), "herdwise-skill-"));
 
 // A test of a bash script that makes a symlink: it runs where both exist (Git Bash, Developer Mode).
 describe.skipIf(!Bun.which("bash") || !canSymlink)("scripts/install-skill.sh", () => {
   it("links the versioned skill into the skills directory, and says so again as a no-op", () => {
     const dir = fresh();
     expect(run(dir).code).toBe(0);
-    expect(lstatSync(join(dir, "collie-board")).isSymbolicLink()).toBe(true);
-    expect(readlinkSync(join(dir, "collie-board"))).toBe(SRC);
-    expect(readFileSync(join(dir, "collie-board/SKILL.md"), "utf8")).toContain("name: collie-board");
+    expect(lstatSync(join(dir, "herdwise")).isSymbolicLink()).toBe(true);
+    expect(readlinkSync(join(dir, "herdwise"))).toBe(SRC);
+    expect(readFileSync(join(dir, "herdwise/SKILL.md"), "utf8")).toContain("name: herdwise");
     expect(run(dir).out).toContain("already linked");
   });
 
   it("moves an existing real copy aside instead of deleting it", () => {
     const dir = fresh();
-    mkdirSync(join(dir, "collie-board"));
-    writeFileSync(join(dir, "collie-board/SKILL.md"), "my old copy");
+    mkdirSync(join(dir, "herdwise"));
+    writeFileSync(join(dir, "herdwise/SKILL.md"), "my old copy");
     expect(run(dir).code).toBe(0);
-    expect(lstatSync(join(dir, "collie-board")).isSymbolicLink()).toBe(true);
+    expect(lstatSync(join(dir, "herdwise")).isSymbolicLink()).toBe(true);
     // Kept OUTSIDE the skills directory, where a second SKILL.md of the same name would load as a duplicate.
-    expect(readdirSync(dir)).toEqual(["collie-board"]);
+    expect(readdirSync(dir)).toEqual(["herdwise"]);
     const backupDir = join(dir, "..", `${basename(dir)}-backup`);
-    const backup = readdirSync(backupDir).find((f) => f.startsWith("collie-board."))!;
+    const backup = readdirSync(backupDir).find((f) => f.startsWith("herdwise."))!;
     expect(readFileSync(join(backupDir, backup, "SKILL.md"), "utf8")).toBe("my old copy");
   });
 
   it("replaces a stale link and leaves no backup for it", () => {
     const dir = fresh();
-    symlinkSync("/nowhere", join(dir, "collie-board"));
+    symlinkSync("/nowhere", join(dir, "herdwise"));
     expect(run(dir).code).toBe(0);
-    expect(readlinkSync(join(dir, "collie-board"))).toBe(SRC);
-    expect(readdirSync(dir)).toEqual(["collie-board"]);
+    expect(readlinkSync(join(dir, "herdwise"))).toBe(SRC);
+    expect(readdirSync(dir)).toEqual(["herdwise"]);
+  });
+
+  it("takes the skill's old collie-board link away, so the old name stops loading", () => {
+    const dir = fresh();
+    symlinkSync("/old/checkout/skills/collie-board", join(dir, "collie-board"));
+    expect(run(dir).code).toBe(0);
+    expect(readdirSync(dir)).toEqual(["herdwise"]);
   });
 
   it("the skill it installs exists in the repo", () => {

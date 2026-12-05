@@ -14,7 +14,7 @@ import { OrchestratorNudger } from "./orchestrator-nudge.ts";
 import { NotifyLog } from "./notify-log.ts";
 import type { EngineSnapshot } from "./state-engine.ts";
 
-const PANE = { "x-collie-pane": "o1" };
+const PANE = { "x-herdwise-pane": "o1" };
 const repo = mkdtempSync(join(tmpdir(), "collie-goal-auto-"));
 mkdirSync(join(repo, ".git"));
 

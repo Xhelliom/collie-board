@@ -45,7 +45,7 @@ describe("handleRollback", () => {
 
   it("refuses an agent pane", async () => {
     const d = deps();
-    const req = new Request(URL_, { method: "POST", headers: { "x-collie-pane": "w1:p1" } });
+    const req = new Request(URL_, { method: "POST", headers: { "x-herdwise-pane": "w1:p1" } });
     expect((await handleRollback(req, "0.256.0", d)).status).toBe(403);
     expect(d.invoked).toBe(0);
   });
@@ -78,7 +78,7 @@ describe("handleUpdate", () => {
   it("is POST only, and refuses an agent pane", async () => {
     const d = deps();
     expect((await handleUpdate(new Request("http://127.0.0.1/api/update/apply"), d)).status).toBe(405);
-    const pane = new Request("http://127.0.0.1/api/update/apply", { method: "POST", headers: { "x-collie-pane": "w1:p1" } });
+    const pane = new Request("http://127.0.0.1/api/update/apply", { method: "POST", headers: { "x-herdwise-pane": "w1:p1" } });
     expect((await handleUpdate(pane, d)).status).toBe(403);
     expect(d.invoked).toBe(0);
   });

@@ -249,10 +249,10 @@ describe("redact — the board's wiring", () => {
     expect(out.n).toBe(3);
   });
 
-  test("COLLIE_BOARD_REDACT=off turns the mask off", () => {
+  test("HERDWISE_REDACT=off turns the mask off", () => {
     const run = (value: string) =>
       Bun.spawnSync(["bun", "-e", `import { redactText } from "./bridge/redact.ts"; process.stdout.write(redactText(process.argv[1]))`, OPENAI], {
-        env: { ...process.env, COLLIE_BOARD_REDACT: value },
+        env: { ...process.env, HERDWISE_REDACT: value },
       }).stdout.toString();
     expect(run("off")).toBe(OPENAI);
     expect(run("")).not.toBe(OPENAI);

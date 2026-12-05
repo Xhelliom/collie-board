@@ -1,12 +1,12 @@
 import { defineMessages } from "../define";
 
-// Settings → About: how this Collie runs (bridge/about.ts). `about.<row>.<key>` says what is,
+// Settings → About: how this Herdwise runs (bridge/about.ts). `about.<row>.<key>` says what is,
 // `….fix` what to do when the row is not green.
 export const about = defineMessages({
   "settings.tab.about": { en: "About", fr: "À propos" },
   "about.hint": {
-    en: "How this Collie runs, read live from the bridge. Nothing secret is shown: a key is only said to be configured.",
-    fr: "Comment tourne ce Collie, lu en direct sur le pont. Rien de secret n'est affiché : une clé est seulement dite configurée.",
+    en: "How this Herdwise runs, read live from the bridge. Nothing secret is shown: a key is only said to be configured.",
+    fr: "Comment tourne ce Herdwise, lu en direct sur le pont. Rien de secret n'est affiché : une clé est seulement dite configurée.",
   },
   "about.error": { en: "Couldn't read the bridge's state.", fr: "Impossible de lire l'état du pont." },
   "about.retry": { en: "Read again", fr: "Relire" },
@@ -16,7 +16,7 @@ export const about = defineMessages({
   "about.state.off": { en: "Not in use", fr: "Inutilisé" },
   "about.state.updating": { en: "Updating", fr: "En cours" },
 
-  "about.version": { en: "Collie", fr: "Collie" },
+  "about.version": { en: "Herdwise", fr: "Herdwise" },
   "about.version.current": { en: "Version {current}, build {build} — up to date.", fr: "Version {current}, build {build} — à jour." },
   "about.version.update": { en: "Version {current}, build {build}. Version {latest} is out.", fr: "Version {current}, build {build}. La version {latest} est sortie." },
   "about.version.update.fix": {
@@ -71,16 +71,16 @@ export const about = defineMessages({
   "about.service": { en: "Service", fr: "Service" },
   "about.service.ok": { en: "Run by systemd --user, started at boot, lingering on: it survives your logout.", fr: "Lancé par systemd --user, activé au boot, lingering actif : il survit à votre déconnexion." },
   "about.service.manual": { en: "Not run by systemd: it stops with the terminal that started it.", fr: "Pas lancé par systemd : il s'arrête avec le terminal qui l'a démarré." },
-  "about.service.manual.fix": { en: "Install it as a service: <c>herdr plugin action invoke start --plugin herdr.collie-board</c>", fr: "Installez-le en service : <c>herdr plugin action invoke start --plugin herdr.collie-board</c>" },
+  "about.service.manual.fix": { en: "Install it as a service: <c>herdr plugin action invoke start --plugin herdr.herdwise</c>", fr: "Installez-le en service : <c>herdr plugin action invoke start --plugin herdr.herdwise</c>" },
   "about.service.notEnabled": { en: "Run by systemd --user, but not enabled at boot.", fr: "Lancé par systemd --user, mais pas activé au boot." },
-  "about.service.notEnabled.fix": { en: "Enable it: <c>herdr plugin action invoke start --plugin herdr.collie-board</c>", fr: "Activez-le : <c>herdr plugin action invoke start --plugin herdr.collie-board</c>" },
+  "about.service.notEnabled.fix": { en: "Enable it: <c>herdr plugin action invoke start --plugin herdr.herdwise</c>", fr: "Activez-le : <c>herdr plugin action invoke start --plugin herdr.herdwise</c>" },
   "about.service.noLinger": { en: "Run by systemd --user and enabled, but lingering is off: it stops when you log out.", fr: "Lancé par systemd --user et activé, mais lingering inactif : il s'arrête quand vous vous déconnectez." },
   "about.service.noLinger.fix": { en: "Turn lingering on, once: <c>loginctl enable-linger</c>", fr: "Activez le lingering, une fois : <c>loginctl enable-linger</c>" },
   "about.service.na": { en: "No systemd on this system: started by hand or by the plugin.", fr: "Pas de systemd sur ce système : démarré à la main ou par le plugin." },
 
   "about.frontDoor": { en: "Front door", fr: "Porte d'entrée" },
-  "about.frontDoor.tailscale": { en: "tailscale serve, managed by Collie (tailnet only, never funnel).", fr: "tailscale serve, géré par Collie (tailnet seulement, jamais funnel)." },
-  "about.frontDoor.proxy": { en: "Your own reverse proxy (COLLIE_BOARD_SKIP_SERVE): Collie publishes nothing.", fr: "Votre propre proxy (COLLIE_BOARD_SKIP_SERVE) : Collie ne publie rien." },
+  "about.frontDoor.tailscale": { en: "tailscale serve, managed by Herdwise (tailnet only, never funnel).", fr: "tailscale serve, géré par Herdwise (tailnet seulement, jamais funnel)." },
+  "about.frontDoor.proxy": { en: "Your own reverse proxy (HERDWISE_SKIP_SERVE): Herdwise publishes nothing.", fr: "Votre propre proxy (HERDWISE_SKIP_SERVE) : Herdwise ne publie rien." },
 
   "about.push": { en: "Push notifications", fr: "Notifications push" },
   "about.push.on": { en: "VAPID keys configured; {devices} device(s) subscribed.", fr: "Clés VAPID configurées ; {devices} appareil(s) abonné(s)." },
@@ -95,7 +95,7 @@ export const about = defineMessages({
   "about.copilot": { en: "Copilot", fr: "Copilote" },
   "about.copilot.live": { en: "On, its pane is alive.", fr: "Activé, son pane est vivant." },
   "about.copilot.idle": { en: "On, no pane right now: it starts one at its next request.", fr: "Activé, pas de pane en ce moment : il en ouvre un à sa prochaine demande." },
-  "about.copilot.off": { en: "Off (it spends your quota). <c>COLLIE_BOARD_COPILOT=on</c> turns it on.", fr: "Désactivé (il consomme votre quota). <c>COLLIE_BOARD_COPILOT=on</c> l'active." },
+  "about.copilot.off": { en: "Off (it spends your quota). <c>HERDWISE_COPILOT=on</c> turns it on.", fr: "Désactivé (il consomme votre quota). <c>HERDWISE_COPILOT=on</c> l'active." },
 
   "about.lead": { en: "Lot lead", fr: "Lead de lot" },
   "about.lead.none": { en: "No lot running, so no lead.", fr: "Aucun lot en cours, donc pas de lead." },
@@ -111,5 +111,5 @@ export const about = defineMessages({
   "about.peers.none": { en: "No paired machine.", fr: "Aucune machine appairée." },
   "about.peers.all": { en: "{up} of {total} paired machine(s) reachable.", fr: "{up} machine(s) appairée(s) sur {total} joignable(s)." },
   "about.peers.some": { en: "{up} of {total} reachable — not answering: {down}.", fr: "{up} sur {total} joignable(s) — ne répond pas : {down}." },
-  "about.peers.some.fix": { en: "Check that Collie runs on that machine, then « Test the connection » in the Peers tab.", fr: "Vérifiez que Collie tourne sur cette machine, puis « Tester la connexion » dans l'onglet Pairs." },
+  "about.peers.some.fix": { en: "Check that Herdwise runs on that machine, then « Test the connection » in the Peers tab.", fr: "Vérifiez que Herdwise tourne sur cette machine, puis « Tester la connexion » dans l'onglet Pairs." },
 });

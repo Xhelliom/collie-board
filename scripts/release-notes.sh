@@ -23,13 +23,13 @@ cat <<'EOF'
 Update the plugin — pulls, rebuilds, restarts, and re-links (runs from any directory):
 
 ```
-herdr plugin action invoke update --plugin herdr.collie-board
+herdr plugin action invoke update --plugin herdr.herdwise
 ```
 
 Or just restart the bridge to pick up an already-built change:
 
 ```
-herdr plugin action invoke restart --plugin herdr.collie-board
+herdr plugin action invoke restart --plugin herdr.herdwise
 ```
 
 Under herdr-core alone (`hc`), there are no plugin actions — that command answers
@@ -37,6 +37,6 @@ Under herdr-core alone (`hc`), there are no plugin actions — that command answ
 path for your machine):
 
 ```
-bash <plugin checkout>/scripts/collie-board-ctl.sh update    # or: restart
+bash <plugin checkout>/scripts/herdwise-ctl.sh update    # or: restart
 ```
 EOF

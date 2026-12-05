@@ -12,7 +12,7 @@ Partie de [`ARCHITECTURE.md`](../../ARCHITECTURE.md), qui en est le sommaire.
   on Windows (named after the full socket path). `bridge/dial.ts` is the only place that knows the
   difference: `Bun.connect({unix})` on POSIX, `node:net` on Windows. The wire protocol is identical —
   the `interprocess` crate Herdr uses inserts no framing or metadata, so the same newline-delimited
-  JSON-RPC speaks to both, streaming `events.subscribe` included. `COLLIE_BOARD_HERDR_DIAL=net` forces the
+  JSON-RPC speaks to both, streaming `events.subscribe` included. `HERDWISE_HERDR_DIAL=net` forces the
   Windows dialer anywhere, which is how that branch stays tested off Windows.
 - **Output model: poll, not stream — event-poked.** Herdr exposes `pane.read` (snapshot) and
   `pane.output_matched` (regex event) but **no raw output-stream event**, so there is nothing to
@@ -22,8 +22,8 @@ Partie de [`ARCHITECTURE.md`](../../ARCHITECTURE.md), qui en est le sommaire.
   (full contract in [`HERDR_API.md`](../reference/HERDR_API.md)). A long-lived `events.subscribe` stream runs
   alongside purely to **poke** that poll: lifecycle events plus a per-agent-pane
   `pane.agent_status_changed` subscription trigger an immediate debounced re-poll, while the interval
-  relaxes to `COLLIE_BOARD_POLL_IDLE_MS` (12 s default) whenever the stream is healthy and drops back to
-  the fast `COLLIE_BOARD_POLL_MS` when it isn't. **The snapshot poll stays the source of truth throughout —
+  relaxes to `HERDWISE_POLL_IDLE_MS` (12 s default) whenever the stream is healthy and drops back to
+  the fast `HERDWISE_POLL_MS` when it isn't. **The snapshot poll stays the source of truth throughout —
   a missed event costs one interval, never correctness.**
 - **Scrollback comes from the transcript, not the terminal.** An agent's TUI runs on the *alternate
   screen* (`ESC[?1049h`), so the emulator keeps no scrollback ring and `pane.read` can never return

@@ -142,7 +142,7 @@ export function originUrlOf(gitConfig: string): string {
 }
 
 /**
- * The repo the release check reads. `COLLIE_BOARD_UPDATE_REPO` wins (`off` disables it); left unset,
+ * The repo the release check reads. `HERDWISE_UPDATE_REPO` wins (`off` disables it); left unset,
  * it is the GitHub `origin` of the checkout the plugin runs from — a `herdr plugin install` from
  * GitHub, or a clone, already names the repo its releases come from, so no setup step has to (the
  * Windows node had none, and saw no update). Reads `.git/config` as a file: no `git` subprocess.
@@ -152,7 +152,7 @@ export function resolveUpdateRepo(
   rootDir: string,
   read: (path: string) => string | undefined = readOrUndefined,
 ): string {
-  const set = env.COLLIE_BOARD_UPDATE_REPO?.trim();
+  const set = env.HERDWISE_UPDATE_REPO?.trim();
   if (set) return set.toLowerCase() === "off" ? "" : set;
   const dotGit = read(join(rootDir, ".git"));
   // A directory reads as undefined; a worktree's `.git` is a file naming its gitdir, whose

@@ -15,10 +15,10 @@ watching the TUI. A long-lived network daemon must be supervised independently.
   ([ADR 0046 §7](../../.adr/0046-multi-machine-un-collie-central-et-des-noeuds.md)).
 - **Every action that runs on Windows is `bun scripts/ctl.ts <id>`, on every platform** — Herdr
   allows one command per action id ([ADR 0050](../../.adr/0050-every-action-runs-ctl-ts-because-herdr-allows-one-command-per-id.md)).
-  ctl.ts hands the command to `collie-board-ctl.sh` on Linux/macOS and runs it itself on Windows.
+  ctl.ts hands the command to `herdwise-ctl.sh` on Linux/macOS and runs it itself on Windows.
 - **The Herdr plugin stays — as a thin registration/launcher,** so the bridge shows up in
   `herdr plugin list` and Herdr conventions still apply. Its `[[actions]]` do things like
-  `systemctl --user start collie-board` and **print the tailnet URL**; they do *not* host the server. A
+  `systemctl --user start herdwise` and **print the tailnet URL**; they do *not* host the server. A
   `[[build]]` step builds the web UI on `herdr plugin install` (GitHub); local `link` installs skip
   it and build lazily on first `start`. Concretely that's `[[actions]]` + `[[build]]` and nothing
   else: `[[panes]]` is what this section argues against, and `[[events]]` would duplicate the

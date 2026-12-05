@@ -60,7 +60,7 @@ describe("AppNav — sidebar (desktop, always mounted)", () => {
 
   it("stays full on an entered screen: labels and Home lit on a pane, Agents on a space", () => {
     const pane = renderAt("/pane/w1%3Ap1");
-    expect(within(pane.sidebar).getByText("Collie Board")).toBeInTheDocument();
+    expect(within(pane.sidebar).getByText("Herdwise")).toBeInTheDocument();
     expect(within(pane.sidebar).getByRole("button", { name: /Home/ })).toHaveAttribute("aria-current", "page");
     pane.router.dispose();
     const space = renderAt("/space/w1");

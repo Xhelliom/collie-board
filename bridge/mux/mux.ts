@@ -161,13 +161,13 @@ export interface WireAgent extends WirePane {
 
 /**
  * Where herdr-app files a pane the BOARD starts (hc only — herdr 0.9 has its own workspaces and ignores
- * it): one tab per `tab` id, titled `title`, in the one « Collie Board » space. Never set it for a
+ * it): one tab per `tab` id, titled `title`, in the one « Herdwise » space. Never set it for a
  * shell the operator opens himself: his terminals stay out of that space.
  */
 export interface BoardTab {
   tab: string;
   title: string;
-  /** The herdr-app space to file it in, by name; absent = « Collie Board ». */
+  /** The herdr-app space to file it in, by name; absent = « Herdwise ». */
   space?: string;
 }
 

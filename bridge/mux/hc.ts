@@ -55,16 +55,17 @@ const NAME_LABEL = "collie.name";
  * the tab should carry — the app names nothing from a label, the name is written in its document.
  */
 const APP_SPACE = "collie-board";
-export const APP_SPACE_NAME = "Collie Board";
+export const APP_SPACE_NAME = "Herdwise";
 const SPACE_LABEL = "herdr.space";
 const TAB_LABEL = "herdr.tab";
 const TITLE_LABEL = "collie.tab";
 /** The space's name as the operator typed it (`BoardTab.space`): what the app is told, and what the board shows. */
 const SPACE_NAME_LABEL = "collie.space";
 
-/** herdr-app's space id for a name: « Collie Board » is the board's own, any other is `collie-<slug>`; null = no letter or digit in it. */
+/** herdr-app's space id for a name: « Herdwise » is the board's own, any other is `collie-<slug>`; null = no letter or digit in it. */
 export function appSpaceId(name?: string | null): string | null {
-  if (!name || name.trim().toLowerCase() === APP_SPACE_NAME.toLowerCase()) return APP_SPACE;
+  // « Collie Board » is the board's space under its name before Herdwise (ADR 0076).
+  if (!name || [APP_SPACE_NAME.toLowerCase(), "collie board"].includes(name.trim().toLowerCase())) return APP_SPACE;
   const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return slug ? `collie-${slug}` : null;
 }

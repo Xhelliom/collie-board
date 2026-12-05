@@ -80,8 +80,8 @@ export function manualChecksPrompt(cardId: string): string {
     "user's words. Never a route, a file name or a PR: the card already shows those. `capability` is what the",
     "user can now DO (« Lancer une carte sur dev depuis l'éditeur »), `usageGroup` the use it serves",
     "(« Piloter une autre machine »). A step may point at a deliverable you published: \"shot\":\"<its name>\".",
-    `  curl -s -X PATCH "http://127.0.0.1:\${COLLIE_BOARD_PORT:-8788}/api/cards/${cardId}" -H 'content-type: application/json' \\`,
-    `    -H "x-collie-pane: \${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -d '{"capability":"…","usageGroup":"…","manualChecks":[{"text":"…","expected":"…"}]}'`,
+    `  curl -s -X PATCH "http://127.0.0.1:\${HERDWISE_PORT:-8788}/api/cards/${cardId}" -H 'content-type: application/json' \\`,
+    `    -H "x-herdwise-pane: \${HERDR_PANE_ID:-$HC_TERMINAL_ID}" -d '{"capability":"…","usageGroup":"…","manualChecks":[{"text":"…","expected":"…"}]}'`,
     "Purely internal work (tests, refactor, an invisible fix): write nothing.",
     "Then read GET /api/recette?repo=<this card's repo>: if a `todo` entry of ANOTHER card describes a screen or",
     "a label this card just changed, rewrite its steps (same PATCH on its id, same rules). Never a verdict.",
@@ -254,7 +254,7 @@ export async function handleRecetteRoute(pathname: string, req: Request, ctx: Bo
   const m = VERDICT_ROUTE.exec(pathname);
   if (!m) return null;
   if (req.method !== "POST") return ctx.text("method not allowed", 405);
-  if (req.headers.get("x-collie-pane")?.trim()) return ctx.text("the verdict is the operator's — an agent does not pass its own recette", 403);
+  if (req.headers.get("x-herdwise-pane")?.trim()) return ctx.text("the verdict is the operator's — an agent does not pass its own recette", 403);
   const denied = ctx.guard("write");
   if (denied) return denied;
   let cardId: string, stepId: string;
@@ -310,7 +310,7 @@ export async function handleRecetteRoute(pathname: string, req: Request, ctx: Bo
 /** `POST /api/cards/<id>/checks/<stepId>/prepare` — the operator asks the project's orchestrator to bring them to a step. */
 async function prepareRoute(m: RegExpExecArray, req: Request, ctx: BoardContext): Promise<Response> {
   if (req.method !== "POST") return ctx.text("method not allowed", 405);
-  if (req.headers.get("x-collie-pane")?.trim()) return ctx.text("asking for a test to be prepared is the operator's gesture", 403);
+  if (req.headers.get("x-herdwise-pane")?.trim()) return ctx.text("asking for a test to be prepared is the operator's gesture", 403);
   const denied = ctx.guard("write");
   if (denied) return denied;
   let cardId: string, stepId: string;
@@ -358,7 +358,7 @@ async function asideRoute(m: RegExpExecArray, req: Request, ctx: BoardContext): 
   if (typeof body.aside !== "boolean") return ctx.text("aside must be a boolean", 400);
   if (body.note !== undefined && body.note !== null && typeof body.note !== "string") return ctx.text("bad note", 400);
   const note = typeof body.note === "string" ? body.note.trim() : "";
-  const pane = req.headers.get("x-collie-pane")?.trim();
+  const pane = req.headers.get("x-herdwise-pane")?.trim();
   if (pane && !note) return ctx.text("an agent says why: a note is required", 400);
   const repo = card.repoPath;
   const by = pane ? `agent ${pane}` : (repo && ctx.db.repoShare(repo) && ctx.db.peerIdentity(repo)) || "operator";

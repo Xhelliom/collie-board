@@ -10,7 +10,7 @@
 **What you should see**: the project appears under “Projects in progress” (Home) with “No objective”; the board's **Repo** selector offers it.
 
 **Traps**
-- Only git repos on the machine running Collie are offered. A repo on another machine is driven through a peer ([12](./12-machines-and-people.md)).
+- Only git repos on the machine running Herdwise are offered. A repo on another machine is driven through a peer ([12](./12-machines-and-people.md)).
 - A repo otherwise shows up only once it has cards or an agent; adding it by hand keeps it in the list.
 
 ## Start the orchestrator

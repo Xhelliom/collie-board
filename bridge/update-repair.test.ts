@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { handleUpdateRepairRoute, repairBrief, UPDATE_REPAIR_ROUTE } from "./update-repair.ts";
 
 process.env.CLAUDE_CONFIG_DIR = mkdtempSync(join(tmpdir(), "repair-claude-"));
-const failure = { command: "herdr plugin action invoke update-bash --plugin herdr.collie-board", output: "line 1\nerror: check-version.sh a échoué (code 141)" };
+const failure = { command: "herdr plugin action invoke update-bash --plugin herdr.herdwise", output: "line 1\nerror: check-version.sh a échoué (code 141)" };
 
 function setup() {
   const calls: string[] = [];
@@ -45,7 +45,7 @@ describe("POST /api/update/repair", () => {
 
   it("is refused to an agent pane, and has nothing to do without a failure", async () => {
     const { calls, post } = setup();
-    expect((await post({ "x-collie-pane": "p1" }))!.status).toBe(403);
+    expect((await post({ "x-herdwise-pane": "p1" }))!.status).toBe(403);
     expect((await post({}, null))!.status).toBe(409);
     expect(calls).toEqual([]);
   });

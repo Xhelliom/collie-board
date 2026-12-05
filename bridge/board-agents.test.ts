@@ -24,7 +24,7 @@ describe("the board agents' restart", () => {
   it("refuses an agent pane, and closes nothing", async () => {
     let closed = 0;
     const { ctx } = ctxWith({ paneId: "p1", restart: async () => (closed++, true) });
-    const res = await handleBoardAgentsRoute(BOARD_AGENTS_RESTART_ROUTE, post({ role: "copilot" }, { "x-collie-pane": "w1:p2" }), ctx);
+    const res = await handleBoardAgentsRoute(BOARD_AGENTS_RESTART_ROUTE, post({ role: "copilot" }, { "x-herdwise-pane": "w1:p2" }), ctx);
     expect(res!.status).toBe(403);
     expect(closed).toBe(0);
   });

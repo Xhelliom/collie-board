@@ -118,10 +118,10 @@ function Sidebar({ data }: { data: HomeData }) {
         type="button"
         onClick={() => navigate(homePath(data.session))}
         className="mb-4 flex items-center gap-2.5 rounded-lg px-1 py-1 text-left"
-        aria-label={!gallop && !lost ? "Collie Board" : lost ? t("nav.mark.lost") : t("nav.mark.reconnecting")}
+        aria-label={!gallop && !lost ? "Herdwise" : lost ? t("nav.mark.lost") : t("nav.mark.reconnecting")}
       >
         <NavMark gallop={gallop} lost={lost} size={32} />
-        <span className="text-[15px] font-semibold tracking-[-0.02em]">Collie Board</span>
+        <span className="text-[15px] font-semibold tracking-[-0.02em]">Herdwise</span>
       </button>
 
       <div className="flex flex-col gap-0.5">

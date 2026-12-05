@@ -22,7 +22,7 @@ import { KeptMcpSettings } from "@/components/kept-mcp-settings";
 
 // The Claude Code allow rule an autonomous launch needs, or each one waits on a prompt in the
 // orchestrator's pane. Shown, never written: the bridge does not touch the user's Claude settings.
-// shortcut: the default port — the UI does not know COLLIE_BOARD_PORT; the hint says to adjust it.
+// shortcut: the default port — the UI does not know HERDWISE_PORT; the hint says to adjust it.
 
 export const LAUNCH_PERMISSION = "Bash(curl -s -X POST http://127.0.0.1:8788/api/runs/*/launch*)";
 

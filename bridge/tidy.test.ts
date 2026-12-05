@@ -108,7 +108,7 @@ describe("POST /api/tidy/close", () => {
 
   it("refuses an agent pane: tidying is the operator's gesture", async () => {
     const w = setup([pane("d", { status: "done" })]);
-    expect((await w.post({ paneIds: ["d"] }, { "x-collie-pane": "w1:p1" })).status).toBe(403);
+    expect((await w.post({ paneIds: ["d"] }, { "x-herdwise-pane": "w1:p1" })).status).toBe(403);
     expect(w.closed).toEqual([]);
   });
 });

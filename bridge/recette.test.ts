@@ -78,7 +78,7 @@ describe("PATCH /api/cards/:id — manualChecks", () => {
   test("an agent pane may write its card's recette", async () => {
     const db = board();
     const card = db.createCard({ title: "t", repoPath: REPO });
-    const res = await call(db, "PATCH", `/api/cards/${card.id}`, { capability: "Voir X", manualChecks: [{ text: "Ouvrir X", expected: "X s'affiche" }] }, { "x-collie-pane": "p1" });
+    const res = await call(db, "PATCH", `/api/cards/${card.id}`, { capability: "Voir X", manualChecks: [{ text: "Ouvrir X", expected: "X s'affiche" }] }, { "x-herdwise-pane": "p1" });
     expect(res.status).toBe(200);
     const after = db.getCard(card.id)!;
     expect(after.capability).toBe("Voir X");
@@ -91,7 +91,7 @@ describe("POST /api/cards/:id/checks/:step — the verdict", () => {
   test("refused to an agent pane: an agent does not pass its own recette", async () => {
     const db = board();
     const card = delivered(db);
-    const res = await call(db, "POST", `/api/cards/${card.id}/checks/a`, { status: "ok" }, { "x-collie-pane": "p1" });
+    const res = await call(db, "POST", `/api/cards/${card.id}/checks/a`, { status: "ok" }, { "x-herdwise-pane": "p1" });
     expect(res.status).toBe(403);
     expect(db.getCard(card.id)!.checkVerdicts).toEqual({});
   });
@@ -138,7 +138,7 @@ describe("POST /api/cards/:id/checks/:step/prepare", () => {
   test("refused to an agent pane, 409 with no orchestrator", async () => {
     const db = board();
     const card = delivered(db);
-    expect((await call(db, "POST", `/api/cards/${card.id}/checks/a/prepare`, {}, { "x-collie-pane": "p1" })).status).toBe(403);
+    expect((await call(db, "POST", `/api/cards/${card.id}/checks/a/prepare`, {}, { "x-herdwise-pane": "p1" })).status).toBe(403);
     expect((await call(db, "POST", `/api/cards/${card.id}/checks/zz/prepare`, {})).status).toBe(404);
     expect((await call(db, "POST", `/api/cards/${card.id}/checks/a/prepare`, {})).status).toBe(409);
   });
@@ -310,7 +310,7 @@ describe("mise de côté", () => {
     expect(db.recetteAsideDaysOf(REPO)).toBe(60);
     expect((await read(db)).find((x) => x.cardId === card.id)!.aside).toBe(false);
     expect((await call(db, "POST", "/api/repos/recette-aside", { path: REPO, days: 0 })).status).toBe(400);
-    expect((await call(db, "POST", "/api/repos/recette-aside", { path: REPO, days: 5 }, { "x-collie-pane": "p1" })).status).toBe(403);
+    expect((await call(db, "POST", "/api/repos/recette-aside", { path: REPO, days: 5 }, { "x-herdwise-pane": "p1" })).status).toBe(403);
   });
 
   test("à la main : un bouton met de côté, un bouton remet en file — même une entrée ancienne", async () => {
@@ -330,7 +330,7 @@ describe("mise de côté", () => {
   test("un agent met de côté avec une note obligatoire, tracée ; il ne pose toujours pas de verdict", async () => {
     const db = board();
     const card = delivered(db);
-    const as = { "x-collie-pane": "p1" };
+    const as = { "x-herdwise-pane": "p1" };
     expect((await call(db, "POST", `/api/cards/${card.id}/recette-aside`, { aside: true }, as)).status).toBe(400);
     expect((await call(db, "POST", `/api/cards/${card.id}/recette-aside`, { aside: true, note: "  " }, as)).status).toBe(400);
     expect((await call(db, "POST", `/api/cards/${card.id}/recette-aside`, { aside: true, note: "périmé, refondu" }, as)).status).toBe(200);

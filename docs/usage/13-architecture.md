@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** ✅ decided — Collie Board usage guide
+**Status:** ✅ decided — Herdwise usage guide
 
 Part of [`README.md`](../../README.md), which is its table of contents.
 
@@ -13,7 +13,7 @@ A small Bun process sits between your phone and Herdr — the browser never touc
   tailscale serve        terminates TLS, injects the identity header
      │  127.0.0.1:PORT    (the bridge binds loopback only)
      ▼
-  Collie bridge (Bun)    serves the UI + a small JSON API; polls Herdr
+  Herdwise bridge (Bun)    serves the UI + a small JSON API; polls Herdr
      │                   ├─ bun:sqlite   the cards (durable)
      │                   └─ git(1)       worktree + diff + merge, argv never a shell
      │  one-shot JSON-RPC over a Unix socket

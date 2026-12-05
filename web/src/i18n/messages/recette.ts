@@ -53,7 +53,7 @@ export const recette = defineMessages({
   "recette.where.documents": { en: "{repo}'s Documents tab", fr: "onglet Documents de {repo}" },
   "recette.where.project": { en: "{repo}'s Project tab", fr: "onglet Projet de {repo}" },
   "recette.where.board": { en: "{repo}'s Cards tab", fr: "onglet Cartes de {repo}" },
-  "recette.where.settings": { en: "Collie's settings", fr: "réglages de Collie" },
+  "recette.where.settings": { en: "Herdwise's settings", fr: "réglages de Herdwise" },
   "recette.where.home": { en: "the home screen", fr: "l'accueil" },
   "recette.where.card": { en: "the card's page", fr: "la fiche de la carte" },
   "recette.help": { en: "How it works", fr: "Comment ça marche" },

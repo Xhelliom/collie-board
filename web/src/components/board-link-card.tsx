@@ -9,7 +9,7 @@ import type { BoardLink } from "@/lib/board-link";
 import { ROOT_ROUTE_ID, type HomeData } from "@/lib/loaders";
 import { paneDisplayName } from "@/lib/types";
 
-// What a Collie Board link in the reading view turns into: the card (or session) it names, live —
+// What a Herdwise link in the reading view turns into: the card (or session) it names, live —
 // title, column, repo — and one tap to open it. Read from the same endpoints the screens use (the
 // card fetch is ETag-conditional), never on a timer. Anything it cannot resolve falls back to the
 // plain link, so a deleted card never leaves a dead box. Text nodes only.

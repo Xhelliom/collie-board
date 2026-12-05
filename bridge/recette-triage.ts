@@ -201,7 +201,7 @@ export async function handleTriageRoute(pathname: string, req: Request, ctx: Boa
     return ctx.json({ triage: { proposal, proposedBy, proposedAt, applied: applied && { by: applied.by, at: applied.at, skipped: applied.skipped.length }, summary: triageSummary(proposal) } });
   }
 
-  const pane = req.headers.get("x-collie-pane")?.trim();
+  const pane = req.headers.get("x-herdwise-pane")?.trim();
   const denied = ctx.guard("write");
   if (denied) return denied;
   const save = () => ctx.db.setRecetteTriage(JSON.stringify(store));

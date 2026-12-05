@@ -60,14 +60,14 @@ describe("recette triage", () => {
       groups: [{ usage: "Usage", title: "Les gestes", cardIds: [g1.id, g2.id] }],
     };
     expect((await call(db, "PUT", Q, { ...proposal, groups: [{ title: "x", cardIds: [g1.id, "nope"] }] })).status).toBe(400);
-    expect((await call(db, "PUT", Q, proposal, { "x-collie-pane": "p1" })).status).toBe(200); // an agent may propose
+    expect((await call(db, "PUT", Q, proposal, { "x-herdwise-pane": "p1" })).status).toBe(200); // an agent may propose
     const got = (await (await call(db, "GET", Q)).json()) as { triage: { summary: Record<string, number>; applied: unknown } };
     expect(got.triage.summary).toEqual({ obsolete: 1, obsoleteSteps: 1, groups: 1, grouped: 2 });
     expect(got.triage.applied).toBeNull();
 
     // The operator's gesture only.
-    expect((await call(db, "POST", Q, {}, { "x-collie-pane": "p1" })).status).toBe(403);
-    expect((await call(db, "DELETE", Q, {}, { "x-collie-pane": "p1" })).status).toBe(403);
+    expect((await call(db, "POST", Q, {}, { "x-herdwise-pane": "p1" })).status).toBe(403);
+    expect((await call(db, "DELETE", Q, {}, { "x-herdwise-pane": "p1" })).status).toBe(403);
     expect((await call(db, "POST", Q, {})).status).toBe(200);
     expect((await call(db, "POST", Q, {})).status).toBe(409);
 

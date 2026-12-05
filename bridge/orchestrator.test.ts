@@ -72,7 +72,7 @@ describe("the orchestrator's identity", () => {
     const p = orchestratorPrompt("/g/app");
     expect(p).toContain("/g/app");
     expect(p).toContain("JAMAIS");
-    expect(p).toContain("x-collie-pane");
+    expect(p).toContain("x-herdwise-pane");
   });
 
   it("is told the board pushes the end of a lot: only its questions go to the phone", () => {
@@ -124,7 +124,7 @@ describe("startOrchestrator", () => {
     const at = new Date(Date.now() - 14 * 3_600_000).toISOString(); // a night off is not sleep
     const line = (type: string, content: string, extra = {}) => JSON.stringify({ type, timestamp: at, message: { content, ...extra } });
     const orch = "11111111-0000-4000-8000-000000000001";
-    writeFileSync(join(dir, `${orch}.jsonl`), [line("user", `${orchestratorMarker("/g/app")} dans Collie Board.`), line("assistant", "ok", { stop_reason: "end_turn" })].join("\n"));
+    writeFileSync(join(dir, `${orch}.jsonl`), [line("user", `${orchestratorMarker("/g/app")} dans Herdwise.`), line("assistant", "ok", { stop_reason: "end_turn" })].join("\n"));
     // The operator's own session in the same checkout, newer: not the orchestrator's.
     const mine = join(dir, "22222222-0000-4000-8000-000000000002.jsonl");
     writeFileSync(mine, line("user", "une question à moi"));
@@ -220,7 +220,7 @@ describe("/api/orchestrator", () => {
     const db = new BoardDb(":memory:");
     const a = db.createCard({ title: "a", repoPath: "/r", status: "ready" });
     const lot = db.createRun({ repoPath: "/r", cardIds: [a.id], foldInCap: 0, planned: true });
-    const h = { "x-collie-pane": "w9:p1" };
+    const h = { "x-herdwise-pane": "w9:p1" };
     expect((await call("POST", `/api/runs/${lot.id}/launch`, ctx(db), undefined, h)).status).toBe(403);
     expect((await call("POST", "/api/runs", ctx(db), { cardIds: [a.id], foldInCap: 0 }, h)).status).toBe(403);
     expect(db.getRun(lot.id)!.launchedAt).toBeNull();
@@ -232,8 +232,8 @@ describe("/api/orchestrator", () => {
     const audit = new AuditLog((l) => appendFileSync(join(stateDir, "audit.log"), l));
     const c = { ...(ctx(db, { agents: [agent("orch", orchestratorLabel(repo), repo), agent("p2", "w", repo)] }) as object), cfg: { stateDir }, audit, copilot: { busy: () => new Set<string>() } } as never;
     const card = db.createCard({ title: "Ma carte", repoPath: repo, status: "backlog" });
-    const me = { "x-collie-pane": "orch" };
-    expect((await call("GET", "/api/orchestrator/since", c, undefined, { "x-collie-pane": "p2" })).status).toBe(204);
+    const me = { "x-herdwise-pane": "orch" };
+    expect((await call("GET", "/api/orchestrator/since", c, undefined, { "x-herdwise-pane": "p2" })).status).toBe(204);
     expect((await call("GET", "/api/orchestrator/since", c)).status).toBe(204);
     const first = (await call("GET", "/api/orchestrator/since", c, undefined, me)).body;
     expect(first.count).toBe(0);
@@ -377,7 +377,7 @@ describe("/api/orchestrator/memory and /renew", () => {
     expect((await call("PUT", "/api/orchestrator/memory", ctx(db), { repoPath: repo, note: "x".repeat(4001) })).status).toBe(400);
     expect((await call("PUT", "/api/orchestrator/memory", ctx(db), { repoPath: tmpdir(), note: "x" })).status).toBe(400);
     // The agent itself writes its note: its pane header is fine here.
-    expect((await call("PUT", "/api/orchestrator/memory", ctx(db), { repoPath: repo, note: "mine" }, { "x-collie-pane": "p1" })).status).toBe(200);
+    expect((await call("PUT", "/api/orchestrator/memory", ctx(db), { repoPath: repo, note: "mine" }, { "x-herdwise-pane": "p1" })).status).toBe(200);
   });
 
   it("renew is the operator's gesture: ask needs a running orchestrator, a pane header is refused", async () => {
@@ -385,7 +385,7 @@ describe("/api/orchestrator/memory and /renew", () => {
     expect((await call("POST", "/api/orchestrator/renew", ctx(db), { repoPath: repo, step: "ask" })).status).toBe(409);
     const live = ctx(db, [agent("p1", orchestratorLabel(repo), repo)]);
     expect((await call("POST", "/api/orchestrator/renew", live, { repoPath: repo, step: "ask" })).body).toMatchObject({ ok: true, paneId: "p1" });
-    expect((await call("POST", "/api/orchestrator/renew", live, { repoPath: repo, step: "ask" }, { "x-collie-pane": "p1" })).status).toBe(403);
+    expect((await call("POST", "/api/orchestrator/renew", live, { repoPath: repo, step: "ask" }, { "x-herdwise-pane": "p1" })).status).toBe(403);
     expect((await call("POST", "/api/orchestrator/renew", live, { repoPath: repo, step: "later" })).status).toBe(400);
     expect((await call("GET", "/api/orchestrator/renew", live)).status).toBe(405);
   });

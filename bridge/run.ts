@@ -132,7 +132,7 @@ export const LEAD_SILENT_MS = 30 * 60_000;
 export const GATE_STUCK_MS = GATE_TIMEOUT_MS + 5 * 60_000;
 
 /** The worker's pane is there, its agent is not (hc keeps a terminal across a reboot): no one reads a send-back. */
-export const AGENT_GONE_REASON = "its agent is gone from its pane (Collie, Herdr or the machine stopped) — the lead's send-back has no one to read it; relaunch the card";
+export const AGENT_GONE_REASON = "its agent is gone from its pane (Herdwise, Herdr or the machine stopped) — the lead's send-back has no one to read it; relaunch the card";
 
 const STARTABLE = new Set<string>(["backlog", "ready"]);
 const FILED = new Set<string>(["done", "archived"]);
@@ -306,7 +306,7 @@ export const PANE_GONE = "its agent's pane is gone";
  * file — needs none. Pure.
  */
 export function orphanedHalt(runId: string, events: BoardEvent[], ctx: { next?: AgentTemplate | null; reviewing: boolean }): string | null {
-  const why = (stage: string) => `${PANE_GONE} (Collie, Herdr or the machine stopped) ${stage} — relaunch the card`;
+  const why = (stage: string) => `${PANE_GONE} (Herdwise, Herdr or the machine stopped) ${stage} — relaunch the card`;
   const landed = newest(events, (e) => e.type === "card.status" && (e.payload as { to?: string }).to === "review");
   const decision = newest(events, (e) => e.type === "run.decision" && isRun(e, runId) && isVerdict(e));
   if (!landed) return why("while it was working");

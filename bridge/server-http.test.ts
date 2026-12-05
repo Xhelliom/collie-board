@@ -51,7 +51,7 @@ describe("the HTTP server, for real", () => {
   });
 
   test("an agent pane cannot set a repo's gate", async () => {
-    const res = await setGate({ "x-collie-pane": "w1:p1" });
+    const res = await setGate({ "x-herdwise-pane": "w1:p1" });
     expect(res.status).toBe(403);
     expect(await res.text()).toContain("operator's setting");
   });

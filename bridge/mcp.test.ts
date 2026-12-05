@@ -50,22 +50,22 @@ describe("mcp: protocol", () => {
 });
 
 describe("mcp: the pane header (an agent stays an agent)", () => {
-  it("relays HERDR_PANE_ID as x-collie-pane on every call", async () => {
+  it("relays HERDR_PANE_ID as x-herdwise-pane on every call", async () => {
     const { calls, call } = setup({ HERDR_PANE_ID: "w1:p2" }, { "GET /api/repos": { body: { repos: [] } } });
     await call("list_projects");
     await call("launch_lot", { runId: "r1" });
     expect(calls.length).toBe(2);
-    for (const c of calls) expect(c.headers["x-collie-pane"]).toBe("w1:p2");
+    for (const c of calls) expect(c.headers["x-herdwise-pane"]).toBe("w1:p2");
   });
   it("relays hc's HC_TERMINAL_ID the same way: herdr-core exports no HERDR_PANE_ID (ADR 0052)", async () => {
     const { calls, call } = setup({ HC_TERMINAL_ID: "t11" });
     await call("launch_lot", { runId: "r1" });
-    expect(calls[0]!.headers["x-collie-pane"]).toBe("t11");
+    expect(calls[0]!.headers["x-herdwise-pane"]).toBe("t11");
   });
   it("sends none without HERDR_PANE_ID: the operator's call", async () => {
     const { calls, call } = setup({});
     await call("launch_lot", { runId: "r1" });
-    expect(calls[0]!.headers["x-collie-pane"]).toBeUndefined();
+    expect(calls[0]!.headers["x-herdwise-pane"]).toBeUndefined();
   });
   it("a launch refused for an agent pane says so in one sentence", async () => {
     const { call } = setup({ HERDR_PANE_ID: "w1:p2" }, { "POST /api/runs/r1/launch": { status: 403, text: "launching is the operator's gesture" } });
@@ -105,20 +105,20 @@ describe("mcp: message_orchestrator + notify", () => {
 });
 
 describe("mcp: configuration", () => {
-  it("defaults to loopback 8788, honours COLLIE_BOARD_PORT and COLLIE_BOARD_URL", async () => {
+  it("defaults to loopback 8788, honours HERDWISE_PORT and HERDWISE_URL", async () => {
     const a = setup({});
     await a.call("list_projects");
     const urls: string[] = [];
-    const m = createMcp({ COLLIE_BOARD_PORT: "9001" }, (async (u: string) => (urls.push(u), new Response("{}"))) as unknown as typeof fetch);
+    const m = createMcp({ HERDWISE_PORT: "9001" }, (async (u: string) => (urls.push(u), new Response("{}"))) as unknown as typeof fetch);
     await m.handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_projects", arguments: {} } });
     expect(urls[0]).toBe("http://127.0.0.1:9001/api/repos");
     const urls2: string[] = [];
-    const m2 = createMcp({ COLLIE_BOARD_URL: "http://127.0.0.1:1234/" }, (async (u: string) => (urls2.push(u), new Response("{}"))) as unknown as typeof fetch);
+    const m2 = createMcp({ HERDWISE_URL: "http://127.0.0.1:1234/" }, (async (u: string) => (urls2.push(u), new Response("{}"))) as unknown as typeof fetch);
     await m2.handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_projects", arguments: {} } });
     expect(urls2[0]).toBe("http://127.0.0.1:1234/api/repos");
   });
   it("sends the device header when configured", async () => {
-    const { calls, call } = setup({ COLLIE_BOARD_DEVICE_HEADER: "x-device", COLLIE_BOARD_DEVICE: "laptop" });
+    const { calls, call } = setup({ HERDWISE_DEVICE_HEADER: "x-device", HERDWISE_DEVICE: "laptop" });
     await call("list_projects");
     expect(calls[0]!.headers["x-device"]).toBe("laptop");
   });
@@ -502,7 +502,7 @@ describe("mcp: read_project_docs translates the Documents routes", () => {
     expect(list.text).toContain(".adr/0001-a.md — 0001 — A (Accepted)");
     expect((await call("read_project_docs", { repoPath: "/r/other", path: "docs/plan/p1.md" })).text).toBe("# Phase 1");
     expect(calls.map((c) => c.url)).toEqual(["/api/docs?repo=%2Fr%2Fother", "/api/docs/file?repo=%2Fr%2Fother&path=docs%2Fplan%2Fp1.md"]);
-    for (const c of calls) expect(c.headers["x-collie-pane"]).toBe("w:p");
+    for (const c of calls) expect(c.headers["x-herdwise-pane"]).toBe("w:p");
   });
   it("relays the bridge's refusal of a repo it does not know", async () => {
     const { call } = setup({}, { "GET /api/docs": { status: 403, text: "unknown repository: not one of the board's projects" } });

@@ -38,7 +38,7 @@ jobs:
       - name: Test (bridge), with coverage
         run: bun test --coverage ./bridge ./scripts
       - name: Test (ctl script)
-        run: bash scripts/collie-board-ctl.test.sh
+        run: bash scripts/herdwise-ctl.test.sh
 
       - name: Install (web)
         run: cd web && bun install --frozen-lockfile

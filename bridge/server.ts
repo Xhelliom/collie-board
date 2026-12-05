@@ -23,6 +23,7 @@ import { collectHealth, handleHealthRoute } from "./health.ts";
 import { precompressed } from "./precompressed.ts";
 import { computeEtag, conditionalJson, gzipJsonResponse, notModified } from "./http-cache.ts";
 import type { NotifyLog } from "./notify-log.ts";
+import { adoptLegacyPaneHeader } from "./legacy-names.ts";
 import { DEFAULT_NOTIFY_PREFS, type NotifyPrefs, type NotifyPrefsStore } from "./notify-prefs.ts";
 import type { Push, PushSubscription } from "./push.ts";
 import { herdTagFor, type SessionRegistry } from "./sessions.ts";
@@ -167,7 +168,7 @@ export function startServer(opts: {
    */
   adapters: Record<string, AgentAdapter>;
   /**
-   * The process's one transcript store (null when `COLLIE_BOARD_TRANSCRIPT=off`) — built in index.ts
+   * The process's one transcript store (null when `HERDWISE_TRANSCRIPT=off`) — built in index.ts
    * because notify-subtitle.ts now shares it too (a copilot-authored push subtitle reads the same
    * parsed logs this route does). Its cache is keyed by absolute path, so sharing it across herdr
    * sessions is correct (two sessions can front panes whose agents write into the same
@@ -224,6 +225,7 @@ export function startServer(opts: {
     idleTimeout: 180,
 
     fetch: (request) => metered(request, async (req) => {
+      adoptLegacyPaneHeader(req.headers); // an agent launched before Herdwise still says x-collie-pane
       const url = new URL(req.url);
       const { pathname } = url;
 
@@ -359,7 +361,7 @@ export function startServer(opts: {
             // The copilot's own pane, when it has one — so the client can keep its notifications out
             // of the foreground toast the same way the bridge already keeps them out of push/history
             // (see notify-subtitle.ts's sibling guard in index.ts). Never the workspace LABEL
-            // (operator-configurable via COLLIE_BOARD_COPILOT_WORKSPACE): a pane id can't be renamed
+            // (operator-configurable via HERDWISE_COPILOT_WORKSPACE): a pane id can't be renamed
             // out from under this. Primary-only, like every other card/copilot fact.
             copilotPaneId: rt.isPrimary ? copilot.paneId : null,
             leadPaneId: rt.isPrimary ? leadPaneId() : null,
@@ -577,7 +579,7 @@ export function startServer(opts: {
       if (pathname === "/api/config") {
         // Read-level, like the other non-terminal endpoints. Nothing here is secret — the VAPID
         // public key is handed to every browser by design — but this was the one route that skipped
-        // checkAccess entirely, so COLLIE_BOARD_PUBLIC_HOSTS didn't cover it and a rebound DNS name could
+        // checkAccess entirely, so HERDWISE_PUBLIC_HOSTS didn't cover it and a rebound DNS name could
         // still read the build id. The client only ever calls this same-origin, and a refusal can't
         // be mistaken for an outage: ConnectionBanner short-circuits to AuthErrorBanner before its
         // red-state probe runs. Noted in #32.
@@ -741,7 +743,7 @@ export function startServer(opts: {
  * unit-testable without standing up Bun.serve; the bootstrap in {@link startServer} just logs each
  * via `console.warn`. The identity-gate advice forks on {@link Config.skipServe}: behind a reverse
  * proxy the `Tailscale-User-Login` header is never injected, so trustedUser is inert (nag toward
- * COLLIE_BOARD_DEVICE_HEADER instead), whereas under `tailscale serve` an empty trustedUser is the open
+ * HERDWISE_DEVICE_HEADER instead), whereas under `tailscale serve` an empty trustedUser is the open
  * door Variant A closes.
  */
 export function startupWarnings(cfg: Config): string[] {
@@ -753,7 +755,7 @@ export function startupWarnings(cfg: Config): string[] {
   }
   if (cfg.deviceHeader && cfg.deviceAllowlist.length === 0) {
     warnings.push(
-      `[bridge] WARNING: COLLIE_BOARD_DEVICE_HEADER set but COLLIE_BOARD_DEVICE_ALLOWLIST is empty — every device is read-only`,
+      `[bridge] WARNING: HERDWISE_DEVICE_HEADER set but HERDWISE_DEVICE_ALLOWLIST is empty — every device is read-only`,
     );
   }
   if (cfg.skipServe) {
@@ -761,21 +763,21 @@ export function startupWarnings(cfg: Config): string[] {
     // an identity to enforce — trustedUser is dead config. Only nag when it's set (a likely mistake).
     if (cfg.trustedUser) {
       warnings.push(
-        `[bridge] WARNING: COLLIE_BOARD_TRUSTED_USER has no effect under COLLIE_BOARD_SKIP_SERVE=1 — without tailscale serve in front, the Tailscale-User-Login header is never injected. Use COLLIE_BOARD_DEVICE_HEADER for per-device auth (see README → Variant C).`,
+        `[bridge] WARNING: HERDWISE_TRUSTED_USER has no effect under HERDWISE_SKIP_SERVE=1 — without tailscale serve in front, the Tailscale-User-Login header is never injected. Use HERDWISE_DEVICE_HEADER for per-device auth (see README → Variant C).`,
       );
     }
   } else if (!cfg.trustedUser) {
     warnings.push(
-      `[bridge] WARNING: COLLIE_BOARD_TRUSTED_USER is empty — any tailnet device/user that reaches the bridge gets full write access. Set it to your tailnet login (see README → Variant A).`,
+      `[bridge] WARNING: HERDWISE_TRUSTED_USER is empty — any tailnet device/user that reaches the bridge gets full write access. Set it to your tailnet login (see README → Variant A).`,
     );
   }
   if (cfg.anyHost) {
     warnings.push(
-      `[bridge] WARNING: COLLIE_BOARD_ANY_HOST is on — Host-header validation is OFF (DNS rebinding not blocked). Unset it and list your hosts in COLLIE_BOARD_PUBLIC_HOSTS.`,
+      `[bridge] WARNING: HERDWISE_ANY_HOST is on — Host-header validation is OFF (DNS rebinding not blocked). Unset it and list your hosts in HERDWISE_PUBLIC_HOSTS.`,
     );
   } else if (cfg.publicHosts.length === 0 && cfg.allowedOrigins.length === 0) {
     warnings.push(
-      `[bridge] WARNING: COLLIE_BOARD_PUBLIC_HOSTS is empty and no tailnet name was found — only loopback is answered. Set it to the host your phone opens.`,
+      `[bridge] WARNING: HERDWISE_PUBLIC_HOSTS is empty and no tailnet name was found — only loopback is answered. Set it to the host your phone opens.`,
     );
   }
   return warnings;
@@ -1448,10 +1450,10 @@ async function uploadPane(
 /**
  * Access gate for the API:
  *  - Host allowlist (default on): the request's Host header must be a loopback form, a
- *    COLLIE_BOARD_PUBLIC_HOSTS entry (plus the tailnet name read at startup), or the host of an allowed
+ *    HERDWISE_PUBLIC_HOSTS entry (plus the tailnet name read at startup), or the host of an allowed
  *    origin — otherwise rejected, BEFORE any Origin logic (fail-closed). This defeats DNS rebinding,
  *    where a browser is tricked into sending Host==Origin==evil.example so a bare same-origin check
- *    trivially passes. COLLIE_BOARD_ANY_HOST=1 turns it off.
+ *    trivially passes. HERDWISE_ANY_HOST=1 turns it off.
  *  - Same-origin only (Origin host must equal Host) — defeats cross-site requests/CSRF. Browsers
  *    omit Origin on same-origin GETs (so the snapshot poll passes); they send it on POSTs.
  *    localhost and explicitly-configured origins are also allowed.
@@ -1462,7 +1464,7 @@ async function uploadPane(
  *    write-gated only for its device-auth check below): browsers omit Origin on a same-origin GET.
  *  - Optional Tailscale identity: if a trusted user is configured, a non-loopback request must carry
  *    a matching `Tailscale-User-Login` — an absent one is refused too (a tagged or shared node). Loopback
- *    (local agents) and COLLIE_BOARD_SKIP_SERVE (no tailscale to inject it) stay exempt.
+ *    (local agents) and HERDWISE_SKIP_SERVE (no tailscale to inject it) stay exempt.
  */
 export function checkAccess(
   req: Request,
@@ -1513,7 +1515,7 @@ export function checkAccess(
 
 /**
  * Whether a Host header is one the bridge will answer to under the opt-in host allowlist: a loopback
- * form, an explicit COLLIE_BOARD_PUBLIC_HOSTS entry, or the host of a configured allowed origin. Pure +
+ * form, an explicit HERDWISE_PUBLIC_HOSTS entry, or the host of a configured allowed origin. Pure +
  * exported for tests.
  */
 export function isHostAllowed(host: string, cfg: Config): boolean {
@@ -1549,7 +1551,7 @@ export function guard(req: Request, cfg: Config, level: "read" | "write"): Respo
 
 /**
  * Optional per-device authorisation, layered on top of {@link checkAccess}. Off by default; enabled
- * by setting COLLIE_BOARD_DEVICE_HEADER to the header a trusted upstream proxy injects, carrying an opaque
+ * by setting HERDWISE_DEVICE_HEADER to the header a trusted upstream proxy injects, carrying an opaque
  * device identifier. The header is trusted only because the bridge binds loopback behind the proxy,
  * so a direct client can't forge it (the same trust basis as the Tailscale identity header). Matrix:
  *

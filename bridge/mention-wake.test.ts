@@ -84,7 +84,7 @@ describe("mentionDelivery", () => {
 test("the notice points at the thread, never quotes it, and gives the header that marks the answer agent", () => {
   const notice = mentionNotice("abc", "bob");
   expect(notice).toContain("GET /api/cards/abc/comments");
-  expect(notice).toContain('-H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}"');
+  expect(notice).toContain('-H "x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}"');
 });
 
 describe("MentionWaker", () => {

@@ -54,7 +54,7 @@ export async function handlePageTabsRoute(pathname: string, req: Request, ctx: B
   if (pathname !== PAGE_TABS_ROUTE) return null;
   if (req.method !== "GET" && req.method !== "PUT") return ctx.text("method not allowed", 405);
   const write = req.method === "PUT";
-  if (write && req.headers.get("x-collie-pane")?.trim()) return ctx.text("the tab row is the operator's setting — an agent pane may not change it", 403);
+  if (write && req.headers.get("x-herdwise-pane")?.trim()) return ctx.text("the tab row is the operator's setting — an agent pane may not change it", 403);
   const denied = ctx.guard(write ? "write" : "read");
   if (denied) return denied;
 

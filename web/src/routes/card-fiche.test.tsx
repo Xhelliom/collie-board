@@ -192,7 +192,7 @@ const everywhere = () => ({
   "épingler": t("pin.add"),
   "Actions": t("fiche.actions"),
   "éditer": t("card.edit"),
-  "copier le prompt": /\/collie-board card c1/,
+  "copier le prompt": /\/herdwise card c1/,
   "supprimer": t("card.danger.delete"),
   "Modifier (panneau)": t("fiche.modify"),
   "Reformuler": t("card.reformulate"),

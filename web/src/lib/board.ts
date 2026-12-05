@@ -631,11 +631,11 @@ export function cardPath(cardId: string): string {
 /**
  * The card, as one line you can paste into an agent. Asking an agent about a card meant reading the
  * id off the screen, retyping it, and remembering the command — this is that, copied in one tap.
- * `collie-board` is the skill that already knows how to read a card over the local API, so the
+ * `herdwise` is the skill that already knows how to read a card over the local API, so the
  * pasted line needs nothing but the id after it.
  */
 export function cardPrompt(cardId: string): string {
-  return `/collie-board card ${cardId}`;
+  return `/herdwise card ${cardId}`;
 }
 
 // ── api ──────────────────────────────────────────────────────────────────────
@@ -1086,7 +1086,7 @@ export const fetchPlanExport = (repo: string, signal?: AbortSignal): Promise<{ e
 export const setPlanExport = (path: string, enabled: boolean): Promise<{ ok: true; enabled: boolean }> =>
   apiRequest("/api/repos/plan-export", { method: "POST", body: JSON.stringify({ path, enabled }) });
 
-/** The MCP servers / plugins a board agent of this repo keeps beside collie-board; `available` = the names it could keep. */
+/** The MCP servers / plugins a board agent of this repo keeps beside herdwise; `available` = the names it could keep. */
 export interface KeptMcp {
   kept: string[];
   available: { mcp: string[]; plugins: string[] };
@@ -1173,7 +1173,7 @@ export interface BoardPrefs {
    *  left out here produces NO card — nothing is created and then hidden. */
   followUpCategories: CardCategory[];
   /** How many cards may run an agent at once. Reads as the effective limit: the number set here,
-   *  or the bridge's `COLLIE_BOARD_MAX_AGENTS` default while none has been. */
+   *  or the bridge's `HERDWISE_MAX_AGENTS` default while none has been. */
   maxAgents: number;
   /** Ask an idle Claude card session for its handoff note just before its prompt cache expires, and
    *  offer a fresh session from it on return (bridge/auto-handoff.ts). Default off — opt in. */

@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 
 import type { BoardDb } from "./db.ts";
 
-// One-file backup of everything Collie Board persists, and the restore that reads it back.
+// One-file backup of everything Herdwise persists, and the restore that reads it back.
 //
 // FORMAT: a single JSON document (see README → "Back up your data"). Two halves, because the state
 // dir has two kinds of thing in it:
@@ -145,14 +145,14 @@ function isScalarRow(row: unknown): row is Record<string, unknown> {
 export function parseBackup(v: unknown): { ok: true; value: Backup } | { ok: false; error: string } {
   if (typeof v !== "object" || v === null) return { ok: false, error: "not a backup file" };
   const o = v as Record<string, unknown>;
-  if (o.kind !== BACKUP_KIND) return { ok: false, error: "not a Collie Board backup" };
+  if (o.kind !== BACKUP_KIND) return { ok: false, error: "not a Herdwise backup" };
   if (typeof o.version !== "number" || !Number.isInteger(o.version) || o.version < 1) {
     return { ok: false, error: "bad version" };
   }
   // A NEWER backup may carry a shape this build doesn't know how to write back — refuse rather
   // than restore half of it. Older ones are fine: the restore ignores what it doesn't recognise.
   if (o.version > BACKUP_VERSION) {
-    return { ok: false, error: `backup version ${o.version} is newer than this Collie Board` };
+    return { ok: false, error: `backup version ${o.version} is newer than this Herdwise` };
   }
   if (typeof o.exportedAt !== "string") return { ok: false, error: "bad exportedAt" };
 

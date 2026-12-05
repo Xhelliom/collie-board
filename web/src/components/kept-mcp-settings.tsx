@@ -5,7 +5,7 @@ import { boardErrorMessage, fetchKeptMcp, setKeptMcp, type KeptMcp } from "@/lib
 import { setStatus } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
-// The MCP servers and plugins a board agent of this repo keeps beside collie-board (lean launch). The
+// The MCP servers and plugins a board agent of this repo keeps beside herdwise (lean launch). The
 // names are read by the bridge from Claude Code's own files when this opens — never polled.
 export function KeptMcpSettings({ repo }: { repo: string }) {
   const t = useT();

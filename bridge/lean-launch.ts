@@ -1,4 +1,4 @@
-// A board agent (a card's worker, the lead, the copilot) starts with the collie-board MCP and none
+// A board agent (a card's worker, the lead, the copilot) starts with the herdwise MCP and none
 // of the operator's other MCP servers or plugins — each was re-read on every call (docs/dev/couts-2026-11.md,
 // frein 2). A repo keeps named ones in its settings (`repo_pref.kept_mcp`). Claude only: the other
 // harnesses have no such flags. The orchestrator and manual sessions never come through here.
@@ -20,11 +20,14 @@ export interface LeanSources {
 /** The plugin's own name: `stripe@claude-plugins-official` → `stripe`. */
 const pluginName = (id: string) => id.split("@")[0]!;
 
+/** The board's own MCP server; `collie-board` is the name it was registered under before Herdwise (ADR 0076). */
+const isBoardServer = (name: string) => name === "herdwise" || name === "collie-board";
+
 /** Pure: what the launch loads. `keep` names MCP servers or plugins; the board's own server is always there. */
 export function leanConfig(src: LeanSources, keep: readonly string[], boardServer: unknown): { mcp: Json; settings: Json | null } {
   const kept = new Set(keep);
-  const mcpServers: Json = { "collie-board": boardServer };
-  for (const [name, def] of Object.entries(src.mcpServers)) if (kept.has(name) && name !== "collie-board") mcpServers[name] = def;
+  const mcpServers: Json = { herdwise: boardServer };
+  for (const [name, def] of Object.entries(src.mcpServers)) if (kept.has(name) && !isBoardServer(name)) mcpServers[name] = def;
   const off: Record<string, boolean> = {};
   for (const [id, on] of Object.entries(src.enabledPlugins)) if (on && !kept.has(pluginName(id)) && !kept.has(id)) off[id] = false;
   return { mcp: { mcpServers }, settings: Object.keys(off).length ? { enabledPlugins: off } : null };
@@ -59,7 +62,7 @@ export function readLeanSources(repoPath: string, checkout: string = repoPath, c
 export function keepableNames(repoPath: string): { mcp: string[]; plugins: string[] } {
   const src = readLeanSources(repoPath);
   return {
-    mcp: Object.keys(src.mcpServers).filter((n) => n !== "collie-board").sort(),
+    mcp: Object.keys(src.mcpServers).filter((n) => !isBoardServer(n)).sort(),
     plugins: [...new Set(Object.entries(src.enabledPlugins).filter(([, on]) => on).map(([id]) => pluginName(id)))].sort(),
   };
 }
@@ -74,7 +77,7 @@ export function leanArgs(kind: string, cfg: { stateDir: string; port: number }, 
   // A card whose spec names the frontend-design skill needs it, whatever the repo kept.
   const keep = spec && /frontend-design/i.test(spec) ? [...repoKeep, "frontend-design"] : repoKeep;
   try {
-    const board = { type: "stdio", command: process.execPath, args: ["run", join(import.meta.dir, "mcp.ts")], env: { COLLIE_BOARD_PORT: String(cfg.port) } };
+    const board = { type: "stdio", command: process.execPath, args: ["run", join(import.meta.dir, "mcp.ts")], env: { HERDWISE_PORT: String(cfg.port) } };
     const where = repoPath ?? checkout ?? homedir();
     const { mcp, settings } = leanConfig(readLeanSources(where, checkout ?? where), keep, board);
     const dir = join(cfg.stateDir, "lean-launch");

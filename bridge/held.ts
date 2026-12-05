@@ -20,7 +20,7 @@ export const HELD_ERROR = "en main par l'opérateur — wait until they give it 
  * curl on loopback, a script, an agent with an empty pane variable — is an agent, header or not.
  */
 export function writerOf(headers: Headers): "operator" | "agent" {
-  return headers.get("origin") && !headers.get("x-collie-pane")?.trim() ? "operator" : "agent";
+  return headers.get("origin") && !headers.get("x-herdwise-pane")?.trim() ? "operator" : "agent";
 }
 
 type Db = Pick<BoardDb, "getCard" | "setHeld" | "recordEvent" | "openSessionFor">;

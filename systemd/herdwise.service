@@ -1,13 +1,13 @@
-# Reference systemd --user unit. `scripts/collie-board-ctl.sh start` generates a copy of this with
-# absolute paths filled in at ~/.config/systemd/user/collie.service. Edit + use this
+# Reference systemd --user unit. `scripts/herdwise-ctl.sh start` generates a copy of this with
+# absolute paths filled in at ~/.config/systemd/user/herdwise.service. Edit + use this
 # directly only if you prefer to manage it by hand.
 #
-#   cp systemd/collie-board.service ~/.config/systemd/user/
+#   cp systemd/herdwise.service ~/.config/systemd/user/
 #   (edit the @PLACEHOLDERS@ below)
-#   systemctl --user daemon-reload && systemctl --user enable --now collie
+#   systemctl --user daemon-reload && systemctl --user enable --now herdwise
 
 [Unit]
-Description=Collie
+Description=Herdwise
 After=default.target
 # Never give up restarting — a phone-only operator can't run 'systemctl reset-failed'.
 StartLimitIntervalSec=0
@@ -24,9 +24,9 @@ RestartSec=5
 # refuse /etc/ssh/ssh_config.d/*, so every git push (Open a PR, Done) fails. See .adr/0008.
 NoNewPrivileges=yes
 Environment=HERDR_SOCKET_PATH=%h/.config/herdr/herdr.sock
-Environment=COLLIE_BOARD_PORT=8788
-Environment=HERDR_PLUGIN_CONFIG_DIR=%h/.config/collie-board
-EnvironmentFile=-%h/.config/collie-board/.env
+Environment=HERDWISE_PORT=8788
+Environment=HERDR_PLUGIN_CONFIG_DIR=%h/.config/herdwise
+EnvironmentFile=-%h/.config/herdwise/.env
 
 [Install]
 WantedBy=default.target

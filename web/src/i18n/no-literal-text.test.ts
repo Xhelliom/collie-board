@@ -12,7 +12,7 @@ const typescript = createRequire(import.meta.url)("typescript") as typeof ts;
 // a letter in it: "·", "→", "…" pass on their own. What is left is the short list below — units and
 // proper nouns, which read the same in every language. Add to it only what is not a sentence.
 const ALLOWED = new Set([
-  "Collie", "Collie Board", // the brand (ADR 0038: not translated)
+  "Collie", "Herdwise", // the brand (ADR 0038: not translated)
   "ctx", "· ctx", "k", // the context gauge's unit: "62% · ctx", "48k"
   "shell", "sonnet", "main", "bug", "bun run test", "/home/you/code/project", // a program, a model, a branch, a tag, a command, a path — typed as is
   "Space", // a key on the keyboard, beside the bare "Esc" and "Tab" of the same pad

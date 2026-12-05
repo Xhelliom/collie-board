@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lifecycle tests for scripts/collie-board-ctl.sh — the first coverage the control script has ever had.
+# Lifecycle tests for scripts/herdwise-ctl.sh — the first coverage the control script has ever had.
 # Everything the script shells out to (tailscale, systemctl) is faked on a scratch PATH, with a
 # throwaway $HOME and config dir, so these run anywhere and touch nothing real.
 set -euo pipefail
@@ -9,12 +9,12 @@ set -euo pipefail
 # suites' scripts/test-env.ts.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
 # Same for the service's own config: a push made BY the bridge runs this suite with the unit's
-# environment (its .env included), and an inherited COLLIE_BOARD_TRUSTED_USER masks what `setup`
+# environment (its .env included), and an inherited HERDWISE_TRUSTED_USER masks what `setup`
 # is supposed to derive. The suite sets every variable it means to test.
-for v in $(compgen -e | grep -E '^(COLLIE_BOARD_|HERDR_)'); do unset "$v"; done
+for v in $(compgen -e | grep -E '^(HERDWISE_|COLLIE_BOARD_|HERDR_)'); do unset "$v"; done
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CTL="${ROOT}/scripts/collie-board-ctl.sh"
+CTL="${ROOT}/scripts/herdwise-ctl.sh"
 BASE_PATH="$PATH"
 TMP_ROOT="$(mktemp -d)"
 
@@ -131,13 +131,13 @@ EOF
   out="$(run_ctl setup 2>&1)" || fail "setup exited non-zero: $out"
   env_file="${CONFIG_DIR}/.env"
   [ -f "$env_file" ] || fail "setup wrote no .env"
-  assert_contains "$(cat "$env_file")" "COLLIE_BOARD_TRUSTED_USER=me@example.com"
-  assert_contains "$(cat "$env_file")" "COLLIE_BOARD_PUBLIC_HOSTS=host.example.ts.net"
+  assert_contains "$(cat "$env_file")" "HERDWISE_TRUSTED_USER=me@example.com"
+  assert_contains "$(cat "$env_file")" "HERDWISE_PUBLIC_HOSTS=host.example.ts.net"
   # A new install has the copilot on (ADR 0062); the existing-.env case below proves an upgrade doesn't.
-  assert_contains "$(cat "$env_file")" $'\nCOLLIE_BOARD_COPILOT=on'
+  assert_contains "$(cat "$env_file")" $'\nHERDWISE_COPILOT=on'
   # HTTPS IS available here, so it must not force the http fallback.
   case "$(cat "$env_file")" in
-    *$'\n'COLLIE_BOARD_SERVE_MODE=http*) fail "forced http mode despite a valid cert domain" ;;
+    *$'\n'HERDWISE_SERVE_MODE=http*) fail "forced http mode despite a valid cert domain" ;;
   esac
   # Owner-only: it names the trusted tailnet identity.
   assert_eq "$(file_mode "$env_file")" "600"
@@ -168,7 +168,7 @@ EOF
     "${HOME_DIR}/.config/herdr/herdr.sock"
 
   run_ctl setup >/dev/null 2>&1 || fail "setup exited non-zero"
-  assert_contains "$(cat "${CONFIG_DIR}/.env")" "COLLIE_BOARD_SERVE_MODE=http"
+  assert_contains "$(cat "${CONFIG_DIR}/.env")" "HERDWISE_SERVE_MODE=http"
 
   echo "  setup: falls back to http when the tailnet has no cert"
 }
@@ -193,12 +193,12 @@ EOF
   python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1])" \
     "${HOME_DIR}/.config/herdr/herdr.sock"
 
-  printf 'COLLIE_BOARD_PORT=9999\n' > "${CONFIG_DIR}/.env"
+  printf 'HERDWISE_PORT=9999\n' > "${CONFIG_DIR}/.env"
   out="$(run_ctl setup 2>&1)" || fail "setup exited non-zero: $out"
-  assert_eq "$(cat "${CONFIG_DIR}/.env")" "COLLIE_BOARD_PORT=9999"
+  assert_eq "$(cat "${CONFIG_DIR}/.env")" "HERDWISE_PORT=9999"
   # It must SAY what is missing rather than silently editing.
-  assert_contains "$out" "COLLIE_BOARD_TRUSTED_USER=me@example.com"
-  assert_contains "$out" "COLLIE_BOARD_PUBLIC_HOSTS=host.example.ts.net"
+  assert_contains "$out" "HERDWISE_TRUSTED_USER=me@example.com"
+  assert_contains "$out" "HERDWISE_PUBLIC_HOSTS=host.example.ts.net"
 
   echo "  setup: reports missing settings instead of overwriting a user's .env"
 }
@@ -261,24 +261,24 @@ test_tailscale_cutovers_and_collisions() {
   install_fake_tailscale
 
   cat > "${CONFIG_DIR}/.env" <<'EOF'
-COLLIE_BOARD_SERVE_MODE=http
-COLLIE_BOARD_PORT=8787
+HERDWISE_SERVE_MODE=http
+HERDWISE_PORT=8787
 EOF
   run_ctl serve > "${CASE_DIR}/start-8787.out"
   assert_eq "$(cat "${CONFIG_DIR}/tailscale-managed-handler")" \
     'http:8787|host.example:8787|http://127.0.0.1:8787'
 
   cat > "${CONFIG_DIR}/.env" <<'EOF'
-COLLIE_BOARD_SERVE_MODE=http
-COLLIE_BOARD_PORT=9999
+HERDWISE_SERVE_MODE=http
+HERDWISE_PORT=9999
 EOF
   run_ctl serve > "${CASE_DIR}/start-9999.out"
   assert_eq "$(cat "${CONFIG_DIR}/tailscale-managed-handler")" \
     'http:9999|host.example:9999|http://127.0.0.1:9999'
 
   cat > "${CONFIG_DIR}/.env" <<'EOF'
-COLLIE_BOARD_SKIP_SERVE=1
-COLLIE_BOARD_PORT=9999
+HERDWISE_SKIP_SERVE=1
+HERDWISE_PORT=9999
 EOF
   run_ctl serve > "${CASE_DIR}/to-proxy.out"
   [ ! -e "${CONFIG_DIR}/tailscale-managed-handler" ] || fail "Tailscale ownership survived proxy cutover"
@@ -287,8 +287,8 @@ EOF
   collision='{"TCP":{"8787":{"HTTP":true}},"Web":{"host.example:8787":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:7000"}}}}}'
   printf '%s\n' "$collision" > "$TS_STATUS"
   cat > "${CONFIG_DIR}/.env" <<'EOF'
-COLLIE_BOARD_SERVE_MODE=http
-COLLIE_BOARD_PORT=8787
+HERDWISE_SERVE_MODE=http
+HERDWISE_PORT=8787
 EOF
   if run_ctl serve > "${CASE_DIR}/collision.out" 2>&1; then
     fail "unowned Tailscale root collision was overwritten"
@@ -306,8 +306,8 @@ EOF
   opposite_http='{"TCP":{"443":{"HTTP":true}},"Web":{"host.example:443":{"Handlers":{"/other":{"Proxy":"http://127.0.0.1:7003"}}}}}'
   printf '%s\n' "$opposite_http" > "$TS_STATUS"
   cat > "${CONFIG_DIR}/.env" <<'EOF'
-COLLIE_BOARD_SERVE_MODE=https
-COLLIE_BOARD_PORT=8787
+HERDWISE_SERVE_MODE=https
+HERDWISE_PORT=8787
 EOF
   if run_ctl serve > "${CASE_DIR}/opposite-http.out" 2>&1; then
     fail "HTTPS publication replaced an unrelated HTTP sibling listener"
@@ -316,8 +316,8 @@ EOF
   [ ! -e "${CONFIG_DIR}/tailscale-managed-handler" ] || fail "protocol mismatch created ownership state"
 
   cat > "${CONFIG_DIR}/.env" <<'EOF'
-COLLIE_BOARD_SERVE_MODE=http
-COLLIE_BOARD_PORT=8787
+HERDWISE_SERVE_MODE=http
+HERDWISE_PORT=8787
 EOF
 
   # Once we own a root, someone replacing it out from under us must stop teardown cold: removing a
@@ -328,8 +328,8 @@ EOF
   protocol_replacement='{"TCP":{"8787":{"HTTPS":true}},"Web":{"host.example:8787":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:8787"}}}}}'
   printf '%s\n' "$protocol_replacement" > "$TS_STATUS"
   cat > "${CONFIG_DIR}/.env" <<'EOF'
-COLLIE_BOARD_SKIP_SERVE=1
-COLLIE_BOARD_PORT=8787
+HERDWISE_SKIP_SERVE=1
+HERDWISE_PORT=8787
 EOF
   if run_ctl serve > "${CASE_DIR}/protocol-replacement.out" 2>&1; then
     fail "protocol-only Tailscale root replacement was removed"
@@ -339,8 +339,8 @@ EOF
   replacement='{"TCP":{"8787":{"HTTP":true}},"Web":{"host.example:8787":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:7001"}}}}}'
   printf '%s\n' "$replacement" > "$TS_STATUS"
   cat > "${CONFIG_DIR}/.env" <<'EOF'
-COLLIE_BOARD_SKIP_SERVE=1
-COLLIE_BOARD_PORT=8787
+HERDWISE_SKIP_SERVE=1
+HERDWISE_PORT=8787
 EOF
   if run_ctl serve > "${CASE_DIR}/replacement.out" 2>&1; then
     fail "externally replaced Tailscale root was removed"
@@ -354,7 +354,7 @@ test_missing_tailscale_cli() {
   ln -s "$(command -v dirname)" "${BIN_DIR}/dirname"
   ln -s "$(command -v tr)" "${BIN_DIR}/tr"
   cat > "${CONFIG_DIR}/.env" <<'EOF'
-COLLIE_BOARD_PORT=8787
+HERDWISE_PORT=8787
 EOF
 
   set +e
@@ -425,8 +425,8 @@ test_adopts_preexisting_collie_mount() {
   local preexisting='{"TCP":{"8787":{"HTTP":true}},"Web":{"host.example:8787":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:8787"}}}}}'
   printf '%s\n' "$preexisting" > "$TS_STATUS"
   cat > "${CONFIG_DIR}/.env" <<'EOF'
-COLLIE_BOARD_SERVE_MODE=http
-COLLIE_BOARD_PORT=8787
+HERDWISE_SERVE_MODE=http
+HERDWISE_PORT=8787
 EOF
   [ ! -e "${CONFIG_DIR}/tailscale-managed-handler" ] || fail "fixture already had ownership state"
 
@@ -440,7 +440,7 @@ EOF
   install_fake_tailscale
   printf '%s\n' '{"TCP":{"443":{"HTTPS":true}},"Web":{"host.example:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:8787"}}}}}' > "$TS_STATUS"
   cat > "${CONFIG_DIR}/.env" <<'EOF'
-COLLIE_BOARD_PORT=8787
+HERDWISE_PORT=8787
 EOF
   run_ctl serve > "${CASE_DIR}/adopt-https.out" 2>&1 ||
     fail "serve refused to adopt Collie's own pre-existing HTTPS mount"
@@ -454,8 +454,8 @@ EOF
   foreign='{"TCP":{"8787":{"HTTP":true}},"Web":{"host.example:8787":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:7000"}}}}}'
   printf '%s\n' "$foreign" > "$TS_STATUS"
   cat > "${CONFIG_DIR}/.env" <<'EOF'
-COLLIE_BOARD_SERVE_MODE=http
-COLLIE_BOARD_PORT=8787
+HERDWISE_SERVE_MODE=http
+HERDWISE_PORT=8787
 EOF
   if run_ctl serve > "${CASE_DIR}/adopt-foreign.out" 2>&1; then
     fail "adoption swallowed a foreign root mount"
@@ -488,7 +488,41 @@ EOF
   assert_contains "$(cat "${CASE_DIR}/start.out")" 'BANNER'
 }
 
-# ── update: the checkout can be in either of the two shapes Collie Board is installed in ─────────
+# The update's migration (ADR 0076), dry-run on a throwaway home: the .env Herdr still points at under
+# its old id moves to the new one, and the unit is written from it — old COLLIE_BOARD_ names included.
+test_update_migrates_a_collie_board_install() {
+  setup_case update-migrate
+  local old="${HOME_DIR}/.config/herdr/plugins/config/herdr.collie-board" calls="${CASE_DIR}/calls" harness="${CASE_DIR}/migrate-harness.sh"
+  local new="${HOME_DIR}/.config/herdr/plugins/config/herdr.herdwise"
+  mkdir -p "$old" "${HOME_DIR}/.local/state/collie-board"
+  printf 'COLLIE_BOARD_PORT=9123\n' > "${old}/.env"
+  printf 'cards\n' > "${HOME_DIR}/.local/state/collie-board/board.db"
+  printf '#!/bin/sh\necho "herdr $*" >> "%s"\n' "$calls" > "${BIN_DIR}/herdr"
+  chmod +x "${BIN_DIR}/herdr"
+  cat > "$harness" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+export HOME="$HOME_DIR"
+export HERDR_PLUGIN_CONFIG_DIR="$old"
+export PATH="$BIN_DIR:$BASE_PATH"
+source "$CTL"
+migrate_herdwise >/dev/null
+echo "\$CONFIG_DIR|\$PORT|\$HERDR_PLUGIN_CONFIG_DIR"
+EOF
+  local out real
+  out="$(bash "$harness" 2>/dev/null | tail -1)"
+  real="$(cd "$new" && pwd -P)"
+  assert_eq "$out" "${real}|9123|${real}"
+  [ -L "$old" ] || fail "the old config dir should be a link to the new one"
+  assert_eq "$(cat "${HOME_DIR}/.local/state/herdwise/board.db")" "cards"
+  assert_contains "$(cat "$calls")" "herdr plugin unlink herdr.collie-board"
+  # Idempotent: the second run finds nothing to move, and still lands on the same config.
+  out="$(bash "$harness" 2>/dev/null | tail -1)"
+  assert_eq "$out" "${real}|9123|${real}"
+  echo "ok - update migrates a Collie Board install (config, data, registration)"
+}
+
+# ── update: the checkout can be in either of the two shapes Herdwise is installed in ─────────
 #
 # `herdr plugin install` does NOT clone: it runs `git init` + `git fetch --depth 1 origin HEAD` +
 # `git checkout --detach FETCH_HEAD`, so the plugin lives in a detached, shallow checkout with no
@@ -593,7 +627,7 @@ test_update_rolls_back_to_the_target_tag() {
   mkdir -p "$CONFIG_DIR"; echo "v1.0.0" > "${CONFIG_DIR}/update-target"
 
   local out; out="$(run_update_checkout "$root")" || fail "rollback update_checkout failed: $out"
-  assert_contains "$out" "rolling Collie Board back to v1.0.0"
+  assert_contains "$out" "rolling Herdwise back to v1.0.0"
   assert_eq "$(cat "${root}/VERSION")" "v1"
   [ -e "${CONFIG_DIR}/update-target" ] && fail "the rollback target should be consumed"
   run_update_checkout "$root" >/dev/null || fail "the update after a rollback failed"
@@ -667,4 +701,6 @@ test_update_rolls_back_to_the_target_tag
 test_update_reports_a_non_git_checkout
 test_registry_refresh_skips_a_managed_checkout
 
-echo "collie-board-ctl lifecycle tests: passed"
+test_update_migrates_a_collie_board_install
+
+echo "herdwise-ctl lifecycle tests: passed"

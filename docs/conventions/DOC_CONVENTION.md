@@ -98,7 +98,7 @@ construit » ici.
   (première ligne `bump: patch|minor|major`, puis `### Added` / `### Changed` / `### Fixed`, une
   ligne par changement). Un script sur `main` les replie en une entrée ; une fusion ne publie pas forcément (Collie
   Board : une version par jour).
-- Modèle : `changes/README.md` et l'ADR 0016 de Collie Board.
+- Modèle : `changes/README.md` et l'ADR 0016 de Herdwise.
 - Un projet sans version publiée peut s'en passer ; il garde alors son historique dans `git log`,
   pas dans un fichier tenu à la main.
 
@@ -142,7 +142,7 @@ Un dépôt prend **un** module. Ses fichiers vivent sous `docs/` et sont tous jo
 | `docs/ARCHITECTURE.md` (ou `docs/architecture/`) | Services, données, déploiement |
 | `docs/ops/` | Runbooks d'exploitation du service (voir 2.4 pour la forme) |
 
-### 2.3 Outil / bibliothèque / plugin (modèle : Collie Board)
+### 2.3 Outil / bibliothèque / plugin (modèle : Herdwise)
 
 | Chemin | Contient |
 |---|---|
@@ -151,7 +151,7 @@ Un dépôt prend **un** module. Ses fichiers vivent sous `docs/` et sont tous jo
 | `docs/reference/` | Référence d'API ou de CLI : chaque route / commande / option, vérifiée |
 | `ARCHITECTURE.md` | Comment c'est construit, les pièges vérifiés |
 
-Collie Board garde ses `.adr/` et `ARCHITECTURE.md` à la racine : c'est une
+Herdwise garde ses `.adr/` et `ARCHITECTURE.md` à la racine : c'est une
 **correspondance** (voir §3.2), pas un écart à corriger d'office.
 
 ### 2.4 Infra / ops

@@ -62,7 +62,7 @@ describe("readService", () => {
     const seen: string[] = [];
     const s = readService({ INVOCATION_ID: "x", XDG_CONFIG_HOME: "/cfg" }, (p) => (seen.push(p), p.startsWith("/cfg")), "linux");
     expect(s).toMatchObject({ systemd: true, enabled: true, linger: false });
-    expect(seen[0]).toBe("/cfg/systemd/user/default.target.wants/collie-board.service");
+    expect(seen[0]).toBe("/cfg/systemd/user/default.target.wants/herdwise.service");
     expect(readService({}, () => true, "darwin")).toBeNull();
   });
 });

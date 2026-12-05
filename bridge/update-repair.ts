@@ -13,14 +13,14 @@ export const UPDATE_REPAIR_ROUTE = "/api/update/repair";
 /** What the agent is told. Pure. */
 export function repairBrief(f: UpdateFailure, checkout: string): string {
   return [
-    `La mise à jour de Collie Board a échoué sur cette machine. Tu es dans le checkout du plugin que sert le service : ${checkout}`,
+    `La mise à jour de Herdwise a échoué sur cette machine. Tu es dans le checkout du plugin que sert le service : ${checkout}`,
     `Commande qui a échoué : ${f.command}`,
     "Sortie complète :",
     "```",
     f.output,
     "```",
     "Refais la mise à jour avec `bun scripts/ctl.ts update`, diagnostique et contourne. Ne pousse rien sur le dépôt.",
-    "Si c'est un bug de Collie, dis-le et propose une carte (titre + description) sans la créer.",
+    "Si c'est un bug de Herdwise, dis-le et propose une carte (titre + description) sans la créer.",
   ].join("\n");
 }
 

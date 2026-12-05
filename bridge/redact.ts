@@ -40,10 +40,10 @@
 // nested quantifier, so a scan is linear in the text; a screen with no match allocates nothing.
 // `redact.test.ts` pins a 200 × 200 screen under 20 ms.
 //
-// The switch is `COLLIE_BOARD_REDACT=off`, default on, read once at start.
+// The switch is `HERDWISE_REDACT=off`, default on, read once at start.
 
-/** Off only when the operator says so: `COLLIE_BOARD_REDACT=off` (or 0/false/no). */
-const ENABLED = !["off", "0", "false", "no"].includes((process.env.COLLIE_BOARD_REDACT ?? "").trim().toLowerCase());
+/** Off only when the operator says so: `HERDWISE_REDACT=off` (or 0/false/no). */
+const ENABLED = !["off", "0", "false", "no"].includes((process.env.HERDWISE_REDACT ?? "").trim().toLowerCase());
 
 /** The one mask character. One column wide, and never matched by any pattern below. */
 export const MASK = "•";

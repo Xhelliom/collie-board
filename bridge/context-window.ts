@@ -1,6 +1,6 @@
 // Per-model context windows — the gauge's denominator.
 //
-// `COLLIE_BOARD_CTX_WINDOW` is one number for the whole deployment, but the window is a property
+// `HERDWISE_CTX_WINDOW` is one number for the whole deployment, but the window is a property
 // of the MODEL: Opus 4.6 runs 1M tokens where Sonnet 4.5 runs 200k, and a herd that mixes either
 // (two cards, or one card relaunched under another model) grades both against the same ruler.
 // The transcript states the usage but never the window, so this file is the other half:
@@ -145,7 +145,7 @@ export interface WindowResolverOpts {
   cachePath?: string | null;
   /**
    * Fetch the registry (defaults to `fetch(MODELS_DEV_URL)`). Inject a stub in tests; pass an
-   * always-throwing one to disable the network (`COLLIE_BOARD_MODELS_DEV=off`).
+   * always-throwing one to disable the network (`HERDWISE_MODELS_DEV=off`).
    */
   fetchRegistry?: () => Promise<ModelsDevRegistry>;
   now?: () => number;

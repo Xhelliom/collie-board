@@ -1,12 +1,12 @@
 # Windows (experimental)
 
-**Status:** ✅ decided — Collie Board usage guide
+**Status:** ✅ decided — Herdwise usage guide
 
 Part of [`README.md`](../../README.md), which is its table of contents.
 
 The **bridge** runs on Windows against Herdr's Windows beta, and so do the `start`/`stop`/`status`
 actions (no `setup` or managed `tailscale serve` yet). Herdr there exposes its control socket as a *named pipe* named after the full socket path, not an AF_UNIX
-socket, so Collie dials it through `node:net` instead of `Bun.connect` — one shim,
+socket, so Herdwise dials it through `node:net` instead of `Bun.connect` — one shim,
 [`bridge/dial.ts`](../../bridge/dial.ts), which explains the mapping at the top of the file.
 
 What that means in practice:
@@ -15,7 +15,7 @@ What that means in practice:
 
   ```powershell
   herdr plugin install Xhelliom/collie-board
-  herdr plugin action invoke start --plugin herdr.collie-board
+  herdr plugin action invoke start --plugin herdr.herdwise
   ```
 
   Every action runs `bun scripts/ctl.ts <action>` ([ADR 0050](../../.adr/0050-every-action-runs-ctl-ts-because-herdr-allows-one-command-per-id.md)).
@@ -25,12 +25,12 @@ What that means in practice:
   `collie.log` beside the plugin `.env` (`bun scripts/ctl.ts logs`). `stop` ends and disables
   the task, `uninstall` deletes it; `status`, `url`, `version`, `restart` work as on Linux.
 - **Not on Windows yet: `setup` and `update`.** Write the plugin `.env` yourself — its folder is
-  `herdr plugin config-dir herdr.collie-board` (`%APPDATA%\herdr\plugins\config\herdr.collie-board`),
-  with at least `COLLIE_BOARD_TRUSTED_USER` and `COLLIE_BOARD_PUBLIC_HOSTS` ([Configure](07-configure.md)).
+  `herdr plugin config-dir herdr.herdwise` (`%APPDATA%\herdr\plugins\config\herdr.herdwise`),
+  with at least `HERDWISE_TRUSTED_USER` and `HERDWISE_PUBLIC_HOSTS` ([Configure](07-configure.md)).
   To update: `herdr plugin update`, then the `restart` action.
 - **`tailscale serve` isn't managed here yet.** Either publish it yourself
   (`tailscale serve --bg 8788`, and remove it yourself) or use the [Variant C](10-deployment-variants-03-variant-c-reverse-proxy-as-the-only-front-door-n.md)
-  posture: loopback bind, your own ingress in front, `COLLIE_BOARD_PUBLIC_HOSTS` pinned. The security
+  posture: loopback bind, your own ingress in front, `HERDWISE_PUBLIC_HOSTS` pinned. The security
   rules in [§Security](16-security.md) are not relaxed on Windows.
 - The socket path defaults to `%APPDATA%\herdr\herdr.sock`; override with `HERDR_SOCKET_PATH`
   (an explicit `\\.\pipe\…` value is passed through untouched). Named sessions
@@ -50,12 +50,12 @@ What that means in practice:
   environment from the registry, still see git. Start Herdr from a fresh logon environment (a new
   Windows Terminal, or a scheduled task at logon), never from a long-lived shell.
 - **The skill**: link it with a junction (`scripts/install-skill.sh` has the PowerShell line), and
-  the orchestrator's hook is `bun ~/.claude/skills/collie-board/since-hook.ts`, as on Linux.
+  the orchestrator's hook is `bun ~/.claude/skills/herdwise/since-hook.ts`, as on Linux.
 - The **gallery** reads Claude Code's Windows scratchpads, under `%TEMP%\claude`; the usage gauge
   finds `claude.exe` on `PATH` or in `%USERPROFILE%\.local\bin`.
 
 **Is it actually working?** The bridge logs `[events] stream up` on start — the event stream works
 over the pipe, so Windows gets the same live updates as Linux, not degraded polling.
 
-`COLLIE_BOARD_HERDR_DIAL=net` forces that same dialer on Linux/macOS. It exists so the Windows code path
+`HERDWISE_HERDR_DIAL=net` forces that same dialer on Linux/macOS. It exists so the Windows code path
 can be exercised — and regression-tested — without a Windows box; `bridge/dial.test.ts` uses it.

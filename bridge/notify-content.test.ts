@@ -48,11 +48,11 @@ describe("notifyContent: project · fact, then the gesture", () => {
     expect(fr({ ...board, status: "note", fact: { kind: "mention", who: "Alice" } })).toEqual({ title: "app · Alice t'a mentionné", body: "Ship it" });
     expect(fr({ ...board, status: "blocked", fact: { kind: "question" } }, "On garde l'API v1 ?")).toEqual({ title: "app · question", body: "On garde l'API v1 ?" });
     expect(en({ ...board, status: "blocked", fact: { kind: "peerBlocked", peer: "pc" } })).toEqual({ title: "app · agent blocked on pc", body: "Ship it" });
-    expect(fr({ status: "note", cwd: "", fact: { kind: "resumed", agents: 2 } }).title).toBe("Collie · 2 agents repris");
+    expect(fr({ status: "note", cwd: "", fact: { kind: "resumed", agents: 2 } }).title).toBe("Herdwise · 2 agents repris");
   });
 
   test("the subject is never empty, even with no project", () => {
-    expect(en({ status: "note", cwd: "" }).title).toBe("Collie · note");
+    expect(en({ status: "note", cwd: "" }).title).toBe("Herdwise · note");
   });
 
   test("a non-primary session opens the body", () => {
@@ -60,7 +60,7 @@ describe("notifyContent: project · fact, then the gesture", () => {
   });
 
   test("an update asks nothing from the lock screen", () => {
-    expect(updateContent("1.2.3", "fr")).toEqual({ title: "Collie · version 1.2.3 disponible", body: "" });
+    expect(updateContent("1.2.3", "fr")).toEqual({ title: "Herdwise · version 1.2.3 disponible", body: "" });
   });
 });
 

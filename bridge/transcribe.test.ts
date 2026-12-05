@@ -29,7 +29,7 @@ describe("transcribe", () => {
     expect(((await list!.json()) as { models: unknown[] }).models.length).toBeGreaterThan(0);
     const mk = (headers: Record<string, string>, name: string) =>
       new Request("http://x/api/transcribe/models/download", { method: "POST", headers, body: JSON.stringify({ name }) });
-    expect((await handleTranscribeRoute("/api/transcribe/models/download", mk({ "x-collie-pane": "p1" }, "tiny"), ctx))!.status).toBe(403);
+    expect((await handleTranscribeRoute("/api/transcribe/models/download", mk({ "x-herdwise-pane": "p1" }, "tiny"), ctx))!.status).toBe(403);
     expect((await handleTranscribeRoute("/api/transcribe/models/download", mk({}, "../evil"), ctx))!.status).toBe(400);
   });
 });

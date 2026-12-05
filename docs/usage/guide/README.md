@@ -1,4 +1,4 @@
-# Collie Board user guide
+# Herdwise user guide
 
 **Status:** ✅ decided — written 2026-12-02 from the app's labels (`web/src/i18n/messages/`).
 
@@ -6,8 +6,8 @@ One short page per task: **where to tap**, **what you should see**, **common tra
 button names are those of the app in English. Installing and running it are covered elsewhere
 ([`../04-install.md`](../04-install.md), [`../09-manage-update.md`](../09-manage-update.md)).
 
-> An agent asked “how do I do X in Collie Board?” reads the page from the table below **before**
-> answering ([skill](../../../skills/collie-board/SKILL.md), section “Helping a user”).
+> An agent asked “how do I do X in Herdwise?” reads the page from the table below **before**
+> answering ([skill](../../../skills/herdwise/SKILL.md), section “Helping a user”).
 
 | I want to… | Page |
 |---|---|

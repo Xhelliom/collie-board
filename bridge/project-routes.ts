@@ -1,5 +1,5 @@
 // Phases, lots and the roadmap — ADR 0021. The routes a planner uses (the project panel's
-// orchestrator, or any session with the collie-board skill) to PREPARE a project. Nothing here
+// orchestrator, or any session with the herdwise skill) to PREPARE a project. Nothing here
 // launches: `POST /api/runs/:id/launch` is the operator's gesture, and it refuses a caller that
 // identifies itself as an agent pane (ADR 0010's header), as does the old unplanned `POST /api/runs`.
 
@@ -50,7 +50,7 @@ const repoQuery = (req: Request): string | undefined => {
 
 /** A run with the ids of its cards — what a planner needs to read a lot. */
 
-/** `pane` is the caller's `x-collie-pane`, read once by the dispatcher. Null: not ours. */
+/** `pane` is the caller's `x-herdwise-pane`, read once by the dispatcher. Null: not ours. */
 export async function handleProjectRoute(
   pathname: string,
   req: Request,

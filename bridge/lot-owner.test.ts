@@ -111,7 +111,7 @@ describe("the routes refuse (ADR 0048 §7)", () => {
   test("an agent pane does not start a card assigned to someone else", async () => {
     const a = pair(A, "alice@x");
     const card = a.createCard({ title: "c", repoPath: REPO, assignee: "bob@x" });
-    const r = await post(a, `/api/cards/${card.id}/start`, { "x-collie-pane": "o1" });
+    const r = await post(a, `/api/cards/${card.id}/start`, { "x-herdwise-pane": "o1" });
     expect(r.status).toBe(403);
     expect(r.text).toContain("bob@x");
   });

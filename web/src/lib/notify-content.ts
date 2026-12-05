@@ -192,7 +192,7 @@ function say(a: NotifySubject, subtitle: string | null, lang: NotifyLang): [fact
 /** Whose news it is: the project, or the board itself when there is none. */
 function projectOf(a: NotifySubject, lang: NotifyLang): string {
   if (a.fact?.kind === "copilotDown") return lang === "fr" ? "Copilote" : "Copilot";
-  return repoOf(a.cwd) || "Collie";
+  return repoOf(a.cwd) || "Herdwise";
 }
 
 /**
@@ -231,7 +231,7 @@ export function summaryContent(alerts: readonly NotifySubject[], lang: NotifyLan
 
 /** A newer release: nothing to do from the lock screen, the tap opens Settings. */
 export function updateContent(version: string, lang: NotifyLang): { title: string; body: string } {
-  return { title: lang === "fr" ? `Collie · version ${version} disponible` : `Collie · version ${version} available`, body: "" };
+  return { title: lang === "fr" ? `Herdwise · version ${version} disponible` : `Herdwise · version ${version} available`, body: "" };
 }
 
 /**

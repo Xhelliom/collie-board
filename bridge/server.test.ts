@@ -125,12 +125,12 @@ describe("checkAccess — same-origin / CSRF gate", () => {
     });
   });
 
-  test("a local agent's write with no Origin (curl, MCP's x-collie-pane) is unchanged", () => {
-    const r = { ...req({ host: "127.0.0.1:8787", "x-collie-pane": "w1:p1" }), method: "POST" } as unknown as Request;
+  test("a local agent's write with no Origin (curl, MCP's x-herdwise-pane) is unchanged", () => {
+    const r = { ...req({ host: "127.0.0.1:8787", "x-herdwise-pane": "w1:p1" }), method: "POST" } as unknown as Request;
     expect(checkAccess(r, cfg(), "write")).toEqual({ ok: true });
   });
 
-  test("allows an explicitly-configured extra origin (COLLIE_BOARD_ALLOWED_ORIGINS)", () => {
+  test("allows an explicitly-configured extra origin (HERDWISE_ALLOWED_ORIGINS)", () => {
     const c = cfg({ allowedOrigins: ["https://collie.example.com"] });
     const r = checkAccess(
       req({ origin: "https://collie.example.com", host: "collie.example.ts.net" }),
@@ -186,7 +186,7 @@ describe("checkAccess — Tailscale identity gate", () => {
   });
 });
 
-describe("checkAccess — Host-header validation (COLLIE_BOARD_PUBLIC_HOSTS)", () => {
+describe("checkAccess — Host-header validation (HERDWISE_PUBLIC_HOSTS)", () => {
   const c = cfg({ publicHosts: ["collie.example.ts.net"] });
 
   test("DNS-rebinding: Origin==Host==evil host is rejected once publicHosts is set", () => {
@@ -693,8 +693,8 @@ describe("startupWarnings — security-posture nags", () => {
 
   test("skipServe + trustedUser: warns the identity gate is inert and points at the device header", () => {
     const ws = startupWarnings(cfg({ skipServe: true, trustedUser: "me@example.com" }));
-    expect(has(ws, "COLLIE_BOARD_TRUSTED_USER has no effect")).toBe(true);
-    expect(has(ws, "COLLIE_BOARD_DEVICE_HEADER")).toBe(true);
+    expect(has(ws, "HERDWISE_TRUSTED_USER has no effect")).toBe(true);
+    expect(has(ws, "HERDWISE_DEVICE_HEADER")).toBe(true);
     expect(has(ws, "Variant C")).toBe(true);
     // The Variant-A empty-trustedUser nag must NOT also fire (it's meaningless behind a proxy).
     expect(has(ws, "any tailnet device/user")).toBe(false);
@@ -702,28 +702,28 @@ describe("startupWarnings — security-posture nags", () => {
 
   test("skipServe + empty trustedUser: no empty-trustedUser warning at all", () => {
     const ws = startupWarnings(cfg({ skipServe: true, trustedUser: "" }));
-    expect(has(ws, "COLLIE_BOARD_TRUSTED_USER")).toBe(false);
+    expect(has(ws, "HERDWISE_TRUSTED_USER")).toBe(false);
   });
 
   test("no skipServe + empty trustedUser: the existing Variant-A warning still fires", () => {
     const ws = startupWarnings(cfg({ skipServe: false, trustedUser: "" }));
-    expect(has(ws, "COLLIE_BOARD_TRUSTED_USER is empty")).toBe(true);
+    expect(has(ws, "HERDWISE_TRUSTED_USER is empty")).toBe(true);
     expect(has(ws, "Variant A")).toBe(true);
   });
 
   test("no skipServe + trustedUser set: no identity warning (correctly configured)", () => {
     const ws = startupWarnings(cfg({ skipServe: false, trustedUser: "me@example.com" }));
-    expect(has(ws, "COLLIE_BOARD_TRUSTED_USER")).toBe(false);
+    expect(has(ws, "HERDWISE_TRUSTED_USER")).toBe(false);
   });
 
   test("anyHost: the Host-validation warning fires", () => {
     const ws = startupWarnings(cfg({ anyHost: true }));
-    expect(has(ws, "COLLIE_BOARD_ANY_HOST")).toBe(true);
+    expect(has(ws, "HERDWISE_ANY_HOST")).toBe(true);
   });
 
   test("empty publicHosts outside loopback-only: a warning says remote hosts are refused", () => {
-    expect(has(startupWarnings(cfg({ publicHosts: [] })), "COLLIE_BOARD_PUBLIC_HOSTS is empty")).toBe(true);
-    expect(has(startupWarnings(cfg()), "COLLIE_BOARD_PUBLIC_HOSTS")).toBe(false);
+    expect(has(startupWarnings(cfg({ publicHosts: [] })), "HERDWISE_PUBLIC_HOSTS is empty")).toBe(true);
+    expect(has(startupWarnings(cfg()), "HERDWISE_PUBLIC_HOSTS")).toBe(false);
   });
 });
 

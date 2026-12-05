@@ -17,8 +17,8 @@ export interface Transcriber {
 }
 
 const BINARIES = ["whisper-cli", "whisper-cpp"];
-const MODEL_DIRS = [join(homedir(), ".local/share/collie-board/models"), join(homedir(), ".local/share/loquivox/models")];
-const PROMPT = "git, pull request, merge, lot, carte, Collie";
+const MODEL_DIRS = [join(homedir(), ".local/share/herdwise/models"), join(homedir(), ".local/share/loquivox/models")];
+const PROMPT = "git, pull request, merge, lot, carte, Herdwise";
 const MAX_WAV_BYTES = 32 * 1024 * 1024; // ~16 min of 16 kHz mono
 const WHISPER_TIMEOUT_MS = 120_000;
 
@@ -33,8 +33,8 @@ const OWN_DIR = MODEL_DIRS[0]!;
 const modelUrl = (name: string) => `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${name}.bin`;
 const modelPath = (name: string) => MODEL_DIRS.map((d) => join(d, `ggml-${name}.bin`)).find((p) => existsSync(p)) ?? null;
 
-/** The model in use: `COLLIE_BOARD_WHISPER_MODEL` when set, else the best one present. Never a path. */
-export function findModel(name = process.env.COLLIE_BOARD_WHISPER_MODEL): string | null {
+/** The model in use: `HERDWISE_WHISPER_MODEL` when set, else the best one present. Never a path. */
+export function findModel(name = process.env.HERDWISE_WHISPER_MODEL): string | null {
   if (name) return /^[\w.-]+$/.test(name) ? modelPath(name) : null;
   for (const m of MODELS) {
     const p = modelPath(m.name);

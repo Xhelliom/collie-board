@@ -1,10 +1,11 @@
-# Collie Board
+# Herdwise
 
 **You talk to an orchestrator — even out loud, live. It splits your project into phases and batches,
 agents carry them out on their own, and you follow everything from your phone, across your machines,
 as a team.**
 
-Collie Board is a phone-first Kanban for your [Herdr](https://herdr.dev) agents, served over Tailscale.
+Herdwise is a phone-first Kanban for your [Herdr](https://herdr.dev) agents, served over Tailscale —
+formerly Collie Board, born as a fork of [AltanS/collie](https://github.com/AltanS/collie).
 
 <!-- demo -->
 <p align="center">
@@ -38,21 +39,21 @@ Read [Security](#security) first. Then, on the machine your agents run on:
 
 ```bash
 herdr plugin install Xhelliom/collie-board
-herdr plugin action invoke setup --plugin herdr.collie-board   # preflight + security config
-herdr plugin action invoke start --plugin herdr.collie-board   # prints the URL for your phone
+herdr plugin action invoke setup --plugin herdr.herdwise   # preflight + security config
+herdr plugin action invoke start --plugin herdr.herdwise   # prints the URL for your phone
 ```
 
 Open the URL on your phone and add it to the home screen. Details: [install](docs/usage/04-install.md) · [first run](docs/usage/06-first-run-what-you-ll-see.md).
 
 ## How this project is built
 
-Collie Board is built by agents driven by this very board. What keeps them in line: written decision
+Herdwise is built by agents driven by this very board. What keeps them in line: written decision
 records ([`.adr/`](.adr/)), tests on the bridge and the web app, git hooks, and CI on top. It is a
 personal, single-operator project: expect it to move fast, and read the code before you trust it.
 
 ## Security
 
-Collie Board is **remote shell access to your machine, by design**: treat its URL like a root login.
+Herdwise is **remote shell access to your machine, by design**: treat its URL like a root login.
 Keep it behind `tailscale serve` or a conforming reverse proxy, **never `tailscale funnel`**.
 Read [`SECURITY.md`](SECURITY.md) (threat model, reporting) and the [security notes](docs/usage/16-security.md).
 

@@ -18,7 +18,7 @@ describe("backup", () => {
   });
 
   it("names the file after the export date", () => {
-    expect(backupFilename("2026-08-05T09:41:12.000Z")).toBe("collie-board-backup-2026-08-05.json");
+    expect(backupFilename("2026-08-05T09:41:12.000Z")).toBe("herdwise-backup-2026-08-05.json");
   });
 
   it("restores collie: prefs and ignores keys the file has no business setting", () => {

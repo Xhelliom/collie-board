@@ -1,4 +1,4 @@
-// A link to one of Collie Board's own screens, recognised in agent prose so the reading view can
+// A link to one of Herdwise's own screens, recognised in agent prose so the reading view can
 // show what it points at instead of a bare underlined URL. Pure; the origin is ignored on purpose —
 // the orchestrator writes its configured origin, which may not be the one this tab was opened from,
 // and the card is always resolved against THIS bridge and opened in-app.

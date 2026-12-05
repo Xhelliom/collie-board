@@ -1,14 +1,14 @@
 # CLAUDE.md — working agreement for this repo
 
-> **This is Collie Board.** It was born as a fork of `AltanS/collie` and is now an independent
+> **This is Herdwise.** It was born as a fork of `AltanS/collie` and is now an independent
 > project: nothing is offered back upstream and nothing is rebased on it
 > ([ADR 0059](./.adr/0059-le-fork-est-independant-ni-briques-proposees-ni-rebase.md)). The board's own
 > rules are in [*The board*](#the-board-fork-only-rules) at the bottom.
 
-**Collie** (originally `AltanS/collie`) — a phone web UI for your Herdr agent herd, served over
+**Herdwise** (formerly Collie Board; born from `AltanS/collie`) — a phone web UI for your Herdr agent herd, served over
 Tailscale. A mobile-first PWA (Vite + React + TS + Tailwind v4 + shadcn) plus a Bun/TS bridge that
 talks to Herdr's Unix socket, letting you monitor and reply to agents from a phone. The Herdr
-plugin id is `herdr.collie-board` (manifest: `herdr-plugin.toml`). Orientation:
+plugin id is `herdr.herdwise` (manifest: `herdr-plugin.toml`). Orientation:
 [`README.md`](./README.md) · [`ARCHITECTURE.md`](./ARCHITECTURE.md) · verified API
 [`HERDR_API.md`](docs/reference/HERDR_API.md) · decisions [`.adr/`](./.adr/).
 
@@ -26,7 +26,7 @@ mark it superseded and write the next one.
 ## Language
 
 Everything meant for the public is in **English**: `README.md`, `docs/usage/`, `changes/` fragments,
-`skills/collie-board/SKILL.md`. Internal docs (`docs/dev/`, `docs/plan/`, audits) may stay in French —
+`skills/herdwise/SKILL.md`. Internal docs (`docs/dev/`, `docs/plan/`, audits) may stay in French —
 [ADR 0073](./.adr/0073-everything-meant-for-the-public-is-written-in-english.md).
 
 ## Versioning — MANDATORY
@@ -65,22 +65,22 @@ are in `docs/archive/`.
 
 Doc-only changes (`*.md`) need no fragment. This is enforced, **but you are the first line**:
 
-- `scripts/check-version.sh` (the four agree) runs inside `scripts/collie-board-ctl.sh build` and CI.
+- `scripts/check-version.sh` (the four agree) runs inside `scripts/herdwise-ctl.sh build` and CI.
 - A **git pre-commit hook** (`scripts/git-hooks/pre-commit`, activate once with
   `scripts/install-hooks.sh`): on a branch it refuses a functional commit when the branch has no
   fragment, and refuses any version cut; on `main` it takes a fragment, or — the hotfix path — a
   version bumped by hand with its CHANGELOG entry. Escape hatch for a single commit:
   `SKIP_VERSION_CHECK=1 git commit …`.
 
-**A version cut by hand on `main` still needs its tag**: `git tag -a vX.Y.Z -m "Collie X.Y.Z" && git
+**A version cut by hand on `main` still needs its tag**: `git tag -a vX.Y.Z -m "Herdwise X.Y.Z" && git
 push origin vX.Y.Z` — the `publish` job turns a pushed tag into its GitHub Release. CI tags the ones
 it cuts itself. One `v<x.y.z>` tag per shipped version on the remote.
 
 **Update notice (user-facing).** The app's in-app update banner links to the newest release's GitHub
 page and shows the command to run. Pushing a `v*` tag auto-creates that GitHub Release (with the
 commands) via `.github/workflows/release.yml`. **Always express user-facing update/restart
-instructions as Herdr plugin actions** — `herdr plugin action invoke update --plugin herdr.collie-board`
-(or `restart`) — never `collie-board-ctl.sh …` / `systemctl … collie`, which depend on the caller's cwd and
+instructions as Herdr plugin actions** — `herdr plugin action invoke update --plugin herdr.herdwise`
+(or `restart`) — never `herdwise-ctl.sh …` / `systemctl … collie`, which depend on the caller's cwd and
 the unit name; the Herdr action runs from anywhere.
 
 ## Build / run (operational facts that are easy to forget)
@@ -89,8 +89,8 @@ the unit name; the Herdr action runs from anywhere.
   The bridge serves `web/dist` **from disk at request time**, so on the deployment host
   a rebuild is **immediately live — no restart**.
 - **Backend changes** (`bridge/*.ts`): Bun does **not** hot-reload the service — you must
-  `systemctl --user restart collie-board`. Forgetting this is the #1 "my change didn't take" trap.
-- `bun run build` (root) and `collie-board-ctl.sh build` **typecheck both sides first** (root tsc + web
+  `systemctl --user restart herdwise`. Forgetting this is the #1 "my change didn't take" trap.
+- `bun run build` (root) and `herdwise-ctl.sh build` **typecheck both sides first** (root tsc + web
   tsc), then build web to `dist-staging` and swap it in atomically — a failed build never empties a
   live `web/dist`. Bare `cd web && bun run build` still skips typechecking; don't ship from it.
 - **Tests:** frontend `cd web && bun run test` (Vitest + jsdom + Testing Library + MSW; no headless
@@ -100,7 +100,7 @@ the unit name; the Herdr action runs from anywhere.
   every push — override once with `SKIP_TESTS=1 git push`. A green pre-push notes the commit (`scripts/tests-passed.sh`); the repo's gate `bun run check` then only typechecks that same commit on a clean tree, CI stays the net (audit P6). The same hook refuses a push while a file sits untracked (`scripts/check-untracked.sh`) — a diff importing a never-`git add`ed file only breaks for the reviewer; `git add` it or `.gitignore` it. The bits that genuinely need `Bun.serve` /
   `Bun.connect` (HTTP handlers, the socket client) stay unit-untested — Vitest-on-Node can't run them,
   so keep new backend logic pure/injectable enough for `bun test`, or exercise it through `web/`.
-- Service: `systemd --user` unit `collie` on the deployment host; logs `journalctl --user -u collie-board -f`.
+- Service: `systemd --user` unit `collie` on the deployment host; logs `journalctl --user -u herdwise -f`.
 - TS is strict on both sides, with `noUnusedLocals/Parameters` everywhere. **`web/` additionally**
   enforces `verbatimModuleSyntax` + `erasableSyntaxOnly` (use `import type`, no parameter-property
   shorthand there). The **bridge** tsconfig does not enable those two — bridge code uses
@@ -139,19 +139,22 @@ the unit name; the Herdr action runs from anywhere.
 ## Security posture (don't regress)
 
 Loopback bind only · exactly one hardened front door — `tailscale serve` (never `funnel`) or a
-conforming reverse proxy per README Variant C (`COLLIE_BOARD_SKIP_SERVE=1`) · same-origin gate · optional
+conforming reverse proxy per README Variant C (`HERDWISE_SKIP_SERVE=1`) · same-origin gate · optional
 identity/device gates · strict CSP. A socket call can type into a real terminal — treat the bridge as
 remote shell access. Threat model: [`SECURITY.md`](./SECURITY.md).
 
-**Collie manages exactly one front door: `tailscale serve`** — `collie-board-ctl.sh` publishes it, records
+**Herdwise manages exactly one front door: `tailscale serve`** — `herdwise-ctl.sh` publishes it, records
 the mapping in `tailscale-managed-handler`, and only ever tears down a mapping matching that record.
-Every other tunnel (NetBird, ZeroTier, Cloudflare Tunnel) is `COLLIE_BOARD_SKIP_SERVE=1` + README Variant
-E: the operator owns the ingress, Collie publishes nothing. **Don't add a second managed front
+Every other tunnel (NetBird, ZeroTier, Cloudflare Tunnel) is `HERDWISE_SKIP_SERVE=1` + README Variant
+E: the operator owns the ingress, Herdwise publishes nothing. **Don't add a second managed front
 door** — [ADR 0001](./.adr/0001-one-managed-front-door.md).
 
 
 ## The board (fork-only rules)
 
+- **The old names are read in one place.** `COLLIE_BOARD_*` and `x-collie-pane` are translated by
+  `bridge/legacy-names.ts` (and `adopt_legacy_env` in the ctl script), nowhere else; formats keep their
+  name (DB, backup `kind`, journal refs) — [ADR 0076](./.adr/0076-collie-board-devient-herdwise-anciens-noms-acceptes.md).
 - **New behaviour goes in new files with a hook, not into `server.ts`/`index.ts`.** Those two are
   the files every card in flight fights over.
 - **No new poll loop.** Anything periodic hangs off `engine.onUpdate`. If it's expensive, throttle it
@@ -167,7 +170,7 @@ door** — [ADR 0001](./.adr/0001-one-managed-front-door.md).
 - **`card` durable, `session` ephemeral.** Never persist runtime state. If a fact can be read from
   the snapshot, read it from the snapshot.
 - **Provenance is derived, never declared.** A card an agent files on its own is marked `agent` from
-  the `x-collie-pane` header it sends; `origin`/`originCardId` stay out of the create allowlist, so
+  the `x-herdwise-pane` header it sends; `origin`/`originCardId` stay out of the create allowlist, so
   no body can claim them — [ADR 0010](./.adr/0010-an-agent-filed-card-is-traced-on-the-card.md).
 - **Ignore a `disconnected` snapshot.** Every consumer of `EngineSnapshot` must bail on it; a socket
   blip must never look like "the whole herd vanished".
@@ -180,12 +183,12 @@ door** — [ADR 0001](./.adr/0001-one-managed-front-door.md).
   client-supplied file path is validated and always follows `--`; a gate is never read from the repo.
   Another spawn needs an ADR —
   [ADR 0072](./.adr/0072-six-fichiers-du-bridge-lancent-des-processus.md).
-- **The skill that documents the API lives here: `skills/collie-board/SKILL.md`**, linked into
+- **The skill that documents the API lives here: `skills/herdwise/SKILL.md`**, linked into
   `~/.claude/skills` by `scripts/install-skill.sh`. Edit it in the repo, never the copy under `~/.claude`.
   `bridge/skill.test.ts` fails when a route is added without being documented in it or listed there as
   the operator's own, and when it documents a route that is gone.
 - **The copilot spends the user's quota.** A new install turns it on (`.env.example` writes
-  `COLLIE_BOARD_COPILOT=on`); the code default stays off, so an upgrade never changes an existing
+  `HERDWISE_COPILOT=on`); the code default stays off, so an upgrade never changes an existing
   install's setting. Serialised to one request, and reviews from `--stat` — never the full diff.
   [ADR 0062](./.adr/0062-le-copilote-est-actif-a-l-installation-pas-a-la-mise-a-jour.md).
 - **The bridge does not know its consumers.** Anything that wants what the board knows — a voice
@@ -193,7 +196,7 @@ door** — [ADR 0001](./.adr/0001-one-managed-front-door.md).
   through the card routes. Never the reverse: no sink beside push/bell/digest, no outbound client, no
   config named after a consumer. The one MCP server is `bridge/mcp.ts`: stdio, launched by the client,
   a thin translator over this same HTTP API — no second path, no decision of its own, it relays
-  `HERDR_PANE_ID` as `x-collie-pane` so an agent stays an agent ([ADR 0039](./.adr/0039-the-mcp-server-is-stdio-and-the-callers-pane-header-says-who-it-is.md)).
+  `HERDR_PANE_ID` as `x-herdwise-pane` so an agent stays an agent ([ADR 0039](./.adr/0039-the-mcp-server-is-stdio-and-the-callers-pane-header-says-who-it-is.md)).
   Never serve MCP from the bridge: `checkAccess` and the CSP stay as they are. [ADR 0013](./.adr/0013-the-bridge-does-not-know-its-consumers.md).
 - **A gauge that might be wrong is worse than no gauge.** Only claim `context = true` in
   `adapters/agents.toml` for a transcript format `latestUsage()` has actually been verified against.

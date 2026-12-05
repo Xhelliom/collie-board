@@ -119,7 +119,7 @@ describe("card comments", () => {
     const card = db.createCard({ title: "c", repoPath: REPO });
     const bridge = (async (url: string, init?: RequestInit) => {
       const req = new Request(url, init);
-      return (await handleCommentRoute(new URL(url).pathname, req, ctx(db), req.headers.get("x-collie-pane"))) ?? new Response("no route", { status: 404 });
+      return (await handleCommentRoute(new URL(url).pathname, req, ctx(db), req.headers.get("x-herdwise-pane"))) ?? new Response("no route", { status: 404 });
     }) as unknown as typeof fetch;
     const call = async (name: string, args: Record<string, unknown>) =>
       ((await createMcp({ HERDR_PANE_ID: "p-orch" }, bridge).handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })) as {
@@ -224,7 +224,7 @@ describe("project comments", () => {
     db.setPeerIdentity(REPO, "me@corp.io");
     const bridge = (async (u: string, init?: RequestInit) => {
       const req = new Request(u, init);
-      return (await handleCommentRoute(new URL(u).pathname, req, ctx(db), req.headers.get("x-collie-pane"))) ?? new Response("no route", { status: 404 });
+      return (await handleCommentRoute(new URL(u).pathname, req, ctx(db), req.headers.get("x-herdwise-pane"))) ?? new Response("no route", { status: 404 });
     }) as unknown as typeof fetch;
     const call = async (name: string, args: Record<string, unknown>) =>
       ((await createMcp({ HERDR_PANE_ID: "p-orch" }, bridge).handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })) as {

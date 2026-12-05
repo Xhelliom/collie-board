@@ -147,7 +147,7 @@ describe("delegation relay", () => {
   });
 
   it("takes the orchestrator's answer from its own pane and hands it to the browser once", async () => {
-    const reply = await call("/api/voice/reply", { say: "Deux cartes mergées.", thinking: "lot 3 fini" }, { "x-collie-pane": "p-orch" });
+    const reply = await call("/api/voice/reply", { say: "Deux cartes mergées.", thinking: "lot 3 fini" }, { "x-herdwise-pane": "p-orch" });
     expect(reply!.status).toBe(200);
     const get = async (after: number) => (await (await call(`/api/voice/replies?repo=${encodeURIComponent(repo)}&after=${after}`, null))!.json()) as { replies: { seq: number; say: string; thinking: string }[] };
     const { replies } = await get(0);
@@ -156,7 +156,7 @@ describe("delegation relay", () => {
   });
 
   it("refuses an answer from a pane that is no agent", async () => {
-    expect((await call("/api/voice/reply", { say: "x" }, { "x-collie-pane": "p-other" }))!.status).toBe(403);
+    expect((await call("/api/voice/reply", { say: "x" }, { "x-herdwise-pane": "p-other" }))!.status).toBe(403);
     expect((await call("/api/voice/reply", { say: "x" }))!.status).toBe(403);
   });
 });
@@ -193,7 +193,7 @@ describe("any agent's view", () => {
 
   it("takes the agent's answer for its own call only", async () => {
     const get = async (q: string) => ((await (await call(`/api/voice/replies?${q}&after=0`, null))!.json()) as { replies: { say: string }[] }).replies.map((r) => r.say);
-    expect((await call("/api/voice/reply", { say: "Presque fini." }, { "x-collie-pane": "p-card" }))!.status).toBe(200);
+    expect((await call("/api/voice/reply", { say: "Presque fini." }, { "x-herdwise-pane": "p-card" }))!.status).toBe(200);
     expect(await get("pane=p-card")).toEqual(["Presque fini."]);
     expect(await get(`repo=${encodeURIComponent(repo)}`)).not.toContain("Presque fini.");
   });
@@ -204,7 +204,7 @@ describe("an answer is owed", () => {
   const snap = () => ({ bridge: "connected", agents }) as never;
   const heard = async () => ((await (await call("/api/voice/replies?pane=p-w&after=0", null))!.json()) as { replies: { say: string; thinking: string }[] }).replies;
   const ask = async (text: string) => (await (await call("/api/voice/ask", { pane: "p-w", text }))!.json()) as { waiting?: boolean; say?: string };
-  const answer = (body: object) => call("/api/voice/reply", body, { "x-collie-pane": "p-w" });
+  const answer = (body: object) => call("/api/voice/reply", body, { "x-herdwise-pane": "p-w" });
   const wrote = (text: string, at = Date.now() + 1000) => ({ uuid: "u", ts: new Date(at).toISOString(), role: "assistant", parts: [{ kind: "text", text }] });
   beforeEach(async () => {
     agents = [worker("working")];
@@ -215,8 +215,8 @@ describe("an answer is owed", () => {
   it("types a line that says how to answer, unread by the voice", () => {
     const line = vocalLine("où en est le lot ?", 9000);
     expect(line).toStartWith("[vocal] où en est le lot ?");
-    expect(line).toContain('curl -s -X POST "http://127.0.0.1:${COLLIE_BOARD_PORT:-9000}/api/voice/reply"');
-    expect(line).toContain('-H "x-collie-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}"');
+    expect(line).toContain('curl -s -X POST "http://127.0.0.1:${HERDWISE_PORT:-9000}/api/voice/reply"');
+    expect(line).toContain('-H "x-herdwise-pane: ${HERDR_PANE_ID:-$HC_TERMINAL_ID}"');
     expect(line).not.toContain("\n");
     expect(cleanForSpeech(line)).toBe("où en est le lot ?");
   });

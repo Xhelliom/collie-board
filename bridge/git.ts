@@ -564,7 +564,7 @@ export function hasRealChanges(stdout: string): boolean {
 /** What the board asks git to ignore, and the line that says why it is there. */
 const EXCLUDE_PATTERN = ".board/";
 const EXCLUDE_NOTE =
-  "# Collie Board — handoff and wrapup notes it writes into card worktrees. Local only.";
+  "# Herdwise — handoff and wrapup notes it writes into card worktrees. Local only.";
 
 /**
  * Teach this repository to ignore `.board/`, via `.git/info/exclude`.

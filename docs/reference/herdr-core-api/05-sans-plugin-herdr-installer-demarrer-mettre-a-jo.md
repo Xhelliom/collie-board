@@ -17,8 +17,8 @@ tâche planifiée (`schtasks`, Windows).
    bridge) et un bridge dans un terminal hc vit à la merci d'un `hc server stop` **[doc]**. systemd
    `--user` (Linux), `launchd` LaunchAgent (macOS, à ajouter), `schtasks` (Windows, existe).
    Le service ne dépend plus de `HERDR_SOCKET_PATH`/`HERDR_PLUGIN_CONFIG_DIR` : socket =
-   `$XDG_RUNTIME_DIR/herdr-core/default.sock` (Linux) **[mesuré]**, config fixe `~/.config/collie-board`
-   (c'est déjà la valeur posée par `systemd/collie-board.service`).
+   `$XDG_RUNTIME_DIR/herdr-core/default.sock` (Linux) **[mesuré]**, config fixe `~/.config/herdwise`
+   (c'est déjà la valeur posée par `systemd/herdwise.service`).
    **[supposé]** `After=` sur le core : inutile, le bridge sait déjà afficher `disconnected` et se
    reconnecter ; le core se démarre à la demande (le skill hc précise que *sur Windows* `hc server
 status` n'en démarre jamais, donc ailleurs oui **[supposé, d'après la doc]**).
@@ -30,7 +30,7 @@ status` n'en démarre jamais, donc ailleurs oui **[supposé, d'après la doc]**)
    d'unité) : elle se réécrit en `collie-board update` / `collie-board restart` — **ADR à écrire** au
    moment de la bascule, puisqu'elle remplace une règle normative.
 
-3. **`update`** = ce que fait déjà `collie-board-ctl.sh update` moins le re-link herdr : `git pull`
+3. **`update`** = ce que fait déjà `herdwise-ctl.sh update` moins le re-link herdr : `git pull`
    sur le tag de release → `build` (typecheck + dist atomique) → `restart`. Le bandeau de mise à jour
    affiche `collie-board update`. Installation initiale : `git clone` + `bun scripts/ctl.ts install`
    (fait `setup` + service + lanceur), à la place de `herdr plugin install`.
@@ -41,7 +41,7 @@ status` n'en démarre jamais, donc ailleurs oui **[supposé, d'après la doc]**)
    quand la fenêtre est ouverte, alors que le téléphone est le premier client. **[supposé]** faisable :
    les mods ont `exec` (le mod worktree s'en sert) **[lu]**.
 
-5. **Les actions `herdr.collie-board`** : gardées tant que herdr 0.9 coexiste (le manifeste ne coûte
+5. **Les actions `herdr.herdwise`** : gardées tant que herdr 0.9 coexiste (le manifeste ne coûte
    rien), puis supprimées avec `herdr-plugin.toml` quand le bridge ne parle plus que hc. La version
    canonique passe alors de `herdr-plugin.toml` à `package.json` (`check-version.sh` et ADR 0016 à
    ajuster dans le même mouvement).

@@ -57,10 +57,10 @@ describe("POST /api/project/open", () => {
     expect(calls).toEqual([`workspace free-${basename(repo)} ${repo} [${basename(repo)} · terminal]`]);
   });
 
-  it("says where it opened: hc's « Collie Board » by default, or the space the operator typed", async () => {
+  it("says where it opened: hc's « Herdwise » by default, or the space the operator typed", async () => {
     const { calls, post } = setup();
     const r = await post({ repoPath: repo, open: "terminal" });
-    expect(r.body).toMatchObject({ engine: "hc", fallback: false, place: { space: "Collie Board", tab: `${basename(repo)} · terminal` } });
+    expect(r.body).toMatchObject({ engine: "hc", fallback: false, place: { space: "Herdwise", tab: `${basename(repo)} · terminal` } });
     const typed = await post({ repoPath: repo, open: "terminal", space: " Revue " });
     expect(typed.body?.place?.space).toBe("Revue");
     expect(calls[1]).toEndWith(" in Revue");
@@ -94,7 +94,7 @@ describe("POST /api/project/open", () => {
 
   it("refuses an agent pane, a path that is no repo root, and a body it cannot read", async () => {
     const { calls, post } = setup();
-    expect((await post({ repoPath: repo, open: "agent" }, { "x-collie-pane": "t7" })).status).toBe(403);
+    expect((await post({ repoPath: repo, open: "agent" }, { "x-herdwise-pane": "t7" })).status).toBe(403);
     expect((await post({ repoPath: tmpdir(), open: "agent" })).status).toBe(400);
     expect((await post({ repoPath: repo })).status).toBe(400);
     expect((await post({ repoPath: repo, open: "agent", agentKind: "rm -rf" })).status).toBe(400);

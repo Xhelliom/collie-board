@@ -53,8 +53,8 @@ export const orchestrator = defineMessages({
   },
   "orch.autoPermCopy": { en: "Copy", fr: "Copier" },
   "orch.autoPermHint": {
-    en: "In permissions.allow of the repo's .claude/settings.json, or of ~/.claude/settings.json. Another port if COLLIE_BOARD_PORT is set. The board never writes it for you.",
-    fr: "Dans permissions.allow du .claude/settings.json du dépôt, ou de ~/.claude/settings.json. Autre port si COLLIE_BOARD_PORT est défini. Le board ne l'écrit jamais à ta place.",
+    en: "In permissions.allow of the repo's .claude/settings.json, or of ~/.claude/settings.json. Another port if HERDWISE_PORT is set. The board never writes it for you.",
+    fr: "Dans permissions.allow du .claude/settings.json du dépôt, ou de ~/.claude/settings.json. Autre port si HERDWISE_PORT est défini. Le board ne l'écrit jamais à ta place.",
   },
   "orch.autoIdle": { en: "May start a lot when nothing is running", fr: "Peut démarrer un lot quand rien ne tourne" },
   "orch.autoIdleHint": {

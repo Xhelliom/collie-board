@@ -775,7 +775,7 @@ export interface Goal {
   criteria: string[];
   budget: { maxLots: number; quotaPct: number; deadline: number | null };
   status: GoalStatus;
-  /** `agent`: written by an agent pane, on the operator's spoken yes (ADR 0057). Derived from `x-collie-pane`, never declared. */
+  /** `agent`: written by an agent pane, on the operator's spoken yes (ADR 0057). Derived from `x-herdwise-pane`, never declared. */
   origin: "agent" | null;
   createdAt: number;
   updatedAt: number;
@@ -1629,7 +1629,7 @@ const RECETTE_TRIAGE_KEY = "recette_triage";
 const MAX_AGENTS_KEY = "max_agents";
 
 /** The most agents the board will ever run at once, whatever the operator types — except `0`, which
- *  means no limit at all. Matches the ceiling `COLLIE_BOARD_MAX_AGENTS` is clamped to in config.ts. */
+ *  means no limit at all. Matches the ceiling `HERDWISE_MAX_AGENTS` is clamped to in config.ts. */
 export const MAX_AGENTS_CAP = 32;
 
 /** A tag longer than this is a sentence, not a label, and would not fit the chip it renders as. */
@@ -3520,7 +3520,7 @@ export class BoardDb {
     this.pruneRepoPref(path);
   }
 
-  /** The MCP servers / plugins a board agent of this repo keeps beside collie-board (lean-launch.ts). */
+  /** The MCP servers / plugins a board agent of this repo keeps beside herdwise (lean-launch.ts). */
   repoKeptMcp(path: string | null | undefined): string[] {
     const raw = path ? this.db.query<{ kept_mcp: string | null }, [string]>("SELECT kept_mcp FROM repo_pref WHERE path = ?").get(path)?.kept_mcp : null;
     try {
@@ -4027,7 +4027,7 @@ export class BoardDb {
 
   /**
    * How many cards may have an agent running at once (0 = no limit) — or null when nobody has set one from the
-   * phone, in which case the caller keeps its env default (`COLLIE_BOARD_MAX_AGENTS`).
+   * phone, in which case the caller keeps its env default (`HERDWISE_MAX_AGENTS`).
    *
    * The limit is about the MACHINE, not the deployment: how many agents this laptop can compile and
    * think for at once changes with what else is running on it, which is a thing you want to change

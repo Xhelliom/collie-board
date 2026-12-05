@@ -17,7 +17,7 @@ describe("filesCited", () => {
 const card = (id: string, spec: string | null, dependsOn: string | null = null) => ({ id, title: id, spec, dependsOn });
 
 describe("lotOverlaps", () => {
-  const a = card("a", "touch bridge/run.ts and skills/collie-board/SKILL.md");
+  const a = card("a", "touch bridge/run.ts and skills/herdwise/SKILL.md");
   const b = card("b", "also bridge/run.ts");
   const c = card("c", "only web/src/x.tsx");
 

@@ -227,7 +227,7 @@ describe("resolveUpdateRepo", () => {
 
   it("derives the repo from the checkout's origin when the .env names none (the Windows install)", () => {
     expect(resolveUpdateRepo({}, "/p", fs({ "/p/.git/config": ORIGIN }))).toBe("Xhelliom/collie-board");
-    expect(resolveUpdateRepo({ COLLIE_BOARD_UPDATE_REPO: " " }, "/p", fs({ "/p/.git/config": ORIGIN }))).toBe(
+    expect(resolveUpdateRepo({ HERDWISE_UPDATE_REPO: " " }, "/p", fs({ "/p/.git/config": ORIGIN }))).toBe(
       "Xhelliom/collie-board",
     );
   });
@@ -239,8 +239,8 @@ describe("resolveUpdateRepo", () => {
 
   it("lets the .env win, and `off` switch it off", () => {
     const read = fs({ "/p/.git/config": ORIGIN });
-    expect(resolveUpdateRepo({ COLLIE_BOARD_UPDATE_REPO: "me/fork" }, "/p", read)).toBe("me/fork");
-    expect(resolveUpdateRepo({ COLLIE_BOARD_UPDATE_REPO: "off" }, "/p", read)).toBe("");
+    expect(resolveUpdateRepo({ HERDWISE_UPDATE_REPO: "me/fork" }, "/p", read)).toBe("me/fork");
+    expect(resolveUpdateRepo({ HERDWISE_UPDATE_REPO: "off" }, "/p", read)).toBe("");
   });
 
   it("is off with no checkout", () => {

@@ -1,11 +1,11 @@
 # Variant D — off-host identity proxy over the tailnet
 
-**Status:** ✅ decided — Collie Board usage guide
+**Status:** ✅ decided — Herdwise usage guide
 
 Part of [`README.md`](../../README.md), which is its table of contents.
 
 Choose this when you already run a **central ingress node** for your tailnet — one forward-auth/SSO
-layer, one wildcard cert, a row of services behind it — and you want Collie to be another entry in
+layer, one wildcard cert, a row of services behind it — and you want Herdwise to be another entry in
 that table rather than a second auth stack configured on the agent host.
 
 The proxy is on a *different machine*, so it can't reach the bridge on loopback. The agent host
@@ -24,8 +24,8 @@ tailnet URL:
 ```
 
 Plain HTTP on the middle hop is fine *because it rides the tailnet* — TLS terminates at the proxy.
-That is not the same thing as serving Collie over plain HTTP publicly, which is what the
-`COLLIE_BOARD_SERVE_MODE=http` warnings elsewhere are about.
+That is not the same thing as serving Herdwise over plain HTTP publicly, which is what the
+`HERDWISE_SERVE_MODE=http` warnings elsewhere are about.
 
 The **four proxy requirements from
 [Variant B](10-deployment-variants-02-variant-b-identity-aware-proxy-per-device-author.md) apply**, except (3): proxy to
@@ -80,15 +80,15 @@ upstream (in Traefik, `pass_host_header: false`). The bridge then sees the *tail
 browser's Origin is your *public* name, so the two settings take different values:
 
 ```bash
-COLLIE_BOARD_SERVE_MODE=http                                # proxy terminates TLS; this hop is tailnet-internal
-COLLIE_BOARD_HOST=127.0.0.1                                 # keep loopback (default)
-COLLIE_BOARD_DEVICE_HEADER=X-Tailnet-Device                 # header your forward-auth injects — REQUIRED here
-COLLIE_BOARD_DEVICE_ALLOWLIST=my-phone,my-laptop            # ids allowed to drive; others + header-less → read-only
-COLLIE_BOARD_PUBLIC_HOSTS=host:8788,host.your-tailnet.ts.net:8788   # the Host the proxy forwards
-COLLIE_BOARD_ALLOWED_ORIGINS=https://collie.example.com     # the public origin the browser actually uses
+HERDWISE_SERVE_MODE=http                                # proxy terminates TLS; this hop is tailnet-internal
+HERDWISE_HOST=127.0.0.1                                 # keep loopback (default)
+HERDWISE_DEVICE_HEADER=X-Tailnet-Device                 # header your forward-auth injects — REQUIRED here
+HERDWISE_DEVICE_ALLOWLIST=my-phone,my-laptop            # ids allowed to drive; others + header-less → read-only
+HERDWISE_PUBLIC_HOSTS=host:8788,host.your-tailnet.ts.net:8788   # the Host the proxy forwards
+HERDWISE_ALLOWED_ORIGINS=https://collie.example.com     # the public origin the browser actually uses
 ```
 
-> **`COLLIE_BOARD_TRUSTED_USER` is not a person gate in this shape.** `tailscale serve --http` *does* still
+> **`HERDWISE_TRUSTED_USER` is not a person gate in this shape.** `tailscale serve --http` *does* still
 > inject `Tailscale-User-Login`, but it names the **calling node's owner** — through the proxy that's
 > the ingress node, identically on every request no matter who is holding the phone. It remains
 > useful for rejecting nodes owned by a *different* tailnet user (shared machines), so it is worth

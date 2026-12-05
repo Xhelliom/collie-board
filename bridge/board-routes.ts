@@ -196,7 +196,7 @@ export const MAX_FOLD_IN_CAP = 20;
  * `BUILD_HEADER`, and unset by every browser client, which is what keeps a person's card a
  * person's card. See ADR 0010.
  */
-export const PANE_HEADER = "x-collie-pane";
+export const PANE_HEADER = "x-herdwise-pane";
 
 /** `/api/cards` and `/api/cards/<id>[/<action>]`. */
 const CARD_ROUTE =
@@ -624,7 +624,7 @@ async function route(
     if (typeof path !== "string" || !isAbsolute(path) || !existsSync(join(path, ".git")))
       return ctx.text("path must be the root of a repository", 400);
     if (!ctx.cfg.boardCopilot)
-      return ctx.json({ ok: false, error: "the copilot is off (COLLIE_BOARD_COPILOT)", kind: "disabled" }, 409);
+      return ctx.json({ ok: false, error: "the copilot is off (HERDWISE_COPILOT)", kind: "disabled" }, 409);
     const outcome = await suggestGate((build) => ctx.copilot.ask(build), path);
     ctx.audit.record({ action: "repo.gate_suggest", session: ctx.session, device: ctx.device, detail: { path, ok: outcome.ok } });
     return ctx.json(outcome, outcome.ok ? 200 : 502);
@@ -718,7 +718,7 @@ async function route(
     return ctx.json({ ok: true, enabled });
   }
 
-  // The MCP servers / plugins a board agent of this repo keeps beside collie-board (lean-launch.ts).
+  // The MCP servers / plugins a board agent of this repo keeps beside herdwise (lean-launch.ts).
   // The operator's setting — an agent pane may read it, never set it.
   if (pathname === REPOS_KEPT_MCP_ROUTE) {
     if (req.method === "GET") {
@@ -1606,7 +1606,7 @@ async function route(
     const card = db.getCard(id);
     if (!card) return text("card not found", 404);
     if (!ctx.cfg.boardCopilot) {
-      return ctx.json({ ok: false, error: "the copilot is off (COLLIE_BOARD_COPILOT)", kind: "disabled" }, 409);
+      return ctx.json({ ok: false, error: "the copilot is off (HERDWISE_COPILOT)", kind: "disabled" }, 409);
     }
     // Reformulating needs SOMETHING to work from. The spec is the fallback for a card typed by hand,
     // which never had a raw dump.
@@ -1634,7 +1634,7 @@ async function route(
     if (denied) return denied;
     if (!db.getCard(id)) return text("card not found", 404);
     if (!ctx.cfg.boardCopilot) {
-      return ctx.json({ ok: false, error: "the copilot is off (COLLIE_BOARD_COPILOT)", kind: "disabled" }, 409);
+      return ctx.json({ ok: false, error: "the copilot is off (HERDWISE_COPILOT)", kind: "disabled" }, 409);
     }
     let body: unknown;
     try {
@@ -1812,7 +1812,7 @@ async function route(
     if (denied) return denied;
     if (!db.getCard(id)) return text("card not found", 404);
     if (!ctx.cfg.boardCopilot) {
-      return ctx.json({ ok: false, error: "the copilot is off (COLLIE_BOARD_COPILOT)", kind: "disabled" }, 409);
+      return ctx.json({ ok: false, error: "the copilot is off (HERDWISE_COPILOT)", kind: "disabled" }, 409);
     }
     // Nothing to read, no review. `cardDiffSummary` answers "(no worktree for this card)" rather than
     // failing, so without this the copilot would dutifully judge that sentence and file a verdict
@@ -1851,7 +1851,7 @@ async function route(
     const card = db.getCard(id);
     if (!card) return text("card not found", 404);
     if (!ctx.cfg.boardCopilot) {
-      return ctx.json({ ok: false, error: "the copilot is off (COLLIE_BOARD_COPILOT)", kind: "disabled" }, 409);
+      return ctx.json({ ok: false, error: "the copilot is off (HERDWISE_COPILOT)", kind: "disabled" }, 409);
     }
     let body: unknown;
     try {

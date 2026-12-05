@@ -10,7 +10,7 @@ describe("decidePush", () => {
     expect(decidePush({ type: "clear", tag: "collie:herd" }, true)).toEqual(expected);
   });
 
-  test("suppresses a show when a Collie tab is visible", () => {
+  test("suppresses a show when a Herdwise tab is visible", () => {
     expect(decidePush({ title: "claude needs you", tag: "collie:herd" }, true)).toEqual({
       kind: "suppress",
     });
@@ -41,7 +41,7 @@ describe("decidePush", () => {
   test("falls back to a per-pane tag, default title, empty body, and renotify off", () => {
     expect(decidePush({ data: { paneId: "test" } }, false)).toEqual({
       kind: "show",
-      title: "Collie",
+      title: "Herdwise",
       body: "",
       tag: "collie:test",
       paneId: "test",
@@ -61,15 +61,15 @@ describe("decidePush", () => {
     expect(
       decidePush(
         {
-          title: "Collie 0.12.0 available",
-          body: "collie-board-ctl.sh update",
+          title: "Herdwise 0.12.0 available",
+          body: "herdwise-ctl.sh update",
           data: { target: "settings" },
         },
         false,
       ),
     ).toMatchObject({
       kind: "show",
-      title: "Collie 0.12.0 available",
+      title: "Herdwise 0.12.0 available",
       target: "settings",
       paneId: undefined,
     });

@@ -12,7 +12,7 @@ import { ProjectOpen } from "./project-open";
 const Pane = () => <p>pane {useParams().paneId}</p>;
 
 type Opened = { engine: string; fallback: boolean; place: { space: string; tab: string | null } };
-const IN_APP: Opened = { engine: "hc", fallback: false, place: { space: "Collie Board", tab: "app · terminal" } };
+const IN_APP: Opened = { engine: "hc", fallback: false, place: { space: "Herdwise", tab: "app · terminal" } };
 
 function mount(opened: Opened = IN_APP, launch = { engine: "hc", fallback: false }) {
   const bodies: unknown[] = [];
@@ -45,15 +45,15 @@ describe("ProjectOpen", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Open the terminal" }));
   };
 
-  it("« New terminal » opens a shell in Collie Board, says where in a blue box, and enters it on demand", async () => {
+  it("« New terminal » opens a shell in Herdwise, says where in a blue box, and enters it on demand", async () => {
     const bodies = mount();
     await openTerminal();
     const note = await screen.findByRole("status");
     expect(note).toHaveAttribute("data-tone", "info");
     expect(note).toHaveTextContent("Terminal opened in herdr-app");
-    expect(note).toHaveTextContent("Space « Collie Board », tab « app · terminal ».");
+    expect(note).toHaveTextContent("Space « Herdwise », tab « app · terminal ».");
     expect(bodies).toEqual([{ repoPath: "/r/app", open: "terminal" }]);
-    await userEvent.click(screen.getByRole("button", { name: "Open in Collie" }));
+    await userEvent.click(screen.getByRole("button", { name: "Open in Herdwise" }));
     expect(await screen.findByText("pane t9")).toBeInTheDocument();
   });
 

@@ -10,7 +10,7 @@ import { summarizeGate } from "./gate.ts";
 import { readUpdateProgress, type UpdateProgress } from "./update-progress.ts";
 import { compareSemver, githubTagsFetcher, parseSemverTag, resolveUpdateRepo } from "./update.ts";
 
-const PLUGIN = "herdr.collie-board";
+const PLUGIN = "herdr.herdwise";
 const INVOKE_TIMEOUT_MS = 15_000;
 /** Under Bun.serve's idleTimeout (180 s): past this the request answers "still running" and the page waits for the reload. */
 const WATCH_MS = 165_000;

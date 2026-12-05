@@ -50,7 +50,7 @@ Partie de [`HERDR_API.md`](../HERDR_API.md), qui en est le sommaire.
   Upstream measured the failure on **macOS** (herdr 0.9.0, Claude Code 2.1.288: 12,029 chars sent,
   787 received): the PTY there hands Claude ~1 KB reads, Claude makes each read over 800 characters its
   own paste, and a short last read wipes the earlier ones. Not reproduced on Linux, whose reads are
-  larger. Collie Board frames a reply over 800 characters to a Claude pane anyway (`bridge/paste.ts`),
+  larger. Herdwise frames a reply over 800 characters to a Claude pane anyway (`bridge/paste.ts`),
   for macOS hosts. `agent.prompt` could not be probed for framing (herdr refuses a target that is not
   the pane's foreground agent), so card prompts stay unframed — whole on Linux, unmeasured on macOS.
 - **An ack means "herdr took the bytes", never "the TUI acted on them".** Both `send_text` and

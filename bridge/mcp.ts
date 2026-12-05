@@ -1,12 +1,13 @@
-// Collie Board as an MCP server (ADR 0039): stdio, launched by the client on the bridge's machine,
+// Herdwise as an MCP server (ADR 0039): stdio, launched by the client on the bridge's machine,
 // a thin translator over the bridge's own loopback HTTP API — no second path to the database, and
-// every guard of the API (launch, phase validation, x-collie-pane, device gate) applies unchanged.
+// every guard of the API (launch, phase validation, x-herdwise-pane, device gate) applies unchanged.
 // Hand-rolled JSON-RPC (initialize / tools/list / tools/call): three methods, no dependency. The tools
 // themselves are the catalog the orchestrator's buttons share (web/src/lib/board-tools.ts, ADR 0042).
 //
-// Run: `bun run bridge/mcp.ts`. Env: COLLIE_BOARD_URL | COLLIE_BOARD_PORT, COLLIE_BOARD_DEVICE_HEADER
-// + COLLIE_BOARD_DEVICE, HERDR_PANE_ID or hc's HC_TERMINAL_ID (relayed as x-collie-pane: an agent stays an agent).
+// Run: `bun run bridge/mcp.ts`. Env: HERDWISE_URL | HERDWISE_PORT, HERDWISE_DEVICE_HEADER
+// + HERDWISE_DEVICE, HERDR_PANE_ID or hc's HC_TERMINAL_ID (relayed as x-herdwise-pane: an agent stays an agent).
 
+import "./legacy-env.ts"; // first: old COLLIE_BOARD_* names → HERDWISE_*
 import { readFile, stat } from "node:fs/promises";
 import { basename, extname, resolve } from "node:path";
 
@@ -14,10 +15,10 @@ import { boardApi, clip, createTools, oneLine, Refusal, refusal, type BoardTool,
 import { MAX_DELIVERABLE_BYTES } from "./deliverables.ts";
 
 export interface McpEnv {
-  COLLIE_BOARD_URL?: string;
-  COLLIE_BOARD_PORT?: string;
-  COLLIE_BOARD_DEVICE_HEADER?: string;
-  COLLIE_BOARD_DEVICE?: string;
+  HERDWISE_URL?: string;
+  HERDWISE_PORT?: string;
+  HERDWISE_DEVICE_HEADER?: string;
+  HERDWISE_DEVICE?: string;
   HERDR_PANE_ID?: string;
   /** herdr-core's pane id (ADR 0052): hc exports no HERDR_PANE_ID. */
   HC_TERMINAL_ID?: string;
@@ -36,13 +37,13 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const threadText = (comments: Json[]) => comments.map((c) => `[${new Date(c.ts).toISOString()}] ${c.by ?? "?"} (${c.as}) : ${c.text}`).join("\n");
 
 export function createMcp(env: McpEnv, fetchFn: typeof fetch = fetch) {
-  const base = (env.COLLIE_BOARD_URL || `http://127.0.0.1:${env.COLLIE_BOARD_PORT || 8788}`).replace(/\/+$/, "");
+  const base = (env.HERDWISE_URL || `http://127.0.0.1:${env.HERDWISE_PORT || 8788}`).replace(/\/+$/, "");
   const pane = env.HERDR_PANE_ID?.trim() || env.HC_TERMINAL_ID?.trim();
-  const dev = env.COLLIE_BOARD_DEVICE_HEADER?.trim();
+  const dev = env.HERDWISE_DEVICE_HEADER?.trim();
   const headers: Record<string, string> = {};
   // A convention, not an authentication (ADR 0039): it is what keeps an agent that plugged this server in an agent.
-  if (pane) headers["x-collie-pane"] = pane;
-  if (dev && env.COLLIE_BOARD_DEVICE) headers[dev] = env.COLLIE_BOARD_DEVICE;
+  if (pane) headers["x-herdwise-pane"] = pane;
+  if (dev && env.HERDWISE_DEVICE) headers[dev] = env.HERDWISE_DEVICE;
   const api = boardApi(fetchFn, base, headers);
   const all: McpTool[] = [...createTools(api), ...fileTools()];
 
@@ -55,7 +56,7 @@ export function createMcp(env: McpEnv, fetchFn: typeof fetch = fetch) {
     try {
       res = await fetchFn(`${base}${path}`, { method, headers, body });
     } catch {
-      throw new Refusal("Le board est injoignable : le service collie-board est-il démarré ?");
+      throw new Refusal("Le board est injoignable : le service herdwise est-il démarré ?");
     }
     if (!res.ok) throw refusal(res.status, `${method} ${path.split("?")[0]}`, await res.text());
     return res;
@@ -175,7 +176,7 @@ export function createMcp(env: McpEnv, fetchFn: typeof fetch = fetch) {
     const reply = (result: unknown) => ({ jsonrpc: "2.0", id: req.id, result });
     switch (req.method) {
       case "initialize":
-        return reply({ protocolVersion: req.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "collie-board", version: "1" } });
+        return reply({ protocolVersion: req.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "herdwise", version: "1" } });
       case "ping": return reply({});
       case "tools/list":
         return reply({ tools: tools.map((t) => ({

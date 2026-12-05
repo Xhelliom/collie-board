@@ -1,11 +1,11 @@
-# Architecture — Collie (a Herdr web bridge over Tailscale)
+# Architecture — Herdwise (a Herdr web bridge over Tailscale)
 
 > **Fork note.** This document is upstream Collie's and still describes the bridge accurately —
 > the deployment model, the interaction loop and especially §6's security posture are unchanged and
-> remain load-bearing. What Collie Board adds sits on top of it and is described in §9; the fork is now
+> remain load-bearing. What Herdwise adds sits on top of it and is described in §9; the fork is now
 > independent of upstream — origin and point of divergence in [`UPSTREAM.md`](docs/archive/upstream/UPSTREAM.md).
 
-> **Why Collie is shaped the way it is.** The deployment model, the interaction loop, and especially
+> **Why Herdwise is shaped the way it is.** The deployment model, the interaction loop, and especially
 > the security posture — the reasoning the code can't state itself. This describes what is built; a
 > few deliberate *non*-decisions are called out as such, and §8 parks ideas that are not built on
 > purpose. For how to run it see [`README.md`](README.md); for repo conventions
@@ -13,7 +13,7 @@
 
 ## 1. The problem (real workflow, real pain)
 
-The route Collie replaces: **Termux on Android → SSH into a tailnet machine → run the Herdr TUI.**
+The route Herdwise replaces: **Termux on Android → SSH into a tailnet machine → run the Herdr TUI.**
 Three pains:
 
 1. The on-screen **terminal keyboard is terrible** to type on.
@@ -24,7 +24,7 @@ The goal: a **mobile web interface, reachable over Tailscale, that you don't hav
 into** — so you can check on and steer your agent herd from a phone with the native keyboard and
 voice, no SSH.
 
-## 2. What Collie is
+## 2. What Herdwise is
 
 A Herdr web bridge — a long-lived local process that
 
@@ -45,7 +45,7 @@ The browser never touches the socket directly; the bridge is the only thing that
    tailscale serve  ── injects identity headers, terminates TLS   (Variant C: a reverse proxy instead)
         │  127.0.0.1:PORT   (bridge binds loopback ONLY)
         ▼
-   Collie (this project)
+   Herdwise (this project)
      • static web app + small JSON API (browser polls /api/snapshot)
      • mux adapter, bridge/mux/herdr09.ts (the ONLY code that knows socket method names)
      • snapshot poll, event-poked (see §5)

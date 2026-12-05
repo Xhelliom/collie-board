@@ -6,7 +6,7 @@ import { ROOT_ROUTE_ID, type HomeData } from "@/lib/loaders";
 import type { UpdateInfo } from "@/lib/types";
 import { UpdateBanner, updateNotice } from "./update-banner";
 
-// A real, existing Collie release (kept `current` below it so the "available" scenario is honest).
+// A real, existing Herdwise release (kept `current` below it so the "available" scenario is honest).
 const RELEASE_URL = "https://github.com/AltanS/collie/releases/tag/v0.10.3";
 const someUpdate = (over: Partial<UpdateInfo>): UpdateInfo => ({
   current: "0.9.0",
@@ -33,18 +33,18 @@ describe("updateNotice", () => {
   it("prefers the bridge restart over a release when both are pending", () => {
     expect(updateNotice(someUpdate({ bridgeStale: true, releaseAvailable: true }))).toEqual({
       line: "Bridge restart needed",
-      command: "herdr plugin action invoke restart --plugin herdr.collie-board",
+      command: "herdr plugin action invoke restart --plugin herdr.herdwise",
     });
   });
 
   it("shows the bridge's own restart command when it gives one (herdr-core has no plugin actions)", () => {
-    const restartCommand = "bash '/opt/collie/scripts/collie-board-ctl.sh' restart";
+    const restartCommand = "bash '/opt/collie/scripts/herdwise-ctl.sh' restart";
     expect(updateNotice(someUpdate({ bridgeStale: true, restartCommand }))?.command).toBe(restartCommand);
   });
 
   it("names the available release and links to it, with no command (the release page carries them)", () => {
     expect(updateNotice(someUpdate({ releaseAvailable: true, latest: "0.10.3" }))).toEqual({
-      line: "Collie 0.10.3 available",
+      line: "Herdwise 0.10.3 available",
       href: RELEASE_URL,
     });
   });
@@ -97,7 +97,7 @@ function renderBanner(update: UpdateInfo | undefined) {
 describe("UpdateBanner", () => {
   it("shows the release notice as a link to the release, with no command (the page carries it)", async () => {
     renderBanner(someUpdate({ releaseAvailable: true, latest: "0.10.3" }));
-    const link = await screen.findByRole("link", { name: "Collie 0.10.3 available" });
+    const link = await screen.findByRole("link", { name: "Herdwise 0.10.3 available" });
     expect(link).toHaveAttribute("href", RELEASE_URL);
     expect(screen.queryByRole("button")).toBeNull(); // no copyable command for the release case
   });
@@ -107,7 +107,7 @@ describe("UpdateBanner", () => {
     expect(await screen.findByText("Bridge restart needed")).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull(); // restart isn't a release — no GitHub link
     expect(
-      screen.getByText("herdr plugin action invoke restart --plugin herdr.collie-board"),
+      screen.getByText("herdr plugin action invoke restart --plugin herdr.herdwise"),
     ).toBeInTheDocument();
   });
 

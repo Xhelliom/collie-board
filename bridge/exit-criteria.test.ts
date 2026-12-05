@@ -78,7 +78,7 @@ describe("handleExitRoute", () => {
   });
   it("refuses an agent pane, a bad body, a denied caller; ignores other paths", async () => {
     const d = deps();
-    expect((await handleExitRoute("/api/exit-criteria", post({ harnesses: true }, { "x-collie-pane": "t3" }), d))!.status).toBe(403);
+    expect((await handleExitRoute("/api/exit-criteria", post({ harnesses: true }, { "x-herdwise-pane": "t3" }), d))!.status).toBe(403);
     expect((await handleExitRoute("/api/exit-criteria", post({ harnesses: "yes" }), d))!.status).toBe(400);
     expect(readExitState(d.db).harnesses).toBe(false);
     expect((await handleExitRoute("/api/exit-criteria", new Request("http://x/"), deps({ guard: () => new Response("no", { status: 403 }) })))!.status).toBe(403);

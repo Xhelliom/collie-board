@@ -1,4 +1,4 @@
-// Where an update stands, for Settings → About. The ctl (collie-board-ctl.sh / scripts/ctl.ts) writes
+// Where an update stands, for Settings → About. The ctl (herdwise-ctl.sh / scripts/ctl.ts) writes
 // the step it is on to `update-step` in the plugin config dir — `fetch`, `build`, `restart`, or the
 // same followed by ` failed` — and removes it once the update is through. The bridge only reads it.
 import { readFileSync, statSync } from "node:fs";

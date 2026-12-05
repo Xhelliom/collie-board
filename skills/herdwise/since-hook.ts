@@ -14,14 +14,14 @@ type Env = Record<string, string | undefined>;
 export async function sinceHook(env: Env, fetchImpl: typeof fetch = fetch): Promise<string> {
   const pane = env.HERDR_PANE_ID || env.HC_TERMINAL_ID; // hc exports only the latter (ADR 0052)
   if (!pane) return "";
-  const base = env.COLLIE_BOARD_URL || `http://127.0.0.1:${env.COLLIE_BOARD_PORT || "8788"}`;
-  const headers: Record<string, string> = { "x-collie-pane": pane };
-  if (env.COLLIE_BOARD_DEVICE_HEADER && env.COLLIE_BOARD_DEVICE) {
-    headers[env.COLLIE_BOARD_DEVICE_HEADER] = env.COLLIE_BOARD_DEVICE;
+  const base = env.HERDWISE_URL || `http://127.0.0.1:${env.HERDWISE_PORT || "8788"}`;
+  const headers: Record<string, string> = { "x-herdwise-pane": pane };
+  if (env.HERDWISE_DEVICE_HEADER && env.HERDWISE_DEVICE) {
+    headers[env.HERDWISE_DEVICE_HEADER] = env.HERDWISE_DEVICE;
   }
   // A pane id is `w1:p2`, and `:` is not a file-name character on Windows.
   const name = `since-${pane.replace(/[:\\/]/g, "_")}`;
-  const file = join(env.XDG_STATE_HOME || join(homedir(), ".local", "state"), "collie-board", name);
+  const file = join(env.XDG_STATE_HOME || join(homedir(), ".local", "state"), "herdwise", name);
   try {
     let since = "";
     try {

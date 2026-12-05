@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Version consistency gate for Collie.
+# Version consistency gate for Herdwise.
 #
 # The plugin's version lives in three files that MUST agree, plus a matching CHANGELOG entry:
 #   - herdr-plugin.toml   (canonical — this is what Herdr reads)
@@ -7,7 +7,7 @@
 #   - web/package.json    (PWA frontend)
 #   - CHANGELOG.md        (newest "## [x.y.z]" heading)
 #
-# Exits non-zero with a clear message on any mismatch. Run by `collie-board-ctl.sh build` and the
+# Exits non-zero with a clear message on any mismatch. Run by `herdwise-ctl.sh build` and the
 # pre-commit hook. See CLAUDE.md → "Versioning" for the policy.
 set -euo pipefail
 

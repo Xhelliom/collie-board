@@ -93,7 +93,7 @@ describe("goal mode: the orchestrator's notes", () => {
   const post = (db: BoardDb, body: unknown) =>
     handleBoardRoute(
       "/api/board/notify",
-      new Request("http://x/api/board/notify", { method: "POST", headers: { "x-collie-pane": "o1" }, body: JSON.stringify(body) }),
+      new Request("http://x/api/board/notify", { method: "POST", headers: { "x-herdwise-pane": "o1" }, body: JSON.stringify(body) }),
       {
         db,
         engine: { current: () => snap([orch]) },
