@@ -1,6 +1,6 @@
 # Isofonctionnalité par agent — Cursor et Codex face à Claude Code
 
-> Document en français : c'est la langue de la demande, comme [`UI_AUDIT.md`](./UI_AUDIT.md).
+> Document en français : c'est la langue de la demande, comme [`UI_AUDIT.md`](../ui-audit/UI_AUDIT.md).
 > Le reste du dépôt reste en anglais.
 > Rédigé le 2026-08-24 sur la branche `board/audit-isofonctionnalite-cursor-codex`, contre
 > Collie Board 0.113.1 et herdr 0.8.0.
@@ -82,7 +82,7 @@ remonter, mais aucun détecteur écrit, aucune fixture capturée.
 **[documenté]**, rien n'est modélisé côté collie-board.
 
 **Ce qu'il faudrait.** Le chemin est déjà balisé et documenté :
-[`HARNESS_CONTRIBUTING.md`](./HARNESS_CONTRIBUTING.md) décrit l'échelle Tier 0 → Tier 2, le
+[`HARNESS_CONTRIBUTING.md`](../../HARNESS_CONTRIBUTING.md) décrit l'échelle Tier 0 → Tier 2, le
 workflow fixtures-first (`scripts/capture-fixture.sh`), la barrière CI
 (`describeAdapterConformance`, `web/src/lib/harness/conformance.ts`) et la clôture de capacité
 (`web/src/lib/harness/fence.test.ts`). Le seuil Tier 2 — celui où les boutons tapent vraiment dans
@@ -216,7 +216,7 @@ jusqu'à `pageAt()` — qui existe déjà et prend un chemin (`bridge/notify-sub
 `web/src/lib/board.ts:800-825` (`ClaudeUsage`, nommé ainsi jusque dans le type).
 
 **Le mécanisme.** `claude -p "/usage"` en sous-processus, puis une regex sur le panneau texte. Le
-raisonnement de l'[ADR 0009](./.adr/0009-the-usage-gauge-shells-out-to-the-cli-not-the-copilot.md)
+raisonnement de l'[ADR 0009](../../.adr/0009-the-usage-gauge-shells-out-to-the-cli-not-the-copilot.md)
 est que la commande est rendue **localement**, donc lire son quota ne consomme pas de quota.
 
 **Cursor.** Pas d'équivalent. `agent status` concerne l'authentification, pas la consommation

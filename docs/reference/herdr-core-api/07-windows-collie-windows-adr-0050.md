@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — vérifié contre herdr-core (hc)
 
-Partie de [`HERDR_CORE_API.md`](../../../HERDR_CORE_API.md), qui en est le sommaire.
+Partie de [`HERDR_CORE_API.md`](../HERDR_CORE_API.md), qui en est le sommaire.
 
 **État au 2026-11-06 : mesuré sur le poste** (`Dell-5550-Stef`, Windows 11 Pro 10.0.26200, depuis une
 carte Collie Board qui tourne dessus). La première rédaction (2026-11-05, #250) venait de l'hôte Linux

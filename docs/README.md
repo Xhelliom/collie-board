@@ -16,13 +16,13 @@ place : ils sont **mappés** ici (bloc `doc-paths` en bas), pas déplacés.
 | Ce qu'a donné un lot terminé | [`plan/lots/`](./plan/lots/) |
 | Les routes HTTP du board (cartes, roadmap, notifications…) | [`skills/collie-board/SKILL.md`](../skills/collie-board/SKILL.md) |
 | L'API du socket herdr 0.9, vérifiée | [`HERDR_API.md`](../HERDR_API.md) |
-| L'API de herdr-core (hc), la correspondance 0.9 → hc | [`HERDR_CORE_API.md`](../HERDR_CORE_API.md) |
-| Quels agents marchent, à quel niveau | [`AGENT_COMPAT.md`](../AGENT_COMPAT.md) |
+| L'API de herdr-core (hc), la correspondance 0.9 → hc | [`HERDR_CORE_API.md`](reference/HERDR_CORE_API.md) |
+| Quels agents marchent, à quel niveau | [`AGENT_COMPAT.md`](reference/AGENT_COMPAT.md) |
 | Ajouter un agent | [`HARNESS_CONTRIBUTING.md`](../HARNESS_CONTRIBUTING.md) |
 | D'où vient le fork, où il a divergé de l'amont | [`UPSTREAM.md`](../UPSTREAM.md) |
 | Archives gelées (le registre des briques pour l'amont) | [`archive/`](./archive/README.md) |
 | Ce qui notifie, et pourquoi (audit) | [`NOTIFY_AUDIT.md`](../NOTIFY_AUDIT.md) |
-| Les constats d'interface (audits) | [`UI_AUDIT.md`](../UI_AUDIT.md) · [`ui-audit/`](./ui-audit/) |
+| Les constats d'interface (audits) | [`UI_AUDIT.md`](ui-audit/UI_AUDIT.md) · [`ui-audit/`](./ui-audit/) |
 | Faire tourner un nœud sous Windows | [`multi-machine/reconnaissance-windows.md`](./multi-machine/reconnaissance-windows.md) |
 | Ce qui a changé, version par version | [`CHANGELOG.md`](../CHANGELOG.md) · fragments en attente : [`changes/`](../changes/) |
 | La convention de doc elle-même | [`conventions/DOC_CONVENTION.md`](./conventions/DOC_CONVENTION.md) |
@@ -56,7 +56,7 @@ répartie entre le skill (routes du board, testé par `bridge/skill.test.ts`) et
     "outil": [
       { "id": "readme",       "label": "Présentation",    "paths": ["README.md"],                         "required": true },
       { "id": "usage",        "label": "Usage",           "paths": ["docs/usage/"],                       "required": false },
-      { "id": "reference",    "label": "Référence d'API", "paths": ["docs/reference/", "skills/collie-board/SKILL.md", "HERDR_API.md", "HERDR_CORE_API.md"], "required": true },
+      { "id": "reference",    "label": "Référence d'API", "paths": ["docs/reference/", "skills/collie-board/SKILL.md", "HERDR_API.md", "docs/reference/HERDR_CORE_API.md"], "required": true },
       { "id": "architecture", "label": "Architecture",    "paths": ["ARCHITECTURE.md", "docs/architecture/"], "required": true }
     ]
   }

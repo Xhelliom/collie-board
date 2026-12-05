@@ -12,7 +12,7 @@ const harnesses = [
   {
     kind: "opencode",
     provider: true,
-    providers: [{ id: "l40s", models: [{ id: "qwen38", efforts: ["low", "xhigh"] }, { id: "plain", efforts: [] }] }],
+    providers: [{ id: "local", models: [{ id: "qwen38", efforts: ["low", "xhigh"] }, { id: "plain", efforts: [] }] }],
     value: null,
   },
 ];
@@ -36,10 +36,10 @@ describe("repo default model per harness", () => {
 
     const oc = screen.getByRole("group", { name: "opencode" });
     expect(within(oc).queryByRole("combobox", { name: "Effort" })).toBeNull();
-    await userEvent.selectOptions(within(oc).getByRole("combobox", { name: "Provider" }), "l40s");
+    await userEvent.selectOptions(within(oc).getByRole("combobox", { name: "Provider" }), "local");
     await userEvent.selectOptions(within(oc).getByRole("combobox", { name: "Default model" }), "qwen38");
     await userEvent.selectOptions(within(oc).getByRole("combobox", { name: "Effort" }), "xhigh");
-    expect(posted.at(-1)).toEqual({ path: "/r/app", kind: "opencode", provider: "l40s", model: "qwen38", effort: "xhigh" });
+    expect(posted.at(-1)).toEqual({ path: "/r/app", kind: "opencode", provider: "local", model: "qwen38", effort: "xhigh" });
     await userEvent.selectOptions(within(oc).getByRole("combobox", { name: "Default model" }), "plain");
     expect(within(oc).queryByRole("combobox", { name: "Effort" })).toBeNull();
   });

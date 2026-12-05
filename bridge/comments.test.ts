@@ -110,7 +110,7 @@ describe("card comments", () => {
 
   test("mentions: handles and emails, once each, not a mid-word @", () => {
     expect(mentionsOf("@alice ping (@bob@corp.io) and @alice again, mail x@y.z")).toEqual(["alice", "bob@corp.io"]);
-    expect(mentionsOf("@Stéphane et @agent, voyez")).toEqual(["Stéphane", "agent"]);
+    expect(mentionsOf("@Hélène et @agent, voyez")).toEqual(["Hélène", "agent"]);
   });
 
   test("over MCP: an orchestrator comments and mentions, its pane relayed; read_thread gives the thread back", async () => {
@@ -125,23 +125,23 @@ describe("card comments", () => {
       ((await createMcp({ HERDR_PANE_ID: "p-orch" }, bridge).handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })) as {
         result: { content: { text: string }[]; isError?: boolean };
       }).result;
-    expect((await call("comment_card", { cardId: card.id, text: "@Stéphane relis, @agent attends" })).content[0]!.text).toBe("Commentaire publié (mentionne @Stéphane, @agent).");
-    expect((await thread(db, card.id)).map((c) => [c.as, c.mentions])).toEqual([["orchestrator", ["Stéphane", "agent"]]]);
-    expect((await call("read_thread", { cardId: card.id })).content[0]!.text).toMatch(/me@corp\.io \(orchestrator\) : @Stéphane relis, @agent attends$/);
+    expect((await call("comment_card", { cardId: card.id, text: "@Hélène relis, @agent attends" })).content[0]!.text).toBe("Commentaire publié (mentionne @Hélène, @agent).");
+    expect((await thread(db, card.id)).map((c) => [c.as, c.mentions])).toEqual([["orchestrator", ["Hélène", "agent"]]]);
+    expect((await call("read_thread", { cardId: card.id })).content[0]!.text).toMatch(/me@corp\.io \(orchestrator\) : @Hélène relis, @agent attends$/);
     expect((await call("comment_card", { cardId: card.id, text: " " })).isError).toBe(true);
   });
 
   test("mentions: accents, and a handle resolves to the one member it names", () => {
-    expect(mentionsOf("merci @Stéphane")).toEqual(["Stéphane"]);
+    expect(mentionsOf("merci @Hélène")).toEqual(["Hélène"]);
     const names = {
-      "steph@home": { name: "Stéphane Wetterwald", initials: "SW", email: "s@corp.io" },
-      "s@corp.io": { name: "Stéphane Wetterwald", initials: "SW", email: "s@corp.io" },
-      "sam@corp.io": { name: "Sam Weil", initials: "SW", email: "sam@corp.io" },
+      "lenou@home": { name: "Hélène Durand", initials: "HD", email: "s@corp.io" },
+      "s@corp.io": { name: "Hélène Durand", initials: "HD", email: "s@corp.io" },
+      "sam@corp.io": { name: "Hana Diaz", initials: "HD", email: "sam@corp.io" },
     };
-    expect(resolveMention("stephane", names)).toBe("s@corp.io");
-    expect(resolveMention("steph", names)).toBe("s@corp.io");
-    expect(resolveMention("StéphaneWetterwald", names)).toBe("s@corp.io");
-    expect(resolveMention("sw", names)).toBe("sw"); // two people: no guess
+    expect(resolveMention("helene", names)).toBe("s@corp.io");
+    expect(resolveMention("lenou", names)).toBe("s@corp.io");
+    expect(resolveMention("HélèneDurand", names)).toBe("s@corp.io");
+    expect(resolveMention("hd", names)).toBe("hd"); // two people: no guess
     expect(resolveMention("nobody", names)).toBe("nobody");
     // `@agent` is the card's agent, even beside a colleague whose handle is « agent ».
     expect(resolveMention("Agent", { "agent@corp.io": { name: "Agent Smith", initials: "AS", email: "agent@corp.io" } })).toBe("Agent");
@@ -231,9 +231,9 @@ describe("project comments", () => {
         result: { content: { text: string }[]; isError?: boolean };
       }).result;
     expect((await call("read_project_thread", { repoPath: REPO })).content[0]!.text).toBe("Aucun message dans le fil de ce projet.");
-    expect((await call("comment_project", { repoPath: REPO, text: "Lot fini, @Stéphane relis" })).content[0]!.text).toBe("Message publié dans le fil du projet (mentionne @Stéphane).");
+    expect((await call("comment_project", { repoPath: REPO, text: "Lot fini, @Hélène relis" })).content[0]!.text).toBe("Message publié dans le fil du projet (mentionne @Hélène).");
     expect((await threadP(db, REPO)).map((c) => c.as)).toEqual(["orchestrator"]);
-    expect((await call("read_project_thread", { repoPath: REPO })).content[0]!.text).toMatch(/me@corp\.io \(orchestrator\) : Lot fini, @Stéphane relis$/);
+    expect((await call("read_project_thread", { repoPath: REPO })).content[0]!.text).toMatch(/me@corp\.io \(orchestrator\) : Lot fini, @Hélène relis$/);
     expect((await call("comment_project", { repoPath: "rel", text: "x" })).isError).toBe(true);
   });
 

@@ -44,7 +44,7 @@ function runtime(over: Partial<CardRuntime> = {}): CardRuntime {
     paneId: "w1:p1",
     agent: "claude",
     agentStatus: "working",
-    cwd: "/home/steph/repo",
+    cwd: "/home/me/repo",
     workspaceId: "w1",
     workspaceLabel: "proj",
     ...over,

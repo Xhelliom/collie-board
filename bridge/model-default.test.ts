@@ -17,13 +17,13 @@ describe("the repo's default model per harness", () => {
   });
 
   it("offers configured and credentialed providers, config models first, variants from either source", () => {
-    const config = { providers: { l40s: { name: "VM", models: { qwen38: { name: "Q", capabilities: { reasoning: { effort: ["low", "xhigh"] } } } } } } };
+    const config = { providers: { local: { name: "VM", models: { qwen38: { name: "Q", capabilities: { reasoning: { effort: ["low", "xhigh"] } } } } } } };
     const catalog = {
       anthropic: { name: "Anthropic", models: { "claude-x": { name: "X", reasoning_options: [{ type: "effort", values: ["low", "high"] }] }, plain: {} } },
       unused: { models: { m: {} } },
     };
     expect(opencodeChoices(config, catalog, ["anthropic"])).toEqual([
-      { id: "l40s", name: "VM", models: [{ id: "qwen38", name: "Q", efforts: ["low", "xhigh"] }] },
+      { id: "local", name: "VM", models: [{ id: "qwen38", name: "Q", efforts: ["low", "xhigh"] }] },
       { id: "anthropic", name: "Anthropic", models: [{ id: "claude-x", name: "X", efforts: ["low", "high"] }, { id: "plain", name: undefined, efforts: [] }] },
     ]);
     // v1 config: `provider`, variants as keys.
@@ -35,22 +35,22 @@ describe("the repo's default model per harness", () => {
     expect(readOpencodeChoices({}, home)).toEqual([]);
     const env = { XDG_CONFIG_HOME: join(home, "c"), XDG_CACHE_HOME: join(home, "k"), XDG_DATA_HOME: join(home, "d") };
     for (const d of ["c/opencode", "k/opencode", "d/opencode"]) Bun.spawnSync(["mkdir", "-p", join(home, d)]);
-    writeFileSync(join(home, "c/opencode/opencode.jsonc"), `{ // x\n "providers": { "l40s": { "models": { "q": {} } } } }`);
+    writeFileSync(join(home, "c/opencode/opencode.jsonc"), `{ // x\n "providers": { "local": { "models": { "q": {} } } } }`);
     writeFileSync(join(home, "d/opencode/auth.json"), JSON.stringify({ openai: { type: "api", key: "sk-SECRET" } }));
     const out = readOpencodeChoices(env, home);
-    expect(out.map((p) => p.id)).toEqual(["l40s", "openai"]);
+    expect(out.map((p) => p.id)).toEqual(["local", "openai"]);
     expect(JSON.stringify(out)).not.toContain("SECRET");
   });
 
   it("writes the board's opencode.json beside the worktrees, removes it at None, never touches the operator's", () => {
     const dir = mkdtempSync(join(tmpdir(), "wt-"));
     const path = join(dir, "opencode.json");
-    const m = { provider: "l40s-2", model: "qwen38", effort: "low" };
-    expect(modelSpec(m)).toBe("l40s-2/qwen38#low");
+    const m = { provider: "local-2", model: "qwen38", effort: "low" };
+    expect(modelSpec(m)).toBe("local-2/qwen38#low");
     expect(modelSpec({ provider: null, model: "--x", effort: null })).toBeNull();
     expect(syncModelFile(oc, dir, null)).toBe("none");
     expect(syncModelFile(oc, dir, m)).toBe("written");
-    expect(JSON.parse(readFileSync(path, "utf8"))).toMatchObject({ $comment: MODEL_FILE_MARK, model: "l40s-2/qwen38#low" });
+    expect(JSON.parse(readFileSync(path, "utf8"))).toMatchObject({ $comment: MODEL_FILE_MARK, model: "local-2/qwen38#low" });
     expect(syncModelFile(oc, dir, { provider: null, model: null, effort: null })).toBe("removed");
     expect(existsSync(path)).toBe(false);
     writeFileSync(path, `{"model":"mine/own"}`);
@@ -72,11 +72,11 @@ describe("the repo's default model per harness", () => {
     raw.exec("INSERT INTO repo_pref (path, model, effort, updated_at) VALUES ('/r', 'opus', 'medium', 0)");
     (db as unknown as { migrate(): void }).migrate();
     expect(db.repoModel("/r", "claude")).toEqual({ provider: null, model: "opus", effort: "medium" });
-    db.setRepoModel("/r", "opencode", { provider: "l40s", model: "qwen38", effort: "xhigh" });
+    db.setRepoModel("/r", "opencode", { provider: "local", model: "qwen38", effort: "xhigh" });
     (db as unknown as { migrate(): void }).migrate();
     expect(db.repoModels("/r")).toEqual({
       claude: { provider: null, model: "opus", effort: "medium" },
-      opencode: { provider: "l40s", model: "qwen38", effort: "xhigh" },
+      opencode: { provider: "local", model: "qwen38", effort: "xhigh" },
     });
     db.setRepoModel("/r", "claude", null);
     db.setRepoModel("/r", "opencode", null);

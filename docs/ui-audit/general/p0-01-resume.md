@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — audit de l'interface, phase « Revue de l'UI » validée
 
-Partie de [`UI_AUDIT.md`](../../../UI_AUDIT.md), qui en est le sommaire.
+Partie de [`UI_AUDIT.md`](../UI_AUDIT.md), qui en est le sommaire.
 
 L'interface est **bien pensée sur le fond et sous pression sur la forme**. Le raisonnement dans le
 code est d'un niveau qu'on voit rarement : le gel du miroir pendant qu'on lit, le garde-fou de

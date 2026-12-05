@@ -2,7 +2,7 @@
 
 **Statut :** ✅ décidé — vérifié contre herdr-core (hc)
 
-Partie de [`HERDR_CORE_API.md`](../../../HERDR_CORE_API.md), qui en est le sommaire.
+Partie de [`HERDR_CORE_API.md`](../HERDR_CORE_API.md), qui en est le sommaire.
 
 Depuis la phase 4 d'ADR 0052, un **nouveau** lancement va sous hc dès que le core répond
 (`COLLIE_BOARD_MUX=auto`, le défaut), et sous herdr 0.9 sinon — le bouton Démarrer de la carte le

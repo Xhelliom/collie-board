@@ -46,7 +46,7 @@ describe("resolvePeople", () => {
     expect(resolvePeople(["a@x"], [])).toEqual({ people: ["a@x"], names: { "a@x": { name: "a", initials: "A", email: "a@x" } } });
   });
   test("initialsOf", () => {
-    expect(initialsOf("Stéphane Wetterwald")).toBe("SW");
+    expect(initialsOf("Hélène Durand")).toBe("HD");
     expect(initialsOf("bob")).toBe("BO");
   });
 });

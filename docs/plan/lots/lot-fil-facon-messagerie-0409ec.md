@@ -19,7 +19,7 @@ done · codé · https://github.com/Xhelliom/collie-board/pull/570
 > - Plus de `Panel` « Fil N » dans la feuille ni l'onglet : le fil remplit la place, saisie collée en bas (au-dessus de la barre d'onglets sur téléphone). Sur la page carte, le fil reste un panneau comme les autres (liste limitée à 60 dvh).
 > - Bulles : miennes à droite (bg-brand), autres à gauche (bg-muted) avec pastille + nom au premier d'une série (même auteur, même jour, < 10 min) ; heure dans la bulle ; séparateurs Aujourd'hui / Hier / date ; ouvert en bas, suit si on y est.
 > - Agent / orchestrateur : pastille d'acteur (A / O) + libellé, bulle bordée.
-> - Mentions : rendues en puce avec le nom (résolution comme le bridge : email, partie locale, prénom, nom accolé, initiales) — l'ancien « @281423231+Pipo-fmry » devient « @<nom> ». L'autocomplétion insère le prénom, sinon le nom complet accolé, l'email seulement en dernier recours.
+> - Mentions : rendues en puce avec le nom (résolution comme le bridge : email, partie locale, prénom, nom accolé, initiales) — l'ancien « @1000000+pipo-dev » devient « @<nom> ». L'autocomplétion insère le prénom, sinon le nom complet accolé, l'email seulement en dernier recours.
 > - Tests : card-comments.test.tsx étendu ; `scrollTo` polyfillé dans test/setup.ts. Suite web verte (2314).
 > - Captures publiées : fil-feuille-dark, fil-onglet-dark, fil-mention-dark, fil-feuille-light (données de démo injectées).
 > 
