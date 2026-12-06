@@ -42,3 +42,4 @@
 {"v":1,"hlc":"1796545948887.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"run.halted","payload":{"runId":"79f62599-ee47-4199-85ee-db9a50eb5f75","reason":"PR: nothing to merge — main already has every commit on this branch"},"ts":1796545944352}}
 {"v":1,"hlc":"1796545977955.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"done"}}
 {"v":1,"hlc":"1796545977955.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"review","to":"done","reason":"manual"},"ts":1796545976965}}
+{"v":1,"hlc":"1796546092463.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.cleaned_up","payload":{"branch":"board/mascotte-duel-kelpie-contre-bobtail-en-mouvement"},"ts":1796546081423}}
