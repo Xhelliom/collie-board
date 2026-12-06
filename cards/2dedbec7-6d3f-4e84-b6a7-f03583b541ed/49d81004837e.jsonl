@@ -4,3 +4,10 @@
 {"v":1,"hlc":"1796546415344.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Réaliser la mascotte kelpie : icônes, galop de chargement, partage, README, vidéo","status":"backlog"},"ts":1796546411434}}
 {"v":1,"hlc":"1796546415345.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"e993defe-fb7f-44ec-98cf-727daed3aba2"}}
 {"v":1,"hlc":"1796546415330.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796546419496.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/realiser-la-mascotte-kelpie-icones-galop-de-char"}}
+{"v":1,"hlc":"1796546419496.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796546419496.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796546418018}}
+{"v":1,"hlc":"1796546419496.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.template","payload":{"templateId":"9fc810d0-31c2-4f8a-97f6-845845768670","name":"Implementer (Fable)","key":null,"kind":"claude","args":["--model","fable"],"model":"fable"},"ts":1796546418210}}
+{"v":1,"hlc":"1796546427881.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"working"}}
+{"v":1,"hlc":"1796546427881.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"starting","to":"working","reason":"agent idle"},"ts":1796546422610}}
+{"v":1,"hlc":"1796546427881.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.prompted","payload":{"chars":5609},"ts":1796546422871}}
