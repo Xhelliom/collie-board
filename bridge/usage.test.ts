@@ -3,7 +3,7 @@
 import { describe, expect, it } from "bun:test";
 import { join } from "node:path";
 
-import { claudeCandidates, parseUsage, UsageTracker, USAGE_TTL_MS } from "./usage.ts";
+import { claudeCandidates, parseUsage, UsageTracker, usageTracker, USAGE_TTL_MS } from "./usage.ts";
 
 /** Verbatim output of `claude -p "/usage"`, captured 2026-08-24. */
 const PANEL = `You are currently using your subscription to power your Claude Code usage
@@ -102,5 +102,11 @@ describe("claudeCandidates", () => {
     expect(c[0]).toBe("C:/bin/claude.exe");
     expect(c).toContain(join("/home/x", ".local", "bin", "claude.exe"));
     expect(c.some((p) => p.startsWith("/usr/"))).toBe(false);
+  });
+});
+
+describe("the shared tracker under bun test", () => {
+  it("never reads the real account: a lot launched by a test would leave its quota to the next file", async () => {
+    expect(await usageTracker.get(true)).toBeNull();
   });
 });
