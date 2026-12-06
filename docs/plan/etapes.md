@@ -307,7 +307,7 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
 
 ### Lot — Prêt · pistes de mascotte (launched)
 
-- **Mascotte Herdwise : 5 pistes à choisir** — review
+- **Mascotte Herdwise : 5 pistes à choisir** — done
 
   L opérateur trouve le logo actuel (un « C » orange avec trois points) générique, comparé à l ancienne mascotte : un colley en pixel art tramé qui galopait, avec une vraie personnalité. Cette mascotte est celle du projet d origine (dessinée par son auteur, AltanS/collie) : on ne la reprend PAS, ni son style pixel tramé 1-bit.
   
@@ -315,7 +315,7 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   
   Travail : charger les skills frontend-design et gpt-image. Générer 5 pistes nettement différentes (race, pose, style : trait épais vectoriel, mascotte ronde, silhouette géométrique, gravure, etc.), chacune montrée : en grand, en icône d app 512 px, en favicon 32 et 16 px, en clair et en sombre, et une image-clé de galop (la mascotte servira aussi d animation de chargement : un galop de 6 images). Palette libre, mais dire pourquoi. Publier chaque piste sur la carte (publish_file, PNG, une planche par piste + une planche comparative), avec en une ligne ce que chaque piste raconte. Aucun fichier dans le dépôt, pas de PR. Conclure par ta recommandation argumentée en 3 lignes, et t arrêter : c est l opérateur qui choisit.
 
-  - [ ] 5 planches publiées sur la carte, une par piste, plus une planche comparative
-  - [ ] chaque piste vue en grand, en icône 512, en 32 et 16 px, en clair et en sombre, et en pose de galop
-  - [ ] aucune piste ne reprend le colley ni le pixel tramé d origine
-  - [ ] une recommandation en 3 lignes
+  - [x] 5 planches publiées sur la carte, une par piste, plus une planche comparative
+  - [x] chaque piste vue en grand, en icône 512, en 32 et 16 px, en clair et en sombre, et en pose de galop
+  - [x] aucune piste ne reprend le colley ni le pixel tramé d origine
+  - [x] une recommandation en 3 lignes
