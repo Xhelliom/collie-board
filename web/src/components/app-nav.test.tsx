@@ -125,13 +125,13 @@ describe("AppNav — the dog keys on trouble/lost, not the first not-live frame"
 
   it("stays static during a brief not-live spell, gallops at 4s, rests muted at 15s (sidebar mark)", () => {
     const { sidebar } = renderAt("/", baseData({ error: true }));
-    expect(sidebar.querySelector(".dog-gallop")).toBeNull();
+    expect(sidebar.querySelector(".herd-mark")).toBeNull();
 
     act(() => vi.advanceTimersByTime(TROUBLE_MS));
-    expect(sidebar.querySelector(".dog-gallop")).toHaveClass("dog-gallop--running");
+    expect(sidebar.querySelector(".herd-mark")).not.toBeNull();
 
     act(() => vi.advanceTimersByTime(CONNECTION_LOST_MS - TROUBLE_MS));
-    expect(sidebar.querySelector(".dog-gallop")).toBeNull();
+    expect(sidebar.querySelector(".herd-mark")).toBeNull();
     const img = sidebar.querySelector('img[src="/favicon.svg"]');
     expect(img?.className ?? "").toMatch(/grayscale/);
   });
@@ -139,7 +139,7 @@ describe("AppNav — the dog keys on trouble/lost, not the first not-live frame"
   it("the Home tab icon gallops on trouble too (mobile)", () => {
     const { tabBar } = renderAt("/", baseData({ error: true }));
     act(() => vi.advanceTimersByTime(TROUBLE_MS));
-    expect(tabBar!.querySelector(".dog-gallop")).toHaveClass("dog-gallop--running");
+    expect(tabBar!.querySelector(".herd-mark")).not.toBeNull();
   });
 });
 

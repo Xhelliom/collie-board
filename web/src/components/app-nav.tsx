@@ -7,7 +7,7 @@ import { useT, type MessageKey } from "@/i18n";
 import { isConnecting } from "@/lib/connection";
 import { useConnectionLost, useConnectionTrouble } from "@/hooks/use-connection-lost";
 import { useLoadingStalled } from "@/hooks/use-loading-stalled";
-import { DogGallop } from "@/components/dog-gallop";
+import { HerdwiseMark } from "@/components/herdwise-mark";
 import { SessionSwitcher } from "@/components/session-switcher";
 import { homePath, spacesPath, settingsPath } from "@/lib/nav";
 import { loadRepoScope, projectPath } from "@/lib/board";
@@ -69,8 +69,7 @@ function rootKeyFor(pathname: string): string | undefined {
 }
 
 /** Shared connection-dog state — the mark gallops on sustained trouble, rests muted once lost,
- *  reading the same shared clock as ConnectionBanner so the two can never disagree (see
- *  collie-home.tsx, whose gallop/rest logic this mirrors now that the mark lives in the nav). */
+ *  reading the same shared clock as ConnectionBanner so the two can never disagree. */
 function useNavDogState(data: HomeData) {
   const stalled = useLoadingStalled();
   const connecting = isConnecting({ bridge: data.bridge, error: data.error, stalled });
@@ -89,7 +88,7 @@ export function NavMark({ gallop, lost, size }: { gallop: boolean; lost: boolean
       style={{ width: px, height: px }}
     >
       {gallop ? (
-        <DogGallop running size={`${Math.round(size * 0.8)}px`} />
+        <HerdwiseMark size={px} />
       ) : (
         <img
           src="/favicon.svg"
@@ -181,7 +180,7 @@ function MobileTabBar({ data }: { data: HomeData }) {
   const location = useLocation();
   const active = rootKeyFor(location.pathname);
   const t = useT();
-  // The Herd tab's own Dog glyph doubles as the connection mark (collie-home.tsx's job, moved here):
+  // The Herd tab's own Dog glyph doubles as the connection mark:
   // it gallops on sustained trouble and rests muted once lost, instead of adding a fifth element to a
   // four-item bar.
   const { gallop, lost } = useNavDogState(data);
@@ -211,7 +210,7 @@ function MobileTabBar({ data }: { data: HomeData }) {
             )}
             <span className="relative">
               {isHerd && gallop ? (
-                <DogGallop running size="22px" />
+                <HerdwiseMark size="22px" />
               ) : (
                 <item.icon
                   className={cn(
