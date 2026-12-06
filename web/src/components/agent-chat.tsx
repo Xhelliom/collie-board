@@ -54,6 +54,7 @@ import { PinButton, useAgentPin } from "@/components/pin-button";
 import { ThreadSidebar } from "@/components/agent-sidebar";
 import { PaneListColumn } from "@/components/pane-list-column";
 import { AgentIcon } from "@/components/agent-icon";
+import { KelpieAvatar } from "@/components/kelpie";
 import { TabStrip } from "@/components/tab-strip";
 import { ReadOnlyBanner } from "@/components/read-only-banner";
 import { ResumeOffer } from "@/components/auto-handoff";
@@ -786,6 +787,8 @@ export function AgentChat({
                 <div className="flex size-7 shrink-0 items-center justify-center rounded-full border bg-muted">
                   <TerminalSquare className="size-3.5 text-muted-foreground" />
                 </div>
+              ) : orchestrator ? (
+                <KelpieAvatar className="size-7" />
               ) : (
                 <AgentIcon agent={agent.agent} className="size-7 shrink-0" />
               )}

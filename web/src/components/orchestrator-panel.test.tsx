@@ -378,3 +378,11 @@ describe("OrchestratorPanel — live voice", () => {
     expect(hangUp).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("OrchestratorPanel — avatar", () => {
+  it("shows the kelpie's head beside its name once it runs", async () => {
+    mount("/g/app", { paneId: "w1:p2", running: true }, [turn("Bonjour")]);
+    await screen.findByText("Bonjour");
+    expect(document.querySelector('img[src="/herdwise-mascot-head.svg"]')).not.toBeNull();
+  });
+});

@@ -1,4 +1,4 @@
-import { act, render, within } from "@testing-library/react";
+import { act, cleanup, render, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 
@@ -158,5 +158,36 @@ describe("AppNav — one entry per destination (operator 13/11)", () => {
   it("lists the running agents in the sidebar, the one that needs you first", () => {
     const { sidebar } = renderAt("/");
     expect(within(sidebar).getByText("Running")).toBeInTheDocument();
+  });
+});
+
+describe("AppNav — the herd tab is the kelpie, drawn like its neighbours", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    __resetConnectionHealth();
+  });
+  afterEach(() => vi.useRealTimers());
+  const kelpie = (nav: HTMLElement) => within(nav).getByRole("button", { name: /Home/ }).querySelector("svg[data-kelpie]");
+
+  it("is a 2px currentColor stroke on the 24 grid, in the sidebar and the tab bar", () => {
+    const { sidebar, tabBar } = renderAt("/");
+    for (const svg of [kelpie(sidebar), kelpie(tabBar!)]) {
+      expect(svg).toHaveAttribute("viewBox", "0 0 24 24");
+      expect(svg).toHaveAttribute("stroke", "currentColor");
+      expect(svg).toHaveAttribute("stroke-width", "2");
+      expect(svg).toHaveAttribute("fill", "none");
+    }
+  });
+
+  it("takes the tab's colour: brand when lit, muted when not", () => {
+    expect(kelpie(renderAt("/").tabBar!)).toHaveClass("text-brand");
+    cleanup();
+    expect(kelpie(renderAt("/settings").tabBar!)).toHaveClass("text-muted-foreground");
+  });
+
+  it("rests greyed once the connection is lost", () => {
+    const { tabBar } = renderAt("/", baseData({ error: true }));
+    act(() => vi.advanceTimersByTime(CONNECTION_LOST_MS));
+    expect(kelpie(tabBar!)?.getAttribute("class")).toMatch(/opacity-40/);
   });
 });

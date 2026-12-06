@@ -928,3 +928,14 @@ describe("AgentChat — live voice with any agent", () => {
     expect(screen.queryByRole("button", { name: "Talk live" })).toBeNull();
   });
 });
+
+describe("AgentChat — the orchestrator's avatar", () => {
+  const head = () => document.querySelector('img[src="/herdwise-mascot-head.svg"]');
+  it("is the kelpie's head for the orchestrator, the agent's own icon for the others", () => {
+    renderChat({ agent: { ...fixtureAgents[0]!, cwd: "/g/app", workspaceLabel: "orchestrator-app" } });
+    expect(head()).not.toBeNull();
+    cleanup();
+    renderChat();
+    expect(head()).toBeNull();
+  });
+});
