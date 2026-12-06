@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Herdwise">
+  <rect width="64" height="64" fill="#14342E"/>
+  <g transform="translate(32 32) scale(.68) translate(-32 -32)"><path d="M48.2 46.05A21 21 0 1 1 36.44 13.72" fill="none" stroke="#F0A63A" stroke-width="5.5" stroke-linecap="round"/><circle cx="36.44" cy="13.72" r="6.5" fill="#F0A63A"/><circle cx="26.5" cy="36" r="4.4" fill="#F3EFE4"/><circle cx="38" cy="30.5" r="4.4" fill="#F3EFE4"/><circle cx="37" cy="42.5" r="4.4" fill="#F3EFE4"/></g>
+</svg>
