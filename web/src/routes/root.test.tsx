@@ -34,7 +34,7 @@ describe("BootSplash — escalates a stuck cold start", () => {
     // The galloping mascot is gone — the loading sprite is unmounted and the rest state is the muted
     // static app icon (never a frozen gallop frame, which reads as stuck mid-run).
     expect(screen.queryByLabelText("Loading")).not.toBeInTheDocument();
-    expect(container.querySelector(".dog-gallop")).toBeNull();
+    expect(container.querySelector(".herd-mark")).toBeNull();
     const icon = container.querySelector("img");
     expect(icon).toHaveAttribute("src", "/favicon.svg");
     expect(icon?.className).toMatch(/grayscale/);

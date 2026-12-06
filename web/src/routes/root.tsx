@@ -11,7 +11,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { clearErrorStatus } from "@/lib/status";
 import { showBadge, waitingCount } from "@/lib/app-badge";
 import { ConnectionBanner } from "@/components/connection-banner";
-import { DogGallop } from "@/components/dog-gallop";
+import { HerdwiseMark } from "@/components/herdwise-mark";
 import { AppNav } from "@/components/app-nav";
 import { useT } from "@/i18n";
 import { homePath, panePath } from "@/lib/nav";
@@ -93,7 +93,7 @@ export function BootSplash() {
   if (!stuck) {
     return (
       <div className="flex h-[100dvh] flex-col items-center justify-center gap-3 text-muted-foreground">
-        <DogGallop running size="4rem" label={t("boot.loading")} />
+        <HerdwiseMark size="4rem" label={t("boot.loading")} />
         <span className="text-sm">{t("boot.connecting")}</span>
       </div>
     );
