@@ -1,0 +1,142 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Herdwise demo montage</title>
+<!-- Every pixel is a function of the time given to seek(t): no CSS animation, so render.mjs can
+     shoot it frame by frame and get the same film each time. Open it in a browser to preview. -->
+<style>
+  @font-face { font-family: Plex; font-weight: 500; src: url(../../../web/public/fonts/ibm-plex-sans-500.woff2); }
+  @font-face { font-family: Plex; font-weight: 600; src: url(../../../web/public/fonts/ibm-plex-sans-600.woff2); }
+  :root { --pine: #14342e; --wool: #f3efe4; --amber: #f0a63a; }
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--pine); font-family: Plex, sans-serif; color: var(--wool); }
+  #stage > * { position: absolute; }
+  #copy { left: 72px; top: 0; height: 720px; display: flex; flex-direction: column; justify-content: center; }
+  #title { margin: 0; font-weight: 600; letter-spacing: -0.02em; line-height: 1.04; }
+  #sub { margin: 22px 0 0; font-weight: 500; font-size: 25px; line-height: 1.35; color: rgb(243 239 228 / 0.72); }
+  #flock { left: 72px; top: 610px; width: 300px; height: 40px; overflow: visible; }
+  #device { overflow: hidden; background: #111318; box-shadow: 0 0 0 9px #0a1a17, 0 40px 80px rgb(0 0 0 / 0.45); }
+  #device img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #brand { left: 0; top: 0; width: 1280px; height: 720px; display: flex; align-items: center; justify-content: center; gap: 28px; }
+  #brand span { font-weight: 600; font-size: 96px; letter-spacing: -0.03em; }
+  #hook { left: 150px; top: 250px; width: 980px; margin: 0; font-weight: 600; font-size: 40px; line-height: 1.3; letter-spacing: -0.01em; }
+  #hook span { color: var(--wool); }
+</style>
+<div id="stage">
+  <div id="copy"><h1 id="title"></h1><p id="sub"></p></div>
+  <svg id="flock" viewBox="0 0 300 40"></svg>
+  <div id="device"></div>
+  <div id="brand">
+    <svg id="mark" width="150" height="150" viewBox="8 6 48 48">
+      <path id="run" d="M48.2 46.05A21 21 0 1 1 36.44 13.72" fill="none" stroke="#F0A63A" stroke-width="5.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/>
+      <circle id="dog" r="6.5" fill="#F0A63A"/>
+      <circle class="sheep" cx="26.5" cy="36" r="4.4" fill="#F3EFE4"/><circle class="sheep" cx="38" cy="30.5" r="4.4" fill="#F3EFE4"/><circle class="sheep" cx="37" cy="42.5" r="4.4" fill="#F3EFE4"/>
+    </svg>
+    <span id="name">Herdwise</span>
+  </div>
+  <p id="hook"></p>
+</div>
+<script>
+  // The seven features, in the README's order. `focus` is where the picture zooms (0–1 in the shot).
+  const SCENES = [
+    { title: "Talk to one agent.\nIt plans the work.", sub: "The orchestrator reads the board and prepares cards, phases and batches.", shots: ["1-orchestrator"], focus: [0.5, 0.48], zoom: 1.22 },
+    { title: "A roadmap,\ncut into phases.", sub: "Where the project is going, and how far along it is.", shots: ["2-roadmap", "2-project"], focus: [0.4, 0.62], zoom: 1.18 },
+    { title: "Or say it\nout loud, live.", sub: "GPT Live: a voice call with the orchestrator.", shots: ["3-live-1", "3-live-2", "3-live-3", "3-live-4"], focus: [0.5, 0.8], zoom: 1.3 },
+    { title: "It launches the\nnext batch itself.", sub: "Autonomy is yours to grant, per project, within your limits.", shots: ["4-autonomy"], focus: [0.5, 0.3], zoom: 1.25 },
+    { title: "One agent per card,\nside by side.", sub: "Each in its own git worktree. A lead agent checks the work.", shots: ["5-lots"], focus: [0.5, 0.62], zoom: 1.2 },
+    { title: "Share the board\nwith your team.", sub: "Assignees, discussions and mentions, synced through git.", shots: ["6-collab"], focus: [0.5, 0.36], zoom: 1.22 },
+    { title: "Every machine,\none app.", sub: "Pair them with a one-time code and follow them all.", shots: ["7-machines"], focus: [0.52, 0.4], zoom: 1.7, desk: true },
+  ];
+  // The README's opening sentence, in the breaths it is read in.
+  const HOOK = [
+    "You talk to an orchestrator — even out loud, live.",
+    " It splits your project into phases and batches,",
+    " agents carry them out on their own,",
+    " and you follow everything from your phone, across your machines, as a team.",
+  ];
+  const INTRO = 1.9, SCENE = 3.1, OUTRO = 5.2;
+  const DURATION = INTRO + SCENES.length * SCENE + OUTRO;
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const ramp = (t, a, b) => clamp((t - a) / (b - a));
+  const ease = (x) => 1 - Math.pow(1 - x, 3); // out-cubic: arrives, does not bounce
+  const inOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+  const zoomed = (u, scene) => 1 + (scene.zoom - 1) * inOut(ramp(u, 0.7, SCENE - 0.5));
+  const device = $("device");
+  const shots = SCENES.map((s) => s.shots.map((name) => Object.assign(new Image(), { src: `shots/${name}.png` })));
+  shots.flat().forEach((img) => device.append(img));
+  $("flock").innerHTML = SCENES.map((_, i) => `<circle class="sheep" cx="${10 + i * 34}" cy="26" r="6" fill="#F3EFE4"/>`).join("") + `<circle id="herder" r="8" fill="#F0A63A"/>`;
+  $("hook").innerHTML = HOOK.map((h) => `<span>${h}</span>`).join("");
+  const run = $("run"), runLength = run.getTotalLength();
+
+  function seek(t) {
+    const i = Math.min(SCENES.length - 1, Math.max(0, Math.floor((t - INTRO) / SCENE)));
+    const u = t - INTRO - i * SCENE; // time inside the scene
+    const inScenes = t >= INTRO && t < DURATION - OUTRO;
+    const scene = SCENES[i];
+
+    // ── the mark: the dog runs its outrun, the name follows; it comes back to close the film ──
+    const outro = t - (DURATION - OUTRO);
+    const drawn = ease(ramp(t, 0.15, 1.05));
+    const head = run.getPointAtLength(runLength * drawn);
+    run.style.strokeDashoffset = 1 - drawn;
+    $("dog").setAttribute("cx", head.x);
+    $("dog").setAttribute("cy", head.y);
+    const brandIn = outro >= 0 ? ease(ramp(outro, 0, 0.5)) : 1 - ease(ramp(t, INTRO - 0.35, INTRO));
+    $("brand").style.opacity = brandIn;
+    $("brand").style.transform = outro >= 0 ? `translateY(-215px) scale(0.42)` : `scale(${1 + 0.04 * ramp(t, 0, INTRO)})`;
+    $("name").style.opacity = outro >= 0 ? 1 : ease(ramp(t, 0.7, 1.2));
+    $("name").style.transform = `translateX(${outro >= 0 ? 0 : 24 * (1 - ease(ramp(t, 0.7, 1.2)))}px)`;
+
+    // ── the feature: its words on the left, the real screen on the right ──
+    const show = inScenes ? ease(ramp(u, 0, 0.45)) * (1 - ramp(u, SCENE - 0.25, SCENE)) : 0;
+    $("copy").style.opacity = show;
+    $("copy").style.width = scene.desk ? "330px" : "660px";
+    $("copy").style.transform = `translateY(${18 * (1 - ease(ramp(u, 0, 0.45)))}px)`;
+    $("title").textContent = scene.title;
+    $("title").style.whiteSpace = "pre-line";
+    $("title").style.fontSize = scene.desk ? "46px" : "60px";
+    $("sub").textContent = scene.sub;
+
+    const [w, h, x] = scene.desk ? [800, 500, 432] : [318, 688, 790];
+    Object.assign(device.style, {
+      width: `${w}px`, height: `${h}px`, left: `${x}px`, top: `${(720 - h) / 2}px`,
+      borderRadius: scene.desk ? "14px" : "40px",
+      opacity: inScenes ? ease(ramp(u, 0.05, 0.5)) * (1 - ramp(u, SCENE - 0.25, SCENE)) : 0,
+      // A phone grows whole towards its action (nothing is cut off its sides); a desktop zooms inside its frame.
+      transformOrigin: `50% ${scene.focus[1] * 100}%`,
+      transform: `translateY(${40 * (1 - ease(ramp(u, 0.05, 0.6)))}px) scale(${scene.desk ? 1 : zoomed(u, scene)})`,
+    });
+    const z = scene.desk ? zoomed(u, scene) : 1;
+    const per = (SCENE - 0.6) / scene.shots.length;
+    shots.forEach((list, s) => list.forEach((img, k) => {
+      img.style.opacity = s === i ? (k === 0 ? 1 : ramp(u, 0.3 + k * per - 0.15, 0.3 + k * per + 0.15)) : 0;
+      img.style.transformOrigin = `${scene.focus[0] * 100}% ${scene.focus[1] * 100}%`;
+      img.style.transform = `scale(${z})`;
+    }));
+
+    // ── the flock: one sheep per feature, the dog hops to the one on screen ──
+    $("flock").style.opacity = inScenes ? 1 : 0;
+    const hop = i === 0 ? 1 : ease(ramp(u, 0, 0.4));
+    const at = 10 + (i - 1 + hop) * 34;
+    $("herder").setAttribute("cx", i === 0 ? 10 : at);
+    $("herder").setAttribute("cy", 26 - Math.sin(Math.PI * hop) * (i === 0 ? 0 : 12));
+    document.querySelectorAll("#flock .sheep").forEach((c, k) => c.setAttribute("opacity", k < i ? 0.85 : k === i ? 0 : 0.28));
+
+    // ── the hook: the README's sentence, a breath at a time ──
+    $("hook").style.opacity = outro >= 0 ? 1 : 0;
+    document.querySelectorAll("#hook span").forEach((span, k) => {
+      const on = ease(ramp(outro, 0.35 + k * 0.75, 0.8 + k * 0.75));
+      span.style.opacity = 0.14 + 0.86 * on;
+    });
+  }
+  window.film = { seek, DURATION, INTRO, SCENE, ready: Promise.all([document.fonts.ready, ...shots.flat().map((img) => img.decode())]) };
+
+  // Preview: plays in real time when opened by hand (render.mjs passes ?still).
+  if (!location.search.includes("still")) {
+    const t0 = performance.now();
+    const tick = () => { seek(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(tick); };
+    window.film.ready.then(tick);
+  }
+</script>

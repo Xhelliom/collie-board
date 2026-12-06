@@ -7,10 +7,28 @@ as a team.**
 Herdwise is a phone-first Kanban for your [Herdr](https://herdr.dev) agents, served over Tailscale —
 formerly Collie Board, born as a fork of [AltanS/collie](https://github.com/AltanS/collie).
 
-<!-- demo -->
 <p align="center">
-  <img src="assets/screens/board.png" alt="The board on a phone: a card that needs you on top, others in progress and to review" width="280">
+  <a href="docs/media/demo.mp4"><img src="docs/media/demo.webp" alt="Herdwise in 30 seconds: orchestrator, project, GPT Live, autonomy, batches, collaboration, multi-machine" width="800"></a>
+  <br><sub>The seven things it does, in 30 seconds — <a href="docs/media/demo.mp4">watch it with sound</a>. Every project on screen is invented.</sub>
 </p>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/media/demo-1-orchestrator.png" alt="Orchestrator: one agent you talk to plans the work" width="400"><br><sub><b>Orchestrator</b> — one agent you talk to plans the work</sub></td>
+    <td align="center" width="50%"><img src="docs/media/demo-2-project.png" alt="Project: a roadmap, cut into phases" width="400"><br><sub><b>Project</b> — a roadmap, cut into phases</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/media/demo-3-gpt-live.png" alt="GPT Live: a live voice call with the orchestrator" width="400"><br><sub><b>GPT Live</b> — a live voice call with the orchestrator</sub></td>
+    <td align="center" width="50%"><img src="docs/media/demo-4-autonomy.png" alt="Autonomy: it launches the next batch itself, within your limits" width="400"><br><sub><b>Autonomy</b> — it launches the next batch itself, within your limits</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/media/demo-5-batches.png" alt="Batches: one agent per card, a lead agent checks the work" width="400"><br><sub><b>Batches</b> — one agent per card, a lead agent checks the work</sub></td>
+    <td align="center" width="50%"><img src="docs/media/demo-6-collaboration.png" alt="Collaboration: a board shared with your team through git" width="400"><br><sub><b>Collaboration</b> — a board shared with your team through git</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/media/demo-7-multi-machine.png" alt="Multi-machine: every paired machine in one app" width="400"><br><sub><b>Multi-machine</b> — every paired machine in one app</sub></td>
+  </tr>
+</table>
 
 ## What it does
 
