@@ -286,3 +286,36 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   - [x] bun run test passe en entier à la racine, deux fois de suite
   - [x] aucun test désactivé ni sauté
   - [x] la cause est nommée dans la PR
+
+### Lot — Prêt · plus de colley (launched)
+
+- **Remplacer le colley qui galope par une animation du logo Herdwise** — done
+
+  Le projet est devenu Herdwise et a son logo (web/public/favicon.svg, docs/media/), mais l indicateur d activité de l app est encore la mascotte de Collie : un colley qui galope (web/src/components/dog-gallop.tsx, sprite web/public/dog-gallop.png, classes .dog-gallop dans web/src/index.css). Il s affiche dans la pastille de la navigation (NavMark dans web/src/components/app-nav.tsx) pendant le chargement et la reconnexion, et sur l onglet du troupeau (app-nav.tsx vers la ligne 214). C est l identité du projet d origine : la remplacer.
+  
+  1. Charger les skills frontend-design et emil-design-eng. Concevoir une animation du logo Herdwise lui-même (SVG en ligne, animé en CSS : ses éléments qui bougent, un tracé, une rotation ou une respiration qui évoque le troupeau mené), qui dise clairement « ça charge / ça se reconnecte » et se distingue de l état « connexion perdue » (aujourd hui le logo grisé).
+  2. CSS pur, pas de minuterie JS, peu coûteux. prefers-reduced-motion : logo fixe. Lisible de 20 à 32 px, en clair et en sombre.
+  3. Remplacer DogGallop partout où il est utilisé, puis supprimer dog-gallop.tsx, dog-gallop.png et le CSS mort. Vérifier aussi web/src/components/collie-home.tsx : s il est encore utilisé, il prend le nouveau logo ; s il ne l est plus, le supprimer. Ne pas renommer les autres identifiants internes « collie » du code.
+  4. Publier sur la carte (publish_file) un GIF ou WebP court de l animation, en clair et en sombre.
+  Fragment changes/ bump patch.
+
+  - [x] plus aucun chien dans l app : dog-gallop.tsx et dog-gallop.png supprimés
+  - [x] le logo Herdwise animé apparaît pendant le chargement et la reconnexion, fixe avec prefers-reduced-motion
+  - [x] état « connexion perdue » toujours distinct
+  - [x] animation publiée sur la carte
+  - [x] cd web && bun run test, lint et build passent
+
+### Lot — Prêt · pistes de mascotte (launched)
+
+- **Mascotte Herdwise : 5 pistes à choisir** — review
+
+  L opérateur trouve le logo actuel (un « C » orange avec trois points) générique, comparé à l ancienne mascotte : un colley en pixel art tramé qui galopait, avec une vraie personnalité. Cette mascotte est celle du projet d origine (dessinée par son auteur, AltanS/collie) : on ne la reprend PAS, ni son style pixel tramé 1-bit.
+  
+  Direction choisie par l opérateur : une mascotte qui est NOTRE chien de berger. Pas un colley : par exemple un kelpie australien (réputé pour travailler seul — l autonomie), ou un autre chien de troupeau. Un trait qui raconte Herdwise : un casque micro (l orchestrateur te parle, même de vive voix en direct) — à explorer, pas imposé.
+  
+  Travail : charger les skills frontend-design et gpt-image. Générer 5 pistes nettement différentes (race, pose, style : trait épais vectoriel, mascotte ronde, silhouette géométrique, gravure, etc.), chacune montrée : en grand, en icône d app 512 px, en favicon 32 et 16 px, en clair et en sombre, et une image-clé de galop (la mascotte servira aussi d animation de chargement : un galop de 6 images). Palette libre, mais dire pourquoi. Publier chaque piste sur la carte (publish_file, PNG, une planche par piste + une planche comparative), avec en une ligne ce que chaque piste raconte. Aucun fichier dans le dépôt, pas de PR. Conclure par ta recommandation argumentée en 3 lignes, et t arrêter : c est l opérateur qui choisit.
+
+  - [ ] 5 planches publiées sur la carte, une par piste, plus une planche comparative
+  - [ ] chaque piste vue en grand, en icône 512, en 32 et 16 px, en clair et en sombre, et en pose de galop
+  - [ ] aucune piste ne reprend le colley ni le pixel tramé d origine
+  - [ ] une recommandation en 3 lignes
