@@ -4,7 +4,7 @@ name: Release
 #
 # - `cut`: once a day, or by hand (urgent fix: `gh workflow run release.yml`), fold every fragment
 #   waiting in changes/ into ONE release — CHANGELOG entry, the three version files, the commit, the
-#   vX.Y.Z tag, the GitHub Release. Only over a green CI of main. No fragment, nothing to do.
+#   vX.Y.Z tag, the GitHub Release. Over the newest green commit of main. No fragment, nothing to do.
 # - `publish`: a vX.Y.Z tag pushed by hand still becomes a GitHub Release, as before.
 #
 # The GitHub Release is created here and not left to the tag: a tag pushed with GITHUB_TOKEN starts
@@ -38,22 +38,34 @@ jobs:
           fetch-depth: 0 # release.ts cites the commit each fragment came in with
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
-      - name: Fold the fragments into a release
-        id: cut
-        run: echo "version=$(bun scripts/release.ts)" >> "$GITHUB_OUTPUT"
-
-      # A red, running or missing run fails the job: the fragments wait for the next one.
-      - name: Require a green CI on this commit
-        if: steps.cut.outputs.version != ''
+      # The newest commit of main with a green CI, not HEAD (scripts/release-commit.ts). A run still
+      # going and nothing green yet: wait up to 30 min. Nothing publishable says why in the summary.
+      - name: Pick the commit to release
+        id: pick
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          ci="$(gh run list --workflow ci.yml --branch main --commit "$(git rev-parse HEAD)" --limit 1 --json conclusion --jq '.[0].conclusion')"
-          if [ "$ci" != success ]; then
-            echo "::error::CI on $(git rev-parse --short HEAD) is '${ci:-not finished or missing}', not releasing"
-            exit 1
+          set -uo pipefail
+          for i in $(seq 0 30); do
+            git fetch -q origin main
+            rc=0; sha="$(bun scripts/release-commit.ts 2>"$RUNNER_TEMP/why")" || rc=$?
+            [ "$rc" = 2 ] && [ "$i" -lt 30 ] || break
+            sleep 60
+          done
+          if [ "$rc" != 0 ]; then
+            echo "### Nothing released: $(cat "$RUNNER_TEMP/why")" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$rc" = 3 ] || { echo "::error::$(cat "$RUNNER_TEMP/why")"; exit 1; }
+            exit 0
           fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "### Releasing $(git rev-parse --short "$sha") (CI green)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fold the fragments into a release
+        id: cut
+        if: steps.pick.outputs.sha != ''
+        run: |
+          git checkout -q --detach "${{ steps.pick.outputs.sha }}"
+          echo "version=$(bun scripts/release.ts)" >> "$GITHUB_OUTPUT"
 
       - name: Commit, tag, push
         if: steps.cut.outputs.version != ''
@@ -66,6 +78,10 @@ jobs:
           git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
           git add -A CHANGELOG.md herdr-plugin.toml package.json web/package.json changes/
           git commit -m "chore(release): $VERSION"
+          # The release was cut on the green commit; replay it on main's head, which may be ahead.
+          rel="$(git rev-parse HEAD)"
+          git checkout -q -B main origin/main
+          git cherry-pick "$rel"
           git tag -a "v$VERSION" -m "Herdwise $VERSION"
           # Atomic: the commit and its tag land together or not at all. A main that moved meanwhile
           # refuses the push, and the next run releases everything still waiting.
