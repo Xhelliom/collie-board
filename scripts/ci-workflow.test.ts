@@ -33,11 +33,13 @@ describe("CI workflows", () => {
     expect(release).not.toContain("workflow_run");
   });
 
-  test("release.yml publishes only over a green CI of the commit it releases", () => {
+  test("release.yml releases a green commit picked by release-commit.ts, before it pushes", () => {
     expect(release).toMatch(/^  actions: read\b/m);
-    const gate = release.indexOf('gh run list --workflow ci.yml --branch main --commit "$(git rev-parse HEAD)"');
-    expect(gate).toBeGreaterThan(-1);
-    expect(gate).toBeLessThan(release.indexOf("git push --atomic"));
+    const pick = release.indexOf("bun scripts/release-commit.ts");
+    expect(pick).toBeGreaterThan(-1);
+    expect(pick).toBeLessThan(release.indexOf("bun scripts/release.ts"));
+    expect(release.indexOf("bun scripts/release.ts")).toBeLessThan(release.indexOf("git push --atomic"));
+    expect(release).toContain("GITHUB_STEP_SUMMARY");
   });
 
   test("@types/bun is a fixed version", () => {
