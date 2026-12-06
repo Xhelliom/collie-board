@@ -3,3 +3,4 @@
 {"v":1,"hlc":"1796566038035.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"template_id":"0971bbc3-7bd3-4786-9c53-ba347970f9d4"}}
 {"v":1,"hlc":"1796566038035.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Icône Accueil : la tête de kelpie V2","status":"backlog"},"ts":1796566031378}}
 {"v":1,"hlc":"1796566038036.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"0b319131-30cd-4b97-8faa-04ff4167b990"}}
+{"v":1,"hlc":"1796566050075.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
