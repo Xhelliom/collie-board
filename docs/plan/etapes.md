@@ -363,3 +363,38 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   - [x] le galop du kelpie s affiche au chargement et à la reconnexion, fixe avec prefers-reduced-motion, grisé quand la connexion est perdue
   - [x] livrables publiés sur la carte
   - [x] cd web && bun run test, lint et build passent
+
+### Lot — Prêt · le kelpie partout (launched)
+
+- **Le kelpie dans la barre de navigation et en avatar de l orchestrateur** — done
+
+  Suite de la mascotte kelpie (docs/media/herdwise-mascot.svg, sources dans ~/.local/share/herdwise-mascotte-sources-2026-12-06/). Décisions de l opérateur du 06/12 :
+  
+  1. Onglet du troupeau dans la barre de navigation (web/src/components/app-nav.tsx) : remplacer l icône Dog de lucide par une tête de kelpie AU TRAIT, dans le style exact des icônes lucide voisines (trait 2 px sur grille 24, currentColor, pas de remplissage de couleur) : oreilles pointues, le casque micro comme seul détail. Elle prend la couleur de l onglet actif/inactif comme ses voisines, et reste la marque de connexion (galop pendant la reconnexion, grisée si connexion perdue) comme aujourd hui. Composant SVG en ligne dans web/src/components/.
+  2. Tête détaillée du kelpie (h1.png dans les sources : tête complète, yeux expressifs, casque jaune — PAS la tête simplifiée des icônes) : la détourer (fond noir à retirer) et la vectoriser proprement (yeux nets), docs/media/herdwise-mascot-head.svg + une copie servie par l app sous web/public/.
+  3. Avatar de l orchestrateur : cette tête détaillée devient l avatar de l orchestrateur là où il parle — en premier dans l appel vocal en direct (web/src/components/voice-call.tsx), puis dans sa discussion et son panneau (orchestrator-panel.tsx et la vue de chat qui affiche ses messages). Les autres agents gardent leur icône actuelle.
+  4. Charger frontend-design et emil-design-eng ; clair et sombre ; publier sur la carte une planche : la barre de navigation (actif, inactif, reconnexion) et l écran d appel avec l avatar.
+  Fragment changes/ bump patch.
+
+  - [x] l onglet du troupeau montre une tête de kelpie au trait, cohérente avec les autres icônes, en actif et inactif
+  - [x] la marque de connexion fonctionne toujours (galop, grisé)
+  - [x] l appel vocal et la discussion de l orchestrateur montrent la tête détaillée du kelpie
+  - [x] planche publiée sur la carte
+  - [x] cd web && bun run test, lint et build passent
+
+### Lot — Prêt · avatar de l orchestrateur (launched)
+
+- **Le kelpie sur le bouton de l orchestrateur, et l icône Accueil lisible** — done
+
+  Retour de l opérateur du 06/12 sur téléphone (vue Projet) :
+  
+  1. Le bouton qui ouvre l orchestrateur, dans l en-tête de la page Projet à côté de l icône de discussion (web/src/components/orchestrator-button.tsx), montre encore l icône robot (Bot de lucide) — la même que l onglet Agents de la barre du bas. Le remplacer par la tête DÉTAILLÉE du kelpie (celle déjà utilisée comme avatar de l orchestrateur, voir web/src/components/kelpie.tsx et web/public/) en petit avatar rond en couleur, comme une photo de profil, à la taille des icônes voisines (zone tactile 44 px gardée). Garder ce que le bouton signale déjà (état, pastille, libellé accessible). Vérifier les autres endroits qui représentent l orchestrateur avec Bot (board-agents-sheet.tsx, agent-chat.tsx, notification-bell.tsx) et y mettre le même avatar quand c est bien l orchestrateur ; les autres agents gardent Bot.
+  2. L icône Accueil de la barre du bas (tête de kelpie au trait, web/src/components/kelpie.tsx / app-nav.tsx) ne se lit pas comme un chien à cette taille sur téléphone. La redessiner sur la grille 24 de lucide pour que les deux oreilles pointues et le museau ressortent nettement (silhouette de profil ou de trois-quarts franche, casque réduit à un trait ou retiré s il brouille). Même épaisseur de trait que les icônes voisines, currentColor. Le galop et l état grisé restent.
+  3. Charger frontend-design. Publier sur la carte une capture téléphone (390 px) de l en-tête Projet et de la barre du bas, en clair et en sombre, avant/après.
+  Fragment changes/ bump patch.
+
+  - [x] le bouton de l orchestrateur montre la tête du kelpie en avatar rond, plus le robot
+  - [x] l onglet Agents garde le robot
+  - [x] l icône Accueil se reconnaît comme une tête de chien à taille réelle sur téléphone
+  - [x] captures avant/après publiées
+  - [x] cd web && bun run test, lint et build passent
