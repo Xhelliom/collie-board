@@ -4,3 +4,7 @@
 {"v":1,"hlc":"1796563523415.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Le kelpie sur le bouton de l orchestrateur, et l icône Accueil lisible","status":"backlog"},"ts":1796563517821}}
 {"v":1,"hlc":"1796563523416.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"a99a27d5-9299-471c-9569-dec712e338a1"}}
 {"v":1,"hlc":"1796563523401.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
+{"v":1,"hlc":"1796563528882.0000.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"branch":"board/le-kelpie-sur-le-bouton-de-l-orchestrateur-et-l"}}
+{"v":1,"hlc":"1796563528882.0001.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"starting"}}
+{"v":1,"hlc":"1796563528882.0002.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"backlog","to":"starting","reason":"card started"},"ts":1796563526396}}
+{"v":1,"hlc":"1796563528882.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.template","payload":{"templateId":"9fc810d0-31c2-4f8a-97f6-845845768670","name":"Implementer (Fable)","key":null,"kind":"claude","args":["--model","fable"],"model":"fable"},"ts":1796563527180}}
