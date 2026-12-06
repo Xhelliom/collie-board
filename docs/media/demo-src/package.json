@@ -1,0 +1,15 @@
+{
+  "name": "herdwise-demo-video",
+  "private": true,
+  "type": "module",
+  "description": "Source of the README demo video: seed a demo bridge, capture the real UI, render the montage.",
+  "scripts": {
+    "seed": "node seed.mjs",
+    "capture": "node capture.mjs",
+    "render": "node render.mjs",
+    "all": "node seed.mjs && node capture.mjs && node render.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.57.0"
+  }
+}
