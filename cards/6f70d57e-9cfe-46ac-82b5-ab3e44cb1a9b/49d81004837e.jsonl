@@ -20,3 +20,4 @@
 {"v":1,"hlc":"1796516552957.0001.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.automerge_armed","payload":{"branch":"board/tests-goal-autonomy-echoue-en-suite-complete-dep"},"ts":1796516552490}}
 {"v":1,"hlc":"1796516552957.0002.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"status":"done"}}
 {"v":1,"hlc":"1796516552957.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.status","payload":{"from":"review","to":"done","reason":"manual"},"ts":1796516552503}}
+{"v":1,"hlc":"1796516573498.0000.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.cleaned_up","payload":{"branch":"board/tests-goal-autonomy-echoue-en-suite-complete-dep","stat":"bridge/usage.test.ts | +7 -1\nbridge/test-preload.ts | +6 -0\n2 files changed, 13 insertions(+), 1 deletions(-)"},"ts":1796516565815}}
