@@ -162,8 +162,8 @@ export default defineConfig({
         icons: [
           // The 192/512 are safe-zone-padded, so they serve as both the regular ("any") install
           // icon and the Android adaptive ("maskable") icon. (favicon.svg is intentionally NOT a
-          // manifest icon: it's a low-res raster-in-svg for the browser tab only — declaring it
-          // sizes:"any" would let an installer pick it and render the install icon blurry.)
+          // manifest icon: its tile has rounded corners and the mark fills it, for the browser tab
+          // only — an installer picking it would crop the mark. Sources: docs/media/README.md.)
           { src: "/web-app-manifest-192x192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
           { src: "/web-app-manifest-512x512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
         ],

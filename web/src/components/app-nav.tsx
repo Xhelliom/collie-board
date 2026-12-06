@@ -94,7 +94,7 @@ export function NavMark({ gallop, lost, size }: { gallop: boolean; lost: boolean
         <img
           src="/favicon.svg"
           alt=""
-          className={cn("size-[80%]", lost && "opacity-40 grayscale")}
+          className={cn("size-full", lost && "opacity-40 grayscale")}
         />
       )}
     </span>

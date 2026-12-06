@@ -56,7 +56,7 @@ export function CollieHome({ onHome, trouble, lost = false, wordmark = false, cl
           // mid-run — the "stuck mid-run" bug. Mirrors the boot splash's not-connected state.
           <img src="/favicon.svg" alt="" className="size-8 opacity-40 grayscale" />
         ) : (
-          // Live rest state = the original app icon (bigger, detailed collie) at full color, same box
+          // Live rest state = the app icon (the Herdwise mark) at full color, same box
           // as the sprite so the mark doesn't resize when it settles. Larger than the agent logo.
           <img src="/favicon.svg" alt="" className="size-8" />
         )}
