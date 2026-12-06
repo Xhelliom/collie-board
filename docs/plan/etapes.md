@@ -418,18 +418,18 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
 
 ### Lot — Prêt · anneau de l orchestrateur (launched)
 
-- **Orchestrateur qui réfléchit : un anneau bleu qui tourne autour de son avatar** — review
+- **Orchestrateur qui réfléchit : un anneau bleu qui tourne autour de son avatar** — done
 
   Demande de l opérateur du 06/12. Dans l en-tête des vues du board, le bouton de l orchestrateur (web/src/components/orchestrator-button.tsx) montre l avatar rond du kelpie. Quand l orchestrateur travaille, il pulse (motion-safe:animate-pulse) et un StatusSignal « working » (la petite barre bleue) s affiche à côté, en bas à droite : mal intégré à cet endroit.
   
   Remplacer ces deux signaux par un ANNEAU autour de l avatar : un arc bleu (la couleur du signal « working » de l app) qui tourne autour du cercle tant que l orchestrateur travaille — un anneau fin (2 px), un arc d environ un quart à un tiers de tour, rotation continue ~1 s, CSS pur. L avatar lui-même ne pulse plus. prefers-reduced-motion : anneau bleu complet fixe, sans rotation. Au repos : pas d anneau. Arrêté : l état gris actuel reste. Garder la zone tactile, le libellé accessible (le statut « working » reste annoncé aux lecteurs d écran) et data-orch. Clair et sombre. Charger emil-design-eng pour le mouvement.
   Mettre à jour orchestrator-button.test.tsx. Publier sur la carte une capture ou un court WebP de l en-tête pendant que l orchestrateur travaille. Fragment changes/ bump patch.
 
-  - [ ] pendant le travail : un arc bleu tourne autour de l avatar, plus de barre bleue à côté ni de pulsation
-  - [ ] reduced-motion : anneau fixe
-  - [ ] repos sans anneau, arrêté grisé comme avant
-  - [ ] statut toujours annoncé aux lecteurs d écran
-  - [ ] cd web && bun run test, lint et build passent
+  - [x] pendant le travail : un arc bleu tourne autour de l avatar, plus de barre bleue à côté ni de pulsation
+  - [x] reduced-motion : anneau fixe
+  - [x] repos sans anneau, arrêté grisé comme avant
+  - [x] statut toujours annoncé aux lecteurs d écran
+  - [x] cd web && bun run test, lint et build passent
 
 ### Lot — Prêt · icône Accueil V2 (launched)
 
