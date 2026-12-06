@@ -179,6 +179,18 @@ describe("AppNav — the herd tab is the kelpie, drawn like its neighbours", () 
     }
   });
 
+  it("leaves the robot to the Agents tab", () => {
+    const { tabBar } = renderAt("/");
+    expect(within(tabBar!).getByRole("button", { name: /Agents/ }).querySelector("svg.lucide-bot")).not.toBeNull();
+    expect(within(tabBar!).getByRole("button", { name: /Home/ }).querySelector("svg.lucide-bot")).toBeNull();
+  });
+
+  it("is one closed head and an eye — no headset stroke inside it", () => {
+    const paths = kelpie(renderAt("/").tabBar!)!.querySelectorAll("path");
+    expect(paths).toHaveLength(2);
+    expect(paths[1]).toHaveAttribute("d", "M12.500 11.500h.01");
+  });
+
   it("takes the tab's colour: brand when lit, muted when not", () => {
     expect(kelpie(renderAt("/").tabBar!)).toHaveClass("text-brand");
     cleanup();
