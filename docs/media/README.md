@@ -1,13 +1,16 @@
 # Herdwise identity
 
-The sign is a sheepdog's outrun: the dog (amber) runs round the flock (three wool dots) and leaves
-it one way out. Pine `#14342E` · wool `#F3EFE4` · amber `#F0A63A`. Type: IBM Plex Sans SemiBold.
+The mascot is a red kelpie — a herding dog — wearing a yellow headset: it listens to you and works
+the herd. Pine `#14342E` · wool `#F3EFE4` · ink `#0D182B` · red `#D9602B` · tan `#FCCB8A` · headset
+`#FFD21F`. Type: IBM Plex Sans SemiBold.
 
 | File | Use |
 | --- | --- |
-| `../../web/public/favicon.svg` | The logo: mark on its rounded tile. Browser tab and in-app mark. |
+| `herdwise-mascot.svg` | The mascot, whole: traced from the chosen drawing, eyes redrawn by hand. Heads the README. |
+| `../../web/public/favicon.svg` | The logo: the kelpie's head, flat shapes, on its rounded tile. Browser tab and in-app mark. |
 | `herdwise-wordmark.svg` | Logo + "Herdwise" (outlined text, follows light/dark). |
-| `herdwise-icon-maskable.svg` | Full-bleed source of the install icons (mark inside the maskable safe zone). |
+| `herdwise-icon-maskable.svg` | Full-bleed source of the install icons (head inside the maskable safe zone). |
+| `../../web/public/kelpie-gallop.png` · `kelpie-gallop-small.png` | The loading gallop: six square frames in a strip (192 px, and 72 px redrawn bolder for the nav badge). |
 | `social-preview.png` | 1280×640 GitHub social preview — uploaded by hand in the repository settings. |
 | `demo.mp4` · `demo.webp` | The README demo: 29 s film with music, and its silent animated copy GitHub shows inline. |
 | `demo-1-orchestrator.png` … `demo-7-multi-machine.png` | One still per feature, taken from the film. |
@@ -19,7 +22,7 @@ Regenerate the rasters in `web/public/` after editing a source (`rsvg-convert`, 
 M=docs/media/herdwise-icon-maskable.svg; P=web/public
 rsvg-convert -w 512 $M | magick - -alpha off PNG24:$P/web-app-manifest-512x512.png
 rsvg-convert -w 192 $M | magick - -alpha off PNG24:$P/web-app-manifest-192x192.png
-sed 's/scale(.68)/scale(.86)/' $M | rsvg-convert -w 180 | magick - -alpha off PNG24:$P/apple-touch-icon.png
+sed 's/scale(0.042)/scale(0.056)/' $M | rsvg-convert -w 180 | magick - -alpha off PNG24:$P/apple-touch-icon.png
 rsvg-convert -w 96 $P/favicon.svg -o $P/favicon-96x96.png
 for s in 16 32 48; do rsvg-convert -w $s $P/favicon.svg -o /tmp/f$s.png; done
 magick /tmp/f16.png /tmp/f32.png /tmp/f48.png $P/favicon.ico

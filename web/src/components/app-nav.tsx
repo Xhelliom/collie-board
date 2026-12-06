@@ -88,7 +88,7 @@ export function NavMark({ gallop, lost, size }: { gallop: boolean; lost: boolean
       style={{ width: px, height: px }}
     >
       {gallop ? (
-        <HerdwiseMark size={px} />
+        <HerdwiseMark size={px} small={size <= 32} />
       ) : (
         <img
           src="/favicon.svg"
@@ -210,7 +210,7 @@ function MobileTabBar({ data }: { data: HomeData }) {
             )}
             <span className="relative">
               {isHerd && gallop ? (
-                <HerdwiseMark size="22px" />
+                <HerdwiseMark size="22px" small />
               ) : (
                 <item.icon
                   className={cn(
