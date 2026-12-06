@@ -222,7 +222,7 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
 
 ### Lot — Prêt · identité et vidéo (launched)
 
-- **Identité Herdwise : logo, icônes de l app, image de partage** — review
+- **Identité Herdwise : logo, icônes de l app, image de partage** — done
   - after: Renommer Collie Board en Herdwise, noms internes compris
 
   Le projet devient Herdwise (renommage fait par la carte dont celle-ci dépend). Il lui faut une identité avant l annonce et avant la vidéo de démo.
@@ -233,11 +233,11 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   5. Publier sur la carte (publish_file) les pistes explorées et le résultat retenu, en PNG.
   Fragment changes/ bump patch.
 
-  - [ ] logo SVG et mot-symbole sous docs/media/ ou web/public/
-  - [ ] icônes PWA et favicon remplacées, lisibles à 16 px, en clair et en sombre
-  - [ ] image de partage 1280×640 publiée sur la carte
-  - [ ] cd web && bun run test et le build passent
-- **Vidéo de démo du README (motion design, 30 s)** — backlog
+  - [x] logo SVG et mot-symbole sous docs/media/ ou web/public/
+  - [x] icônes PWA et favicon remplacées, lisibles à 16 px, en clair et en sombre
+  - [x] image de partage 1280×640 publiée sur la carte
+  - [x] cd web && bun run test et le build passent
+- **Vidéo de démo du README (motion design, 30 s)** — done
   - after: Identité Herdwise : logo, icônes de l app, image de partage
 
   Le projet s appelle désormais HERDWISE (plus Collie Board) : la vidéo, les titres et l accroche portent ce nom ; elle démarre après le renommage.
@@ -250,11 +250,11 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   
   Livrables : publier sur la carte (publish_file) la vidéo MP4 (< 10 Mo) et une version GIF ou WebP animée (< 8 Mo) pour l affichage direct sur GitHub, plus les sept images fixes une par fonction. Dans la PR : les fichiers sous docs/media/, le README mis à jour (repère <!-- demo --> remplacé, captures des sept fonctions), et le code source du montage dans un dossier à part (docs/media/demo-src/, avec son propre package.json, hors du build de l app et hors des workspaces). Aucune adresse e-mail, nom de machine, nom tailnet ou vrai nom de projet de l opérateur à l image. Pas de fragment changes/ si l app ne change pas.
 
-  - [ ] MP4 de 20 à 30 s et version animée légère publiées sur la carte
-  - [ ] les sept fonctions apparaissent dans l ordre donné
-  - [ ] uniquement des données inventées, aucune donnée personnelle à l image
-  - [ ] README mis à jour avec la démo et les sept captures
-  - [ ] le source du montage est hors du build et des workspaces
+  - [x] MP4 de 20 à 30 s et version animée légère publiées sur la carte
+  - [x] les sept fonctions apparaissent dans l ordre donné
+  - [x] uniquement des données inventées, aucune donnée personnelle à l image
+  - [x] README mis à jour avec la démo et les sept captures
+  - [x] le source du montage est hors du build et des workspaces
 
 ### Lot — Prêt · s appeler Herdwise (launched)
 
