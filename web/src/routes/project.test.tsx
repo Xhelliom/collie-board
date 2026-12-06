@@ -57,7 +57,7 @@ describe("ProjectRoute", () => {
     const open = await screen.findByRole("button", { name: "Open the orchestrator chat" });
     expect(open.closest("header")).not.toBeNull();
     expect(open).toHaveAttribute("data-orch", "working");
-    expect(open.querySelector('[data-signal="working"]')).not.toBeNull();
+    expect(open.querySelector("[data-orch-ring]")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Orchestrator" })).toBeNull();
   });
 
