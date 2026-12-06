@@ -83,7 +83,7 @@ export function OrchestratorButton({
             <span
               aria-hidden
               data-orch-ring
-              className="pointer-events-none absolute inset-0.5 rounded-full border-2 border-transparent border-t-signal-working animate-spin [animation-duration:1s] motion-reduce:animate-none motion-reduce:border-signal-working"
+              className="pointer-events-none absolute inset-1 rounded-full border-2 border-transparent border-t-signal-working animate-spin [animation-duration:1s] motion-reduce:animate-none motion-reduce:border-signal-working"
             />
             <span className="sr-only">{status}</span>
           </>
