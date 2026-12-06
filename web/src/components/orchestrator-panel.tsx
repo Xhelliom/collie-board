@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { StatusSignal } from "@/components/status-signal";
 import { Link, useRevalidator } from "react-router";
 import { Ellipsis, ImagePlus, Loader2, Maximize2, Package } from "lucide-react";
+import { KelpieAvatar } from "@/components/kelpie";
 
 import { useT } from "@/i18n";
 import { ago } from "@/lib/project-facts";
@@ -194,6 +195,7 @@ export function OrchestratorPanel({
     <div data-vaul-no-drag className="flex min-h-0 flex-1 flex-col gap-2 p-3 max-lg:p-0">
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2 overflow-hidden text-xs text-muted-foreground">
+          <KelpieAvatar className="size-6" />
           <StatusSignal status={state.working ? "working" : "idle"} decorative />
           <span className="text-sm font-semibold text-foreground">{t("orch.title")}</span>
           <ModelTag model={state.model} effort={state.effort} className="font-mono text-[11px] normal-case tracking-normal" />

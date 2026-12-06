@@ -1,5 +1,5 @@
-import { Bot, Dog, FolderKanban, Settings } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
+import { Bot, FolderKanban, Settings } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ import { isConnecting } from "@/lib/connection";
 import { useConnectionLost, useConnectionTrouble } from "@/hooks/use-connection-lost";
 import { useLoadingStalled } from "@/hooks/use-loading-stalled";
 import { HerdwiseMark } from "@/components/herdwise-mark";
+import { KelpieIcon } from "@/components/kelpie";
 import { SessionSwitcher } from "@/components/session-switcher";
 import { homePath, spacesPath, settingsPath } from "@/lib/nav";
 import { loadRepoScope, projectPath } from "@/lib/board";
@@ -35,7 +36,7 @@ export function AppNav({ data }: { data: HomeData }) {
 interface NavItem {
   key: string;
   label: MessageKey;
-  icon: LucideIcon;
+  icon: ComponentType<{ className?: string }>;
   path: (session: string | undefined) => string;
 }
 
@@ -43,7 +44,7 @@ interface NavItem {
 // project's views, not an entry of its own — Agents (every agent and terminal, by project, under hc
 // as under herdr 0.9), Settings.
 const NAV_ITEMS: readonly NavItem[] = [
-  { key: "herd", label: "nav.home", icon: Dog, path: homePath },
+  { key: "herd", label: "nav.home", icon: KelpieIcon, path: homePath },
   // The project last opened; the board's repo scope before any was.
   { key: "projects", label: "nav.projects", icon: FolderKanban, path: () => projectPath(loadLastProject() ?? loadRepoScope()) },
   { key: "agents", label: "nav.agents", icon: Bot, path: spacesPath },
@@ -180,7 +181,7 @@ function MobileTabBar({ data }: { data: HomeData }) {
   const location = useLocation();
   const active = rootKeyFor(location.pathname);
   const t = useT();
-  // The Herd tab's own Dog glyph doubles as the connection mark:
+  // The Herd tab's own kelpie glyph doubles as the connection mark:
   // it gallops on sustained trouble and rests muted once lost, instead of adding a fifth element to a
   // four-item bar.
   const { gallop, lost } = useNavDogState(data);
@@ -216,7 +217,7 @@ function MobileTabBar({ data }: { data: HomeData }) {
                   className={cn(
                     "size-[22px]",
                     isHerd && lost
-                      ? "opacity-40 grayscale"
+                      ? "text-muted-foreground opacity-40"
                       : isActive
                         ? "text-brand"
                         : "text-muted-foreground",

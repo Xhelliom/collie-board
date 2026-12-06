@@ -3,6 +3,7 @@ import type { PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { AudioLines, ChevronDown, Loader2, Mic, MicOff, PhoneOff, X } from "lucide-react";
 import { toast } from "sonner";
+import { KelpieAvatar } from "@/components/kelpie";
 
 import { Button } from "@/components/ui/button";
 import { t, useT } from "@/i18n";
@@ -205,7 +206,7 @@ function useSwipeDown(onDown: () => void) {
 /** Full screen. Stays mounted while reduced, so it shrinks into the bar and grows back from it. */
 function CallView(state: Active & { title: string }) {
   const tr = useT();
-  const { call, lines, minimized, thinking, title } = state;
+  const { call, lines, minimized, target, thinking, title } = state;
   const wave = useWave(minimized ? null : call);
   const swipe = useSwipeDown(() => patch({ minimized: true }));
   return (
@@ -230,6 +231,8 @@ function CallView(state: Active & { title: string }) {
       <p className={cn("mt-1 px-10 text-center text-xs text-muted-foreground/70", thinking && "text-sm font-medium text-primary")} aria-live="polite">
         {status(tr, state)}
       </p>
+      {/* The orchestrator has a face; an agent called by its pane keeps to the wave. */}
+      {"repo" in target && <KelpieAvatar className="mx-auto mt-8 size-28" />}
 
       <div ref={wave} data-who="you" data-thinking={thinking || undefined} className="group flex flex-1 items-center justify-center gap-3" style={{ ["--lvl" as string]: 0 }} aria-hidden>
         {BAR_WEIGHTS.map((w, i) => (

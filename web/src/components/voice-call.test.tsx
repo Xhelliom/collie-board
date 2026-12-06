@@ -272,3 +272,22 @@ describe("retour physique de l'appel", () => {
     expect(tones).toEqual([400, 300]);
   });
 });
+
+describe("l'avatar de l'appel", () => {
+  beforeEach(() => {
+    vi.mocked(startLiveCall).mockReset().mockResolvedValue({ mic: {} as MediaStream, remote: new Promise(() => {}), hangUp: vi.fn(), setMuted: vi.fn() });
+  });
+  const head = () => screen.getByRole("dialog").querySelector('img[src="/herdwise-mascot-head.svg"]');
+
+  it("l'orchestrateur parle avec la tête du kelpie", async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole("button", go));
+    expect(head()).not.toBeNull();
+  });
+
+  it("un autre agent n'en a pas", () => {
+    render(<VoiceCallHost />);
+    act(() => startVoiceCall({ pane: "w1:p1", name: "claude" }));
+    expect(head()).toBeNull();
+  });
+});
