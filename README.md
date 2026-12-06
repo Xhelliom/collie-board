@@ -1,3 +1,5 @@
+<img src="docs/media/herdwise-mascot.svg" alt="The Herdwise mascot: a red kelpie wearing a yellow headset" width="96" align="right">
+
 # Herdwise
 
 **You talk to an orchestrator — even out loud, live. It splits your project into phases and batches,

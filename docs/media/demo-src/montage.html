@@ -26,11 +26,7 @@
   <svg id="flock" viewBox="0 0 300 40"></svg>
   <div id="device"></div>
   <div id="brand">
-    <svg id="mark" width="150" height="150" viewBox="8 6 48 48">
-      <path id="run" d="M48.2 46.05A21 21 0 1 1 36.44 13.72" fill="none" stroke="#F0A63A" stroke-width="5.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/>
-      <circle id="dog" r="6.5" fill="#F0A63A"/>
-      <circle class="sheep" cx="26.5" cy="36" r="4.4" fill="#F3EFE4"/><circle class="sheep" cx="38" cy="30.5" r="4.4" fill="#F3EFE4"/><circle class="sheep" cx="37" cy="42.5" r="4.4" fill="#F3EFE4"/>
-    </svg>
+    <img id="mark" width="150" height="150" src="../../../web/public/favicon.svg">
     <span id="name">Herdwise</span>
   </div>
   <p id="hook"></p>
@@ -68,7 +64,6 @@
   shots.flat().forEach((img) => device.append(img));
   $("flock").innerHTML = SCENES.map((_, i) => `<circle class="sheep" cx="${10 + i * 34}" cy="26" r="6" fill="#F3EFE4"/>`).join("") + `<circle id="herder" r="8" fill="#F0A63A"/>`;
   $("hook").innerHTML = HOOK.map((h) => `<span>${h}</span>`).join("");
-  const run = $("run"), runLength = run.getTotalLength();
 
   function seek(t) {
     const i = Math.min(SCENES.length - 1, Math.max(0, Math.floor((t - INTRO) / SCENE)));
@@ -76,13 +71,11 @@
     const inScenes = t >= INTRO && t < DURATION - OUTRO;
     const scene = SCENES[i];
 
-    // ── the mark: the dog runs its outrun, the name follows; it comes back to close the film ──
+    // ── the mark: the kelpie's head pops up, the name follows; it comes back to close the film ──
     const outro = t - (DURATION - OUTRO);
-    const drawn = ease(ramp(t, 0.15, 1.05));
-    const head = run.getPointAtLength(runLength * drawn);
-    run.style.strokeDashoffset = 1 - drawn;
-    $("dog").setAttribute("cx", head.x);
-    $("dog").setAttribute("cy", head.y);
+    const up = ease(ramp(t, 0.15, 0.85));
+    $("mark").style.opacity = up;
+    $("mark").style.transform = `scale(${0.6 + 0.4 * up}) rotate(${-10 * (1 - up)}deg)`;
     const brandIn = outro >= 0 ? ease(ramp(outro, 0, 0.5)) : 1 - ease(ramp(t, INTRO - 0.35, INTRO));
     $("brand").style.opacity = brandIn;
     $("brand").style.transform = outro >= 0 ? `translateY(-215px) scale(0.42)` : `scale(${1 + 0.04 * ramp(t, 0, INTRO)})`;
@@ -131,7 +124,7 @@
       span.style.opacity = 0.14 + 0.86 * on;
     });
   }
-  window.film = { seek, DURATION, INTRO, SCENE, ready: Promise.all([document.fonts.ready, ...shots.flat().map((img) => img.decode())]) };
+  window.film = { seek, DURATION, INTRO, SCENE, ready: Promise.all([document.fonts.ready, $("mark").decode(), ...shots.flat().map((img) => img.decode())]) };
 
   // Preview: plays in real time when opened by hand (render.mjs passes ?still).
   if (!location.search.includes("still")) {
