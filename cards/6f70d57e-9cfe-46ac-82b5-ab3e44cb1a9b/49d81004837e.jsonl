@@ -3,3 +3,4 @@
 {"v":1,"hlc":"1796515610880.0002.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"template_id":"5e3b234d-683c-437d-a829-a57c2229d397"}}
 {"v":1,"hlc":"1796515610880.0003.49d81004837e","type":"card.event","by":"stephane.wetterwald@gmail.com","fields":{"type":"card.created","payload":{"title":"Tests : goal-autonomy échoue en suite complète depuis le renommage","status":"backlog"},"ts":1796515609064}}
 {"v":1,"hlc":"1796515610880.0005.49d81004837e","type":"card.set","by":"stephane.wetterwald@gmail.com","fields":{"run_id":"b3d3b27b-4917-47dc-a0cf-7c63a60953a2"}}
+{"v":1,"hlc":"1796515612918.0000.49d81004837e","type":"card.claimed","by":"stephane.wetterwald@gmail.com","fields":{"pair":"49d81004837e","by":"stephane.wetterwald@gmail.com"}}
