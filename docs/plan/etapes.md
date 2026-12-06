@@ -431,9 +431,9 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   - [ ] statut toujours annoncé aux lecteurs d écran
   - [ ] cd web && bun run test, lint et build passent
 
-### Lot — Prêt · icône Accueil V2 (planned)
+### Lot — Prêt · icône Accueil V2 (launched)
 
-- **Icône Accueil : la tête de kelpie V2** — backlog
+- **Icône Accueil : la tête de kelpie V2** — done
 
   Choix de l opérateur du 06/12 parmi les 6 variantes de la carte « Icône Accueil : 6 variantes de la tête de kelpie au trait » : V2 (casque retiré, œil, mâchoire dessinée). Dans KelpieIcon (web/src/components/kelpie.tsx), remplacer les deux <path> actuels par exactement ceux-ci (les attributs du <svg> sont déjà les mêmes, en camelCase) :
   
@@ -442,6 +442,6 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   
   (Normaliser les nombres à l écriture : 6.5, 7.5, 4.5, 13.5, 2.5, 5.6, 2.8, 1.4, 0.2, 2.4, 1.5, 0.9, 12.5, 11.5.) Le galop pendant la reconnexion et l état grisé restent inchangés. Mettre à jour les tests ou instantanés qui figent l ancien tracé. Fragment changes/ bump patch.
 
-  - [ ] l onglet Accueil montre exactement le tracé V2
-  - [ ] galop et état grisé inchangés
-  - [ ] cd web && bun run test, lint et build passent
+  - [x] l onglet Accueil montre exactement le tracé V2
+  - [x] galop et état grisé inchangés
+  - [x] cd web && bun run test, lint et build passent

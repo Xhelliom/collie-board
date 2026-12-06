@@ -16,8 +16,8 @@ export function KelpieIcon({ className }: { className?: string }) {
       className={className}
       aria-hidden="true"
     >
-      <path d="M6.500 21v-3.500c0-2.500-2-3.500-2-6.500L4 3l4.500 4h2L14 2.500l2 6 5 3.100a1.500 1.500 0 0 1 .100 2.500L17.500 16.500c-.900.600-1.500 1.300-1.500 2.500v2" />
-      <path d="M12.500 11.500h.01" />
+      <path d="M6.5 21v-3c0-3-2-4-2-7.5L4 3l4.5 4.5H10L13.5 2.5 15 9l5.6 2.8a1.4 1.4 0 0 1 .2 2.4L18 16c-1.5.9-3 .9-4.5 0" />
+      <path d="M12.5 11.5h.01" />
     </svg>
   );
 }
