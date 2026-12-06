@@ -339,3 +339,27 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   - [x] tête simplifiée lisible à 16 et 32 px pour les deux
   - [x] essai de vectorisation pour les deux, avec poids et verdict
   - [x] planche finale côte à côte et conclusion en 3 lignes
+
+### Lot — Prêt · la mascotte kelpie (launched)
+
+- **Réaliser la mascotte kelpie : icônes, galop de chargement, partage, README, vidéo** — done
+
+  Décision de l opérateur du 06/12 : la mascotte d Herdwise est le KELPIE au trait (piste 1, casque micro jaune, roux et feu) — voir les cartes « Mascotte Herdwise : 5 pistes à choisir » et « Mascotte : duel kelpie contre bobtail ». Il le trouve un peu « classique » à côté du bobtail : à la réalisation, lui donner du caractère — trait plus personnel, moins clip art, expression plus vive, le casque micro comme signature — sans perdre la lisibilité en petit ni la stabilité du galop.
+  
+  Sources (poses, têtes, galop 6 images, SVG vtracer du kelpie, scripts) : ~/.local/share/herdwise-mascotte-sources-2026-12-06/ et son sous-dossier duel/. Skills : frontend-design, gpt-image (édition pour rester sur le même chien).
+  
+  1. Mascotte vectorielle propre : partir du SVG vtracer (38 chemins), redessiner les yeux et nettoyer ; docs/media/herdwise-mascot.svg, lisible en clair et en sombre.
+  2. Tête simplifiée pour l icône (formes pleines, lisible à 16 et 32 px) : remplacer web/public/favicon.svg, favicon.ico, favicon-96x96.png, apple-touch-icon.png, web-app-manifest-192x192.png et -512x512.png (maskable : marge de sécurité), et docs/media/herdwise-icon-maskable.svg. Le mot-symbole docs/media/herdwise-wordmark.svg prend la tête à la place du « C » à trois points.
+  3. Animation de chargement : le galop en 6 images remplace l animation actuelle du logo (web/src/components/herdwise-mark.tsx, ses classes dans web/src/index.css, utilisé par app-nav.tsx, root.tsx, idle-lock.tsx, home.tsx). Sprite PNG ou WebP en bande de 6 cases, animé en CSS steps(6) comme l ancien galop (pas de minuterie JS) ; net à 22-24 px (pastille de navigation) — si besoin une version de sprite dessinée pour le petit. prefers-reduced-motion : image fixe. « Connexion perdue » reste distinct (grisé). Supprimer le « C » à trois points partout.
+  4. Image de partage docs/media/social-preview.png (1280×640) refaite avec la mascotte.
+  5. README : la mascotte en tête (au-dessus ou à côté du titre), sans gêner la démo.
+  6. Vidéo docs/media/demo.mp4 et demo.webp : si l ancien logo y apparaît, le remplacer à partir de docs/media/demo-src/ et réexporter (mêmes contraintes de poids) ; sinon le dire.
+  7. Mettre à jour web/src/lib/brand.test.ts et les tests des composants touchés.
+  8. Publier sur la carte (publish_file) : la mascotte finale, la planche des icônes en clair et sombre à 16/32/512 px, le galop animé à 128 et 24 px, l image de partage.
+  Fragment changes/ bump patch.
+
+  - [x] plus aucune trace du « C » à trois points dans l app, les icônes, le README, l image de partage et la vidéo
+  - [x] icônes PWA et favicon : tête du kelpie lisible à 16 px en clair et en sombre
+  - [x] le galop du kelpie s affiche au chargement et à la reconnexion, fixe avec prefers-reduced-motion, grisé quand la connexion est perdue
+  - [x] livrables publiés sur la carte
+  - [x] cd web && bun run test, lint et build passent

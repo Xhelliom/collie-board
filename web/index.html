@@ -51,11 +51,11 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <!-- First-paint splash: the animated Herdwise mark shown the instant the PWA opens, bridging the OS
+    <!-- First-paint splash: the galloping Herdwise kelpie shown the instant the PWA opens, bridging the OS
          launch splash and React mount (createRoot replaces #root, so it clears itself). Critical CSS
          is inlined here so it paints and animates before the app bundle/index.css load — pure CSS,
          no JS. It mirrors routes/root.tsx's BootSplash (same mark, 4rem, copy) so the hand-off is
-         seamless. The .herd-mark rules are a copy of index.css's; the SVG a copy of herdwise-mark.tsx. -->
+         seamless. The .herd-mark rules are a copy of index.css's. -->
     <style>
       .boot-splash {
         position: fixed;
@@ -78,57 +78,30 @@
       .herd-mark {
         display: inline-block;
         flex: none;
+        background: url("/kelpie-gallop.png") no-repeat 0 0 / 600% 100%;
+        animation: herd-mark-gallop 0.6s steps(6) infinite;
       }
-      .herd-mark__lead {
-        transform-origin: 31px 34px; /* the arc's centre, in viewBox units */
-        animation: herd-mark-lap 1.1s linear infinite;
-      }
-      .herd-mark__herd circle {
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: herd-mark-breathe 1.1s ease-in-out infinite;
-      }
-      .herd-mark__herd circle:nth-child(2) {
-        animation-delay: -0.73s;
-      }
-      .herd-mark__herd circle:nth-child(3) {
-        animation-delay: -0.37s;
-      }
-      @keyframes herd-mark-lap {
+      @keyframes herd-mark-gallop {
         to {
-          transform: rotate(360deg);
+          background-position: 120% 0; /* six frames to the left: -6 widths, as a share of the 5 spare ones */
         }
       }
-      @keyframes herd-mark-breathe {
-        50% {
-          opacity: 0.45;
-          transform: scale(0.72);
-        }
-      }
-      /* Respect reduced motion: the logo holds still. */
+      /* Respect reduced motion: the first frame, held. */
       @media (prefers-reduced-motion: reduce) {
-        .herd-mark__lead,
-        .herd-mark__herd circle {
+        .herd-mark {
           animation: none;
         }
+      }
+      .boot-splash .herd-mark {
+        width: 4rem;
+        height: 4rem;
       }
     </style>
   </head>
   <body>
     <div id="root">
       <div class="boot-splash" role="status" aria-label="Loading Herdwise">
-        <svg class="herd-mark" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
-          <rect width="64" height="64" rx="14" fill="#14342E" />
-          <g class="herd-mark__lead">
-            <path d="M48.2 46.05A21 21 0 1 1 36.44 13.72" fill="none" stroke="#F0A63A" stroke-width="5.5" stroke-linecap="round" />
-            <circle cx="36.44" cy="13.72" r="6.5" fill="#F0A63A" />
-          </g>
-          <g class="herd-mark__herd" fill="#F3EFE4">
-            <circle cx="26.5" cy="36" r="4.4" />
-            <circle cx="38" cy="30.5" r="4.4" />
-            <circle cx="37" cy="42.5" r="4.4" />
-          </g>
-        </svg>
+        <span class="herd-mark" aria-hidden="true"></span>
         <span>Connecting to the herd…</span>
       </div>
     </div>
