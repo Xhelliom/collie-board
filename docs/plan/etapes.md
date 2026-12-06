@@ -319,3 +319,23 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   - [x] chaque piste vue en grand, en icône 512, en 32 et 16 px, en clair et en sombre, et en pose de galop
   - [x] aucune piste ne reprend le colley ni le pixel tramé d origine
   - [x] une recommandation en 3 lignes
+
+### Lot — Prêt · duel de mascottes (launched)
+
+- **Mascotte : duel kelpie contre bobtail, en mouvement et en petit** — done
+
+  L opérateur hésite entre deux des 5 pistes de mascotte publiées sur la carte « Mascotte Herdwise : 5 pistes à choisir » : la 1, kelpie au trait (casque jaune, trait épais, roux et feu), et la 4, bobtail en linogravure (une encre bleu de Prusse). Il veut trancher sur pièces, sur les points difficiles.
+  
+  Sources (poses p1/p4, têtes h1/h4, galops g1/g4, scripts gen.sh et board.py) : ~/.local/share/herdwise-mascotte-sources-2026-12-06/ — les réutiliser pour garder exactement les mêmes chiens. Skills : gpt-image (génération et édition), frontend-design.
+  
+  Pour CHACUN des deux chiens :
+  1. Galop en 6 images (cycle complet, même personnage, même cadrage, fond transparent), dérivées de la pose de galop par l API d édition ; assembler en GIF et WebP animés en boucle (environ 100 ms par image), à 128 px et à 24 px (la taille de la pastille de navigation), sur fond clair et sombre. Dire franchement si le cycle scintille ou si le chien change d une image à l autre.
+  2. Tête simplifiée pour l icône : une version dessinée pour rester lisible à 16 et 32 px (formes pleines, peu de détails), montrée à côté de la tête actuelle, en clair et en sombre, en taille réelle et agrandie.
+  3. Essai de vectorisation de la pose principale (potrace, vtracer ou redessin SVG) : montrer le résultat, son poids en Ko et son nombre de chemins, et dire si c est exploitable.
+  
+  Publier sur la carte (publish_file) : les 4 animations par chien, une planche « petit » par chien, l essai vectoriel (en PNG + le SVG s il fait moins de 500 Ko), et une planche finale côte à côte. Rien dans le dépôt, pas de PR. Conclure en 3 lignes : lequel tient le mieux en mouvement, en petit, en vectoriel, et ta recommandation. Puis t arrêter : l opérateur choisit.
+
+  - [x] galop 6 images animé pour les deux chiens, à 128 et 24 px, clair et sombre
+  - [x] tête simplifiée lisible à 16 et 32 px pour les deux
+  - [x] essai de vectorisation pour les deux, avec poids et verdict
+  - [x] planche finale côte à côte et conclusion en 3 lignes
