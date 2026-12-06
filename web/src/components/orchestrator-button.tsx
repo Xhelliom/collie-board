@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bot } from "lucide-react";
-
+import { KelpieAvatar } from "@/components/kelpie";
 import { OrchestratorPanel } from "@/components/orchestrator-panel";
 import { StatusSignal } from "@/components/status-signal";
 import { BottomSheet } from "@/components/ui/sheet";
@@ -72,7 +71,14 @@ export function OrchestratorButton({
           pressed && "bg-accent text-foreground",
         )}
       >
-        <Bot className={cn("size-4", working && "motion-safe:animate-pulse")} />
+        {/* A profile picture among line icons: round, in colour; grey only while stopped. */}
+        <KelpieAvatar
+          className={cn(
+            "size-6 rounded-full bg-muted p-px ring-1 ring-border",
+            stopped && "opacity-60 grayscale",
+            working && "motion-safe:animate-pulse",
+          )}
+        />
         {working && <StatusSignal status="working" label={status} className="absolute bottom-1 right-0.5 scale-75" />}
       </button>
       {own && (
