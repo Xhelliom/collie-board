@@ -398,3 +398,50 @@ Ce qu un visiteur voit à la première visite : un README refait autour des fonc
   - [x] l icône Accueil se reconnaît comme une tête de chien à taille réelle sur téléphone
   - [x] captures avant/après publiées
   - [x] cd web && bun run test, lint et build passent
+
+### Lot — Prêt · variantes de l icône Accueil (launched)
+
+- **Icône Accueil : 6 variantes de la tête de kelpie au trait, à choisir** — done
+
+  L opérateur préfère la PREMIÈRE version de la tête de kelpie au trait de l onglet Accueil (celle de la carte « Le kelpie dans la barre de navigation et en avatar de l orchestrateur », PR #679 — visible à gauche sur kelpie-avant-apres-light.png de la carte « Le kelpie sur le bouton de l orchestrateur, et l icône Accueil lisible ») à la version actuelle (PR #681). Mais elle se lit encore mal en petit. Retrouver le SVG de la première version dans l historique git (web/src/components/kelpie.tsx avant #681).
+  
+  Proposer 6 variantes, toutes au trait sur la grille 24 de lucide (trait 2 px, currentColor, extrémités rondes, comme les icônes voisines Projets, Agents, Réglages) :
+  - V0 : la première version telle quelle (référence) ;
+  - V1 à V3 : la première version retouchée — même esprit, oreilles, museau et œil plus lisibles, casque simplifié ou retiré ;
+  - V4 et V5 : deux pistes libres plus franches (par ex. tête de face symétrique, ou profil avec le casque comme signature), toujours reconnaissables comme un kelpie.
+  
+  Planche (PNG, publish_file) : chaque variante en taille réelle dans une maquette de la barre du bas du téléphone (390 px de large, à côté des vraies icônes Projets, Agents, Réglages et de leurs libellés), en actif et inactif, en clair et en sombre, plus agrandie ×4. Rien dans le dépôt, pas de PR. Conclure par ta recommandation en 2 lignes et t arrêter : l opérateur choisit.
+
+  - [x] V0 = la première version retrouvée dans git
+  - [x] 6 variantes montrées dans une vraie barre de navigation, actif/inactif, clair/sombre, taille réelle et ×4
+  - [x] planche publiée sur la carte, recommandation en 2 lignes
+
+### Lot — Prêt · anneau de l orchestrateur (launched)
+
+- **Orchestrateur qui réfléchit : un anneau bleu qui tourne autour de son avatar** — review
+
+  Demande de l opérateur du 06/12. Dans l en-tête des vues du board, le bouton de l orchestrateur (web/src/components/orchestrator-button.tsx) montre l avatar rond du kelpie. Quand l orchestrateur travaille, il pulse (motion-safe:animate-pulse) et un StatusSignal « working » (la petite barre bleue) s affiche à côté, en bas à droite : mal intégré à cet endroit.
+  
+  Remplacer ces deux signaux par un ANNEAU autour de l avatar : un arc bleu (la couleur du signal « working » de l app) qui tourne autour du cercle tant que l orchestrateur travaille — un anneau fin (2 px), un arc d environ un quart à un tiers de tour, rotation continue ~1 s, CSS pur. L avatar lui-même ne pulse plus. prefers-reduced-motion : anneau bleu complet fixe, sans rotation. Au repos : pas d anneau. Arrêté : l état gris actuel reste. Garder la zone tactile, le libellé accessible (le statut « working » reste annoncé aux lecteurs d écran) et data-orch. Clair et sombre. Charger emil-design-eng pour le mouvement.
+  Mettre à jour orchestrator-button.test.tsx. Publier sur la carte une capture ou un court WebP de l en-tête pendant que l orchestrateur travaille. Fragment changes/ bump patch.
+
+  - [ ] pendant le travail : un arc bleu tourne autour de l avatar, plus de barre bleue à côté ni de pulsation
+  - [ ] reduced-motion : anneau fixe
+  - [ ] repos sans anneau, arrêté grisé comme avant
+  - [ ] statut toujours annoncé aux lecteurs d écran
+  - [ ] cd web && bun run test, lint et build passent
+
+### Lot — Prêt · icône Accueil V2 (planned)
+
+- **Icône Accueil : la tête de kelpie V2** — backlog
+
+  Choix de l opérateur du 06/12 parmi les 6 variantes de la carte « Icône Accueil : 6 variantes de la tête de kelpie au trait » : V2 (casque retiré, œil, mâchoire dessinée). Dans KelpieIcon (web/src/components/kelpie.tsx), remplacer les deux <path> actuels par exactement ceux-ci (les attributs du <svg> sont déjà les mêmes, en camelCase) :
+  
+  <path d="M6.500 21v-3c0-3-2-4-2-7.500L4 3l4.500 4.500H10L13.500 2.500 15 9l5.600 2.800a1.400 1.400 0 0 1 .2 2.400L18 16c-1.500.900-3 .900-4.500 0"/>
+  <path d="M12.500 11.500h.01"/>
+  
+  (Normaliser les nombres à l écriture : 6.5, 7.5, 4.5, 13.5, 2.5, 5.6, 2.8, 1.4, 0.2, 2.4, 1.5, 0.9, 12.5, 11.5.) Le galop pendant la reconnexion et l état grisé restent inchangés. Mettre à jour les tests ou instantanés qui figent l ancien tracé. Fragment changes/ bump patch.
+
+  - [ ] l onglet Accueil montre exactement le tracé V2
+  - [ ] galop et état grisé inchangés
+  - [ ] cd web && bun run test, lint et build passent
