@@ -23,6 +23,11 @@ describe("OrchestratorButton (outside Project)", () => {
     const btn = await screen.findByRole("button", { name: "Open the orchestrator chat" });
     await screen.findByTitle("Orchestrator — stopped");
     expect(btn).toHaveAttribute("data-orch", "stopped");
+    // Its face is the kelpie's head as a round avatar — greyed while stopped — and no longer the robot.
+    const face = btn.querySelector("img");
+    expect(face).toHaveAttribute("src", "/herdwise-mascot-head.svg");
+    expect(face).toHaveClass("rounded-full", "grayscale");
+    expect(btn.querySelector("svg.lucide-bot")).toBeNull();
     await userEvent.click(btn);
     expect(await screen.findByRole("button", { name: "Start the orchestrator" })).toBeInTheDocument();
   });
@@ -33,6 +38,8 @@ describe("OrchestratorButton (outside Project)", () => {
     );
     mount();
     await screen.findByTitle("Orchestrator — Working");
-    expect(screen.getByRole("button", { name: "Open the orchestrator chat" })).toHaveAttribute("data-orch", "working");
+    const btn = screen.getByRole("button", { name: "Open the orchestrator chat" });
+    expect(btn).toHaveAttribute("data-orch", "working");
+    expect(btn.querySelector("img")).not.toHaveClass("grayscale");
   });
 });
