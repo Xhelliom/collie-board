@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { KelpieAvatar } from "@/components/kelpie";
 import { OrchestratorPanel } from "@/components/orchestrator-panel";
-import { StatusSignal } from "@/components/status-signal";
 import { BottomSheet } from "@/components/ui/sheet";
 import { useT } from "@/i18n";
 import { fetchOrchestrator, type OrchestratorState } from "@/lib/board";
@@ -76,10 +75,19 @@ export function OrchestratorButton({
           className={cn(
             "size-6 rounded-full bg-muted p-px ring-1 ring-border",
             stopped && "opacity-60 grayscale",
-            working && "motion-safe:animate-pulse",
           )}
         />
-        {working && <StatusSignal status="working" label={status} className="absolute bottom-1 right-0.5 scale-75" />}
+        {/* An arc turning round the avatar while it works (linear: constant motion); a full fixed ring under reduced motion. */}
+        {working && (
+          <>
+            <span
+              aria-hidden
+              data-orch-ring
+              className="pointer-events-none absolute inset-0.5 rounded-full border-2 border-transparent border-t-signal-working animate-spin [animation-duration:1s] motion-reduce:animate-none motion-reduce:border-signal-working"
+            />
+            <span className="sr-only">{status}</span>
+          </>
+        )}
       </button>
       {own && (
         <BottomSheet open={open} onClose={() => setOpen(false)} title={t("orch.title")} className="h-[94dvh] max-h-[94dvh]">

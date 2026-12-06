@@ -27,12 +27,13 @@ describe("OrchestratorButton (outside Project)", () => {
     const face = btn.querySelector("img");
     expect(face).toHaveAttribute("src", "/herdwise-mascot-head.svg");
     expect(face).toHaveClass("rounded-full", "grayscale");
+    expect(btn.querySelector("[data-orch-ring]")).toBeNull();
     expect(btn.querySelector("svg.lucide-bot")).toBeNull();
     await userEvent.click(btn);
     expect(await screen.findByRole("button", { name: "Start the orchestrator" })).toBeInTheDocument();
   });
 
-  it("animates while it works", async () => {
+  it("turns a blue ring round the avatar while it works", async () => {
     server.use(
       http.get("*/api/orchestrator", () => HttpResponse.json({ paneId: "w1:p2", running: true, working: true })),
     );
@@ -40,6 +41,10 @@ describe("OrchestratorButton (outside Project)", () => {
     await screen.findByTitle("Orchestrator — Working");
     const btn = screen.getByRole("button", { name: "Open the orchestrator chat" });
     expect(btn).toHaveAttribute("data-orch", "working");
-    expect(btn.querySelector("img")).not.toHaveClass("grayscale");
+    expect(btn.querySelector("img")).not.toHaveClass("grayscale", "animate-pulse", "motion-safe:animate-pulse");
+    const ring = btn.querySelector("[data-orch-ring]");
+    expect(ring).toHaveClass("animate-spin", "motion-reduce:animate-none", "motion-reduce:border-signal-working");
+    expect(btn.querySelector("[role=status], [data-status]")).toBeNull();
+    expect(btn).toHaveTextContent("Working");
   });
 });
